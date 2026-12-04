@@ -222,7 +222,6 @@ module.exports = {
         customAssert((await db.setPersonalInfo(username, undefined, undefined, "20x7")).success, false, "Non-numeric string refused");
         await db.removeUser(username);
     }, testClassListChangeKeepsAddedAssignments: async () => {
-        // A new class in front of the others must not wipe the assignments added to the rest
         let username = randomString(16).toLowerCase();
         await db.addUser("bellarmine", username, "123ThisIsAPassword", `${randomString(8)}.${randomString(8)}22@bcp.org`.toLowerCase(), false);
         let course = (name, id) => ({
@@ -239,7 +238,6 @@ module.exports = {
         customAssert((await db.updateGradesFromUser(username, {term: "25-26", semester: "S1", grades: [course("Math", 1), course("Art", 2)]})).success, true, "First sync");
         customAssert((await db.updateAddedAssignments(username, [added("Math"), added("Art")], "25-26", "S1")).success, true, "Add assignments to both classes");
         customAssert((await db.updateWeightsForClass(username, "25-26", "S1", "Art", true, {Tests: 100}, {})).success, true, "Set custom weights on Art");
-        // The sync limit would refuse a second upload straight away, so move the clock past it
         let now = Date.now;
         Date.now = () => now() + 20 * 60 * 1000;
         try {
