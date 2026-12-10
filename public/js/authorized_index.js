@@ -562,6 +562,18 @@ $.get("/donationProgress", function (data) {
         let count = 0;
 
         let lastYearWithSummerCredit = {"bell": 2020, "ndsj": Infinity, "basis": Infinity};
+        let summerGpaClasses = ["AP Computer Science - Credit"];
+        for (let c of summerGpaClasses) {
+            if (relClassData[c]) Object.assign(relClassData[c], {classType: "ap", uc_csuClassType: "uc_ap", credits: 5, terms: 1});
+        }
+
+        function summerSkipped(year, semester, className) {
+            return semester === "S3" && year > lastYearWithSummerCredit[school] && !summerGpaClasses.includes(className);
+        }
+
+        function summerSkippedAll(year, semester, classes) {
+            return classes.every(c => summerSkipped(year, semester, Object.keys(c)[0]));
+        }
 
         function setupColorStuff() {
             // Class links
@@ -1195,10 +1207,11 @@ $.get("/donationProgress", function (data) {
             }
 
             // Ninth Summer
-            if (gradYear - 3 <= lastYearWithSummerCredit[school] && ninth in gradeHistoryLetters && "S3" in gradeHistoryLetters[ninth]) {
+            if (ninth in gradeHistoryLetters && "S3" in gradeHistoryLetters[ninth]) {
                 let classes = gradeHistoryLetters[ninth]["S3"];
                 for (let c = 0; c < classes.length; c++) {
                     let classData = Object.entries(classes[c])[0];
+                    if (summerSkipped(gradYear - 3, "S3", classData[0])) continue;
                     let classType = relClassData[classData[0]].uc_csuClassType;
                     let uc;
                     [uc, classType] = classType.split("_");
@@ -1225,10 +1238,10 @@ $.get("/donationProgress", function (data) {
             if (tenth in gradeHistoryLetters) {
                 let semesters = Object.keys(gradeHistoryLetters[tenth]);
                     for (let s = 0; s < semesters.length; s++) {
-                    if (gradYear - 2 > lastYearWithSummerCredit[school] && semesters[s] === "S3") continue;
                     let classes = gradeHistoryLetters[tenth][semesters[s]];
                     for (let c = 0; c < classes.length; c++) {
                         let classData = Object.entries(classes[c])[0];
+                        if (summerSkipped(gradYear - 2, semesters[s], classData[0])) continue;
                         let classType = relClassData[classData[0]].uc_csuClassType;
                         let uc;
                         [uc, classType] = classType.split("_");
@@ -1257,10 +1270,10 @@ $.get("/donationProgress", function (data) {
             if (eleventh in gradeHistoryLetters) {
                 let semesters = Object.keys(gradeHistoryLetters[eleventh]);
                 for (let s = 0; s < semesters.length; s++) {
-                    if (gradYear - 1 > lastYearWithSummerCredit[school] && semesters[s] === "S3") continue;
                     let classes = gradeHistoryLetters[eleventh][semesters[s]];
                     for (let c = 0; c < classes.length; c++) {
                         let classData = Object.entries(classes[c])[0];
+                        if (summerSkipped(gradYear - 1, semesters[s], classData[0])) continue;
                         let classType = relClassData[classData[0]].uc_csuClassType;
                         let uc;
                         [uc, classType] = classType.split("_");
@@ -1324,12 +1337,10 @@ $.get("/donationProgress", function (data) {
                 let semesters = Object.keys(gradeHistoryLetters[_term]);
                 for (let s = 0; s < semesters.length; s++) {
                     let _semester = semesters[s];
-                    if (gradYear - 3 + t > lastYearWithSummerCredit[school] && semesters[s] === "S3") {
-                        continue;
-                    } // Ignore summer
                     let classes = gradeHistoryLetters[_term][_semester];
                     for (let c = 0; c < classes.length; c++) {
                         let classData = Object.entries(classes[c])[0];
+                        if (summerSkipped(gradYear - 3 + t, _semester, classData[0])) continue;
                         let classType = relClassData[classData[0]].classType;
                         let letterGrade = classData[1] || (term === _term && semester === _semester ? getLetterGrade(getOverallGrade(c)) : false);
                         if (classType !== "non-academic" && !noGpaLetters.includes(letterGrade)) {

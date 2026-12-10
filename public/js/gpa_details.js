@@ -171,7 +171,7 @@
             let semesters = Object.keys(gradeHistoryLetters[years[i]]).sort((a, b) => a.slice(-1) - b.slice(-1));
             for (let j = 0; j < semesters.length; j++) {
 
-                if (gradYear - 3 + i > lastYearWithSummerCredit[school] && semesters[j] === "S3") {
+                if (summerSkippedAll(gradYear - 3 + i, semesters[j], gradeHistoryLetters[years[i]][semesters[j]])) {
                     continue;
                 }
 
@@ -197,7 +197,7 @@
                     let classObject = gradeHistoryLetters[years[i]][semesters[j]][k];
                     let class_name = Object.keys(classObject)[0];
                     let letterGrade = Object.values(classObject)[0] || (term === years[i] && semester === semesters[j] ? getLetterGrade(getOverallGrade(k)) : false);
-                    if (noGpaLetters.includes(letterGrade)) {
+                    if (noGpaLetters.includes(letterGrade) || summerSkipped(gradYear - 3 + i, semesters[j], class_name)) {
                         continue;
                     }
                     let class_type = relClassData[class_name].classType;
@@ -325,7 +325,7 @@
                 <th>Total 11<sup>th</sup> Honors Points</th>
                 </tr>`;
 
-        if (gradYear - 3 <= lastYearWithSummerCredit[school] && ninth in gradeHistoryLetters && "S3" in gradeHistoryLetters[ninth]) {
+        if (ninth in gradeHistoryLetters && "S3" in gradeHistoryLetters[ninth] && !summerSkippedAll(gradYear - 3, "S3", gradeHistoryLetters[ninth]["S3"])) {
 
             // Add a header row
             let semester_header = $(`<tr><th colspan="10">9th grade S3</th></tr>`);
@@ -337,7 +337,7 @@
                 let classObject = classes[c];
                 let class_name = Object.keys(classObject)[0];
                 let letterGrade = Object.values(classObject)[0] || (term === ninth && semester === "S3" ? getLetterGrade(getOverallGrade(c)) : false);
-                if (noGpaLetters.includes(letterGrade)) {
+                if (noGpaLetters.includes(letterGrade) || summerSkipped(gradYear - 3, "S3", class_name)) {
                     continue;
                 }
                 let class_type = relClassData[class_name].uc_csuClassType;
@@ -395,8 +395,8 @@
         if (tenth in gradeHistoryLetters) {
             let semesters = Object.keys(gradeHistoryLetters[tenth]).sort((a, b) => a.slice(-1) - b.slice(-1));
             for (let s = 0; s < semesters.length; s++) {
-                if (gradYear - 2 > lastYearWithSummerCredit[school] && semesters[s] === "S3") continue;
                 let classes = gradeHistoryLetters[tenth][semesters[s]];
+                if (summerSkippedAll(gradYear - 2, semesters[s], classes)) continue;
                 if (!classes.filter(c => !noGpaLetters.includes(Object.values(c)[0])).length) continue;
 
                 // Add a header row
@@ -408,7 +408,7 @@
                     let classObject = classes[c];
                     let class_name = Object.keys(classObject)[0];
                     let letterGrade = Object.values(classObject)[0] || (term === tenth && semester === semesters[s] ? getLetterGrade(getOverallGrade(c)) : false);
-                    if (noGpaLetters.includes(letterGrade)) {
+                    if (noGpaLetters.includes(letterGrade) || summerSkipped(gradYear - 2, semesters[s], class_name)) {
                         continue;
                     }
                     let class_type = relClassData[class_name].uc_csuClassType;
@@ -468,8 +468,8 @@
         if (eleventh in gradeHistoryLetters) {
             let semesters = Object.keys(gradeHistoryLetters[eleventh]).sort((a, b) => a.slice(-1) - b.slice(-1));
             for (let s = 0; s < semesters.length; s++) {
-                if (gradYear - 1 > lastYearWithSummerCredit[school] && semesters[s] === "S3") continue;
                 let classes = gradeHistoryLetters[eleventh][semesters[s]];
+                if (summerSkippedAll(gradYear - 1, semesters[s], classes)) continue;
                 if (!classes.filter(c => !noGpaLetters.includes(Object.values(c)[0])).length) continue;
 
                 // Add a header row
@@ -481,7 +481,7 @@
                     let classObject = classes[c];
                     let class_name = Object.keys(classObject)[0];
                     let letterGrade = Object.values(classObject)[0] || (term === eleventh && semester === semesters[s] ? getLetterGrade(getOverallGrade(c)) : false);
-                    if (noGpaLetters.includes(letterGrade)) {
+                    if (noGpaLetters.includes(letterGrade) || summerSkipped(gradYear - 1, semesters[s], class_name)) {
                         continue;
                     }
                     let class_type = relClassData[class_name].uc_csuClassType;
