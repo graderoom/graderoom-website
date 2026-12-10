@@ -16,9 +16,11 @@
 <script>
     // Show user when session ends
     let timeout = <%= sessionTimeout %>;
+    const sessionLength = timeout - Date.now();
+    $(document).ajaxSuccess(() => timeout = Date.now() + sessionLength);
     setInterval(function () {
 
-        if (Date.now() > timeout) {
+        if (Date.now() > timeout && !document.documentElement.classList.contains("offline")) {
             $(".session-timeout").show();
             $("body").find("*").not(".session-timeout").remove();
         }
