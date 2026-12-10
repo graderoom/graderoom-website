@@ -250,6 +250,31 @@ module.exports = {
         let weights = (await db.getUser(username, {weights: 1})).data.value.weights["25-26"].S1;
         customAssert(weights.find(c => c.className === "Art").weights, {Tests: 100}, "Custom weights follow their class");
         await db.removeUser(username);
+    }, testWeightsSuggestionRemovesOwnVote: async () => {
+        let users = [0, 1, 2].map(() => randomString(16).toLowerCase());
+        for (let u of users) {
+            await db.addUser("bellarmine", u, "123ThisIsAPassword", `${randomString(8)}.${randomString(8)}22@bcp.org`.toLowerCase(), false);
+        }
+        let [term, className] = ["zz-" + randomString(6), "Class " + randomString(6)];
+        await db.addDbClass("bellarmine", term, "S1", className, "Alex Smith");
+        for (let u of users) {
+            await db.addWeightsSuggestion(u, term, "S1", className, "Alex Smith", true, {"Tests": 100});
+        }
+        await db.addWeightsSuggestion(users[0], term, "S1", className, "Alex Smith", true, {"Quizzes": 100});
+        let suggestions = (await db.getAllClassData("bellarmine", term, "S1")).data.classData[className]["Alex Smith"].suggestions;
+        let votes = (weight) => suggestions.find(x => x.weights[weight] === 100)?.usernames;
+        customAssert(votes("Tests"), [users[1], users[2]], "Old suggestion keeps the other voters");
+        customAssert(votes("Quizzes"), [users[0]], "New suggestion has the changed vote");
+        let other = "Class " + randomString(6);
+        await db.addDbClass("bellarmine", term, "S1", other, "Alex Smith");
+        await db.addWeightsSuggestion(users[0], term, "S1", other, "Alex Smith", true, {"Quizzes": 100});
+        await db.addWeightsSuggestion(users[1], term, "S1", other, "Alex Smith", true, {"Tests": 100});
+        await db.addWeightsSuggestion(users[0], term, "S1", other, "Alex Smith", true, {"Tests": 100});
+        let switched = (await db.getAllClassData("bellarmine", term, "S1")).data.classData[other]["Alex Smith"].suggestions;
+        customAssert(switched.map(x => x.usernames), [[users[1], users[0]]], "Switching to the next suggestion joins it");
+        for (let u of users) {
+            await db.removeUser(u);
+        }
     }, testResetLink: async () => {
         // The link is built from which server this is, never from anything the requester sends
         const {resetLink} = require("./dbHelpers");
