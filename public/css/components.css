@@ -67,6 +67,10 @@
     text-decoration: var(--deco-card-link);
 }
 
+.card-footer {
+    background-color: color-mix(in srgb, var(--clr-bg) 40%, var(--clr-surface));
+}
+
 .card-footer a {
     color: var(--clr-card-footer-link);
 }
