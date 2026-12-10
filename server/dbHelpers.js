@@ -892,8 +892,8 @@ exports.processClasses = function (classes, forHistory=false) {
             if (points_possible !== false && typeof points_possible !== 'number') {
                 return {success: false, data: {message: 'Invalid grades', log: 'Invalid points_possible'}};
             }
-            if (points_gotten !== false && typeof points_possible !== 'number') {
-                return {success: false, data: {message: 'Invalid grades', log: 'Invalid points_gotten'}};
+            if (!Number.isFinite(points_gotten)) {
+                points_gotten = false;
             }
             if (points_gotten !== false && points_possible === false) {
                 return {success: false, data: {message: 'Invalid grades', log: 'Points possible cannot be empty if points gotten is not empty'}}

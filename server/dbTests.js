@@ -159,6 +159,18 @@ module.exports = {
         await new Promise(resolve => setTimeout(resolve, 1600));
         socketManager.setIo(undefined);
         customAssert(sent, ["hello"], "Message sent after the room appears on a retry");
+    }, testNonNumericPointsGotten: async () => {
+        let grade = (points_gotten) => ({
+            date: "10/01/2025", category: "Tests", assignment_name: "Test 1", exclude: false,
+            points_possible: 10, points_gotten, grade_percent: false, psaid: 1, late: false, missing: false
+        });
+        let res = require("./dbHelpers").processClasses([{
+            extension_version: "1.7.3", class_name: "Math", teacher_name: "Sally G", overall_percent: 95,
+            overall_letter: "A", student_id: "1", section_id: "2", ps_locked: false,
+            grades: [grade(null), grade("9"), grade(NaN), grade(9)]
+        }]);
+        customAssert(res.success, true, "A non-numeric points_gotten doesn't reject the sync");
+        customAssert(res.data.value[0].grades.map(g => g.points_gotten), [false, false, false, 9], "Non-numeric points_gotten become ungraded");
     }, testConcurrentUploads: async () => {
         // Two tabs uploading the same scrape at once must only spend, and record, one sync
         let username = randomString(16).toLowerCase();
