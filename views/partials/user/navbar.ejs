@@ -135,6 +135,13 @@
                                         class="fa fa-calculator" aria-hidden="true"></i> Calculator
                             </a>
                         </li>
+                        <% if (typeof wrapped !== "undefined" && wrapped.semesters.length) { %>
+                            <li id="wrappedMenuItem" class="nav-item dropdown-item needs-online">
+                                <btn class="btn btn-med" onclick="showWrapped()"><i
+                                            class="fa fa-gift" aria-hidden="true"></i> Your Recap
+                                </btn>
+                            </li>
+                        <% } %>
                         <li class="nav-item dropdown-item">
                             <btn class="btn btn-med" onclick="showBackground()"><i
                                         class="fa fa-picture-o" aria-hidden="true"></i> Show Background
@@ -272,6 +279,9 @@
 <% } %>
 <% if (page === "home") { %>
     <%- include('assignment_info.ejs', {theme: theme}); %>
+<% } %>
+<% if (page === "home" && typeof wrapped !== "undefined" && wrapped.semesters.length) { %>
+    <%- include('wrapped_card.ejs', {theme: theme}); %>
 <% } %>
 <!-- Click Barrier -->
 <div id="clickBarrier"></div>

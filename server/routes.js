@@ -3,7 +3,7 @@ const dbClient = require("./dbClient.js");
 const emailSender = require("./emailSender.js");
 const _ = require("lodash");
 
-const {changelog, changelogLegend, latestVersion, donoAttributes, discordDisplay, fetchDiscordUser, effectiveSyncPeriod, minSyncPeriod, syncPeriodOptions, sessionRememberPeriod, resetLink, visitsTrackedFrom} = require("./dbHelpers");
+const {changelog, changelogLegend, latestVersion, donoAttributes, discordDisplay, fetchDiscordUser, effectiveSyncPeriod, minSyncPeriod, syncPeriodOptions, sessionRememberPeriod, resetLink, visitsTrackedFrom, wrappedSemesters, wrappedMinDays} = require("./dbHelpers");
 const {Schools, PrettySchools, SchoolAbbr, Constants} = require("./enums");
 const {checkReturnTo, isLoggedIn, isAdmin, isInternalApiAuthenticated, inRecentTerm, deviceOf} = require("./middleware");
 
@@ -71,6 +71,7 @@ async function buildUserPayload(req, term, semester, gradeSync, history) {
         _syncPeriodOptions: syncPeriodOptions.filter(o => o >= minSyncPeriod(user.donoData)),
         history: hasTerm ? history : false,
         school: user.school,
+        wrapped: wrappedOpen(user, grades),
         username: user.username,
         schoolUsername: user.schoolUsername,
         isAdmin: user.isAdmin,
@@ -156,6 +157,15 @@ function appearanceForRender(appearance, attrs = {}) {
     }
 
     return copy;
+}
+
+function wrappedOpen(user, grades) {
+    let all = Object.entries(wrappedSemesters).flatMap(([term, semesters]) => Object.entries(semesters)
+        .map(([semester, {start, drop}]) => ({term, semester, start, until: Math.min(Date.now(), drop - 24 * 60 * 60 * 1000), open: Date.now() >= drop})))
+        .sort((a, b) => a.start - b.start);
+    let newest = all.at(-1);
+    let semesters = user.school === Schools.BELL ? all.filter(s => s.open && (!grades || grades[s.term]?.[s.semester]?.length)).map(({open, ...s}) => s) : [];
+    return {semesters, newest: newest.term + newest.semester};
 }
 
 function renderWithConstants(res, view, data = {}) {
@@ -1127,6 +1137,29 @@ module.exports = function (app, passport) {
         } else {
             renderWithConstants(res, "admin/classes.ejs", renderData);
         }
+    });
+
+    app.get("/wrapped", [isLoggedIn], async (req, res) => {
+        let {semesters} = wrappedOpen(req.user);
+        let index = semesters.findIndex(s => s.term === req.query.term && s.semester === req.query.semester);
+        let get = async ({term, semester}) => (await dbClient.getWrapped(req.user.username, term, semester)).data.value;
+        let enough = (w) => w && w.daysActive >= wrappedMinDays && w.bestClass;
+        let wrapped = index !== -1 && await get(semesters[index]);
+        if (!wrapped) {
+            return res.sendStatus(404);
+        }
+        if (!enough(wrapped)) {
+            return res.json({enough: false, minDays: wrappedMinDays});
+        }
+        let prev = null;
+        for (let s of semesters.slice(0, index).reverse()) {
+            let w = await get(s);
+            if (enough(w)) {
+                prev = {term: s.term, semester: s.semester, daysActive: w.daysActive, longestStreak: w.longestStreak, perfectScores: w.perfectScores};
+                break;
+            }
+        }
+        res.json({...wrapped, prev});
     });
 
     app.get("/charts", async (req, res) => {

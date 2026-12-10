@@ -171,6 +171,91 @@ module.exports = {
         }]);
         customAssert(res.success, true, "A non-numeric points_gotten doesn't reject the sync");
         customAssert(res.data.value[0].grades.map(g => g.points_gotten), [false, false, false, 9], "Non-numeric points_gotten become ungraded");
+    }, testComputeWrapped: async () => {
+        let at = (m, d, h = 12) => new Date(2026, m, d, h).getTime();
+        let grade = (gotten, possible, exclude = false) => ({points_gotten: gotten, points_possible: possible, exclude});
+        let user = {
+            visitDays: [Date.parse(new Date(at(9, 22)).toDateString()), Date.parse(new Date(at(9, 23)).toDateString())],
+            alerts: {lastUpdated: [at(8, 1, 8), at(8, 2, 23), at(8, 3), at(9, 21), at(11, 25)].map(timestamp => ({timestamp}))},
+            loggedIn: [at(7, 1), at(8, 2, 9)],
+            grades: {"26-27": {S1: [
+                {class_name: "Math", overall_percent: 97.2, overall_letter: "A+", grades: [grade(10, 10), grade(11, 10), grade(9, 10), grade(0, 0), grade(false, 10)]},
+                {class_name: "English", overall_percent: 97.2, overall_letter: "A+", grades: [grade(5, 5), grade(5, 5, true)]},
+                {class_name: "Art", overall_percent: false, overall_letter: false, grades: []},
+                {class_name: "Health", nonAcademic: true, overall_percent: 100, overall_letter: "A+", grades: [grade(10, 10), grade(10, 10), grade(10, 10)]},
+                {class_name: "JV Football", overall_percent: 100, overall_letter: "A+", grades: []}
+            ]}}
+        };
+        let w = require("./dbHelpers").computeWrapped(user, "26-27", "S1", at(11, 18));
+        customAssert([w.accountCreated, w.accountCreatedBefore], [at(7, 1), false], "Member since is the first login");
+        let old = require("./dbHelpers").computeWrapped({...user, loggedIn: [Date.UTC(2019, 11, 4)]}, "26-27", "S1", at(11, 18));
+        customAssert([old.accountCreated, old.accountCreatedBefore], [require("./dbHelpers").loginsTrackedFrom, true], "A first login from before logins were listed is only a bound");
+        customAssert(w.daysActive, 6, "Active days merge visits, syncs and logins inside the semester");
+        customAssert(require("./dbHelpers").computeWrapped(user, "26-27", "S1", at(11, 26)).daysActive, 7, "Usage keeps counting after the semester ends");
+        let late = {...user, visitDays: [...user.visitDays, ...[28, 30].map(d => Date.parse(new Date(at(11, d)).toDateString()))]};
+        customAssert(require("./dbHelpers").computeWrapped(late, "26-27", "S1", at(11, 31)).daysActive, 7, "The drop day and after don't count");
+        customAssert(w.longestStreak, 3, "Longest streak counts consecutive days");
+        customAssert([w.perfectScores, w.gradedAssignments], [6, 7], "Perfect scores skip 0-point, ungraded and excluded");
+        customAssert(w.classes.map(c => c.className), ["Math", "English"], "Non-academic and ungraded classes aren't quiz choices");
+        customAssert(w.bestClass, {className: "Math", index: 0}, "A tie for best class goes to the one with more graded work");
+        customAssert(require("./dbHelpers").computeWrapped(user, "18-19", "S1"), null, "No Wrapped outside a configured semester");
+        let frozen = require("./dbHelpers").computeWrapped({...user, wrapped: {"26-27S1": {accountCreated: 1, daysActive: 99, longestStreak: 9, ranks: null}}}, "26-27", "S1");
+        customAssert([frozen.daysActive, frozen.longestStreak, frozen.perfectScores], [99, 9, 6], "Saved usage is used as is, grade stats are recomputed");
+        let username = randomString(16).toLowerCase();
+        await db.addUser("bellarmine", username, "123ThisIsAPassword", `${randomString(8)}.${randomString(8)}22@bcp.org`.toLowerCase(), false);
+        customAssert((await db.getWrapped(username, "26-27", "S1")).data.value, undefined, "No Recap for a semester without grades");
+        await db.removeUser(username);
+    }, testWrappedRanks: async () => {
+        let {wrappedSemesters} = require("./dbHelpers");
+        let today = Date.parse(new Date().toDateString());
+        wrappedSemesters["00-01"] = {S1: {start: today - 7 * 24 * 60 * 60 * 1000, drop: today + 24 * 60 * 60 * 1000}};
+        let now = Date.now;
+        let afterDrop = () => now() + 24 * 60 * 60 * 1000;
+        let make = async () => {
+            let username = randomString(16).toLowerCase();
+            await db.addUser("bellarmine", username, "123ThisIsAPassword", `${randomString(8)}.${randomString(8)}22@bcp.org`.toLowerCase(), false);
+            await db.recordVisit(username);
+            return username;
+        };
+        let active = await make();
+        let archived = await make();
+        await db.archiveUser(archived);
+        let handlers = {};
+        require("./socket").setupSocket({on: (event, fn) => handlers[event] = fn, onAny: () => {}, request: {user: {username: active}, headers: {}}});
+        await handlers["start-update-from-user"]({
+            term: "00-01", semester: "S1", grades: [{
+                extension_version: "1.7.3", class_name: "Math", teacher_name: "Sally G", overall_percent: 95,
+                overall_letter: "A", student_id: "1", section_id: "2", ps_locked: false, grades: [{
+                    date: "10/01/2000", category: "Tests", assignment_name: "Test 1", exclude: false,
+                    points_possible: 10, points_gotten: 9, grade_percent: 90, psaid: 1, late: false, missing: false
+                }]
+            }]
+        });
+        Date.now = afterDrop;
+        customAssert((await db.getWrapped(active, "00-01", "S1")).data.value, undefined, "Nothing until the semester is built");
+        await db.buildWrapped();
+        let first = (await db.getWrapped(active, "00-01", "S1")).data.value;
+        customAssert(first.ranks.days, {place: 1, tied: true}, "Archived users count toward ranks");
+        await db.removeUserFromArchive(archived);
+        let saved = (await db.getUser(active, {wrapped: 1})).data.value.wrapped["00-01S1"];
+        customAssert(saved, {accountCreated: first.accountCreated, accountCreatedBefore: false, daysActive: 1, longestStreak: 1, ranks: first.ranks}, "Usage and ranks are saved to the user after the drop");
+        customAssert((await db.getWrapped(active, "00-01", "S1")).data.value, first, "A saved Recap reads back the same");
+        let idle = randomString(16).toLowerCase();
+        await db.addUser("bellarmine", idle, "123ThisIsAPassword", `${randomString(8)}.${randomString(8)}22@bcp.org`.toLowerCase(), false);
+        Date.now = now;
+        await db.updateGradesFromUser(idle, {term: "00-01", semester: "S1", grades: [{
+            extension_version: "1.7.3", class_name: "Math", teacher_name: "Sally G", overall_percent: 95,
+            overall_letter: "A", student_id: "1", section_id: "2", ps_locked: false, grades: [{
+                date: "10/01/2000", category: "Tests", assignment_name: "Test 1", exclude: false,
+                points_possible: 10, points_gotten: 9, grade_percent: 90, psaid: 1, late: false, missing: false
+            }]
+        }]});
+        Date.now = afterDrop;
+        customAssert((await db.getWrapped(idle, "00-01", "S1")).data.value.daysActive, 0, "Someone with no saved entry in a built semester has no days");
+        await db.removeUser(idle);
+        Date.now = now;
+        delete wrappedSemesters["00-01"];
+        await db.removeUser(active);
     }, testConcurrentUploads: async () => {
         // Two tabs uploading the same scrape at once must only spend, and record, one sync
         let username = randomString(16).toLowerCase();

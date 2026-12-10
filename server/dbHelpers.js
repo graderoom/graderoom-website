@@ -10,6 +10,7 @@ const {Schools, Constants} = require('./enums');
 exports.CLASSES_COLLECTION_NAME = 'classes';
 exports.CHARTS_COLLECTION_NAME = 'charts';
 exports.INTERNAL_API_KEYS_COLLECTION_NAME = 'internal';
+exports.WRAPPED_BUILT_COLLECTION_NAME = 'wrapped_built';
 exports.ROUNDS_TO_GENERATE_SALT = 10;
 exports.USERS_COLLECTION_NAME = 'users';
 exports.ARCHIVED_USERS_COLLECTION_NAME = 'archived_users';
@@ -806,6 +807,84 @@ exports.defaultSyncPeriod = defaultSyncPeriod;
 // v8.3.2 started recording visitDays partway through this day, on stable and beta alike. Activity before the
 // next day is only a lower bound, inferred from logins and syncs
 exports.visitsTrackedFrom = new Date(2026, 9, 21).getTime();
+
+exports.wrappedSemesters = {
+    "19-20": {S2: {start: new Date(2020, 0, 8).getTime(), drop: new Date(2020, 4, 30).getTime()}},
+    "20-21": {
+        S1: {start: new Date(2020, 7, 16).getTime(), drop: new Date(2020, 11, 27).getTime()},
+        S2: {start: new Date(2021, 0, 7).getTime(), drop: new Date(2021, 5, 2).getTime()}
+    },
+    "21-22": {
+        S1: {start: new Date(2021, 7, 16).getTime(), drop: new Date(2021, 11, 26).getTime()},
+        S2: {start: new Date(2022, 0, 7).getTime(), drop: new Date(2022, 5, 1).getTime()}
+    },
+    "22-23": {
+        S1: {start: new Date(2022, 7, 15).getTime(), drop: new Date(2022, 11, 30).getTime()},
+        S2: {start: new Date(2023, 0, 9).getTime(), drop: new Date(2023, 5, 2).getTime()}
+    },
+    "23-24": {
+        S1: {start: new Date(2023, 7, 14).getTime(), drop: new Date(2023, 11, 29).getTime()},
+        S2: {start: new Date(2024, 0, 8).getTime(), drop: new Date(2024, 4, 31).getTime()}
+    },
+    "24-25": {
+        S1: {start: new Date(2024, 7, 15).getTime(), drop: new Date(2024, 11, 29).getTime()},
+        S2: {start: new Date(2025, 0, 6).getTime(), drop: new Date(2025, 4, 30).getTime()}
+    },
+    "25-26": {
+        S1: {start: new Date(2025, 7, 14).getTime(), drop: new Date(2025, 11, 29).getTime()},
+        S2: {start: new Date(2026, 0, 6).getTime(), drop: new Date(2026, 5, 1).getTime()}
+    },
+    "26-27": {S1: {start: new Date(2026, 7, 13).getTime(), drop: new Date(2026, 11, 28).getTime()}}
+};
+
+exports.wrappedActiveDays = function (user, start, end) {
+    let toDay = (t) => Date.parse(new Date(t).toDateString());
+    let syncs = (user.alerts?.lastUpdated ?? []).map(u => u.timestamp);
+    return [...new Set([...user.visitDays ?? [], ...syncs, ...user.loggedIn ?? []].map(toDay))]
+        .filter(d => d >= start && d < end).sort((a, b) => a - b);
+};
+
+exports.wrappedLongestStreak = function (days) {
+    let longest = days.length ? 1 : 0;
+    for (let i = 1, run = 1; i < days.length; i++) {
+        run = Math.round((days[i] - days[i - 1]) / (24 * 60 * 60 * 1000)) === 1 ? run + 1 : 1;
+        longest = Math.max(longest, run);
+    }
+    return longest;
+};
+
+exports.wrappedMinDays = 3;
+
+// Before 91e4b8b, loggedIn held only the last login or sync
+exports.loginsTrackedFrom = Date.UTC(2020, 3, 2, 19, 10);
+
+exports.computeWrapped = function (user, term, semester, now = Date.now()) {
+    let range = exports.wrappedSemesters[term]?.[semester];
+    if (!range) return null;
+    let frozen = user.wrapped?.[term + semester];
+    let days = frozen ? null : exports.wrappedActiveDays(user, range.start, Math.min(now, range.drop));
+    let first = user.loggedIn?.[0] ?? null;
+    let accountCreatedBefore = first !== null && first < exports.loginsTrackedFrom;
+    let usage = frozen ?? {accountCreated: accountCreatedBefore ? exports.loginsTrackedFrom : first, accountCreatedBefore,
+        daysActive: days.length, longestStreak: exports.wrappedLongestStreak(days)};
+
+    let classes = user.grades?.[term]?.[semester] ?? [];
+    let isGraded = (g) => g.exclude !== true && g.points_gotten !== false && g.points_possible > 0;
+    let pickable = classes.map(c => !c.nonAcademic && (c.grades ?? []).some(isGraded));
+    let gradedWork = classes.map(c => (c.grades ?? []).filter(isGraded));
+    let all = gradedWork.flat();
+    let perfect = all.filter(g => g.points_gotten >= g.points_possible).length;
+    let best = classes.map((c, index) => ({c, index})).filter(({c, index}) => pickable[index] && typeof c.overall_percent === "number")
+        .sort((a, b) => b.c.overall_percent - a.c.overall_percent || gradedWork[b.index].length - gradedWork[a.index].length)[0];
+
+    return {
+        ...usage,
+        perfectScores: perfect,
+        gradedAssignments: all.length,
+        bestClass: best ? {className: best.c.class_name, index: best.index} : null,
+        classes: classes.map((c, index) => ({className: c.class_name, index})).filter(c => pickable[c.index]),
+    };
+};
 
 exports.nextSyncAllowed = function (lastSyncTimestamp, donoData) {
     return Date.now() >= exports.nextSyncWhen(lastSyncTimestamp, donoData);

@@ -1,0 +1,856 @@
+<!-- Recap Card -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700&display=swap">
+<div class="blurred-login" id="wrappedDisplay">
+    <div class="blurred-background" onclick="closeForm('wrappedDisplay')"></div>
+    <div class="wrapped-center">
+        <div class="card card-signin wrapped-card">
+            <btn class="btn btn-md" onclick="closeForm('wrappedDisplay')"
+                 style="width: fit-content; width: -moz-fit-content; margin-bottom:0;">
+                <i class="fa fa-close" aria-hidden="true"></i> Close
+            </btn>
+            <div class="card-body">
+                <h1 class="card-title text-center"><span class="fa fa-gift"></span> Recap</h1>
+                <div class="wrapped-semester"><select id="wrappedPicker" class="minimal" aria-label="Semester"></select></div>
+                <div class="card-footer wrapped-footer">
+                    <div id="wrappedQuiz" class="wrapped-quiz" style="display: none"></div>
+                    <div id="wrappedStats" class="wrapped-stats"><div class="wrapped-message">Loading...</div></div>
+                    <div class="text-center" style="margin-top: 0.75rem">
+                        <btn id="wrappedShare" class="btn btn-md" onclick="shareWrapped()" style="display: none">
+                            <i class="fa fa-clipboard" aria-hidden="true"></i> <span>Copy to clipboard</span>
+                        </btn>
+                        <div id="wrappedScore" class="wrapped-score" style="display: none"></div>
+                        <a id="wrappedReplay" class="wrapped-replay" href="#" onclick="replayWrapped(); return false" style="display: none">Redo quiz</a>
+                    </div>
+                </div>
+                <div class="wrapped-dates"></div>
+            </div>
+        </div>
+    </div>
+</div>
+<style>
+    #wrappedDisplay {
+        overflow-y: auto;
+    }
+
+    /* !important: blur.css makes every card backdrop transparent */
+    #wrappedDisplay > .blurred-background {
+        background: rgba(0, 0, 0, 0.82) !important;
+    }
+
+    .wrapped-center {
+        position: relative;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        pointer-events: none;
+    }
+
+    .wrapped-card {
+        height: min(calc(100vh - 2rem), calc((100vw - 2rem) * 16 / 9));
+        aspect-ratio: 9 / 16;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        pointer-events: auto;
+    }
+
+    .wrapped-card .card-body {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 0.5rem 1.25rem 1.25rem;
+    }
+
+    .wrapped-card .card-title {
+        font-size: 1.9rem;
+        margin-bottom: 0;
+    }
+
+    .wrapped-footer {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        overflow: hidden;
+        margin-top: 0.75rem;
+    }
+
+    .wrapped-semester {
+        text-align: center;
+        margin-top: 0.6rem;
+    }
+
+
+
+    .wrapped-dates {
+        text-align: center;
+        font-size: 0.8rem;
+        opacity: 0.6;
+        margin-top: 0.6rem;
+    }
+
+    .wrapped-stats {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-auto-rows: minmax(0, 1fr);
+        gap: 0.75rem;
+    }
+
+    .wrapped-cell:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+    }
+
+    .wrapped-cell {
+        container-type: size;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .wrapped-message {
+        grid-column: 1 / -1;
+        align-self: center;
+        text-align: center;
+    }
+
+    .wrapped-stat {
+        width: min(100cqw, 100cqh);
+        height: min(100cqw, 100cqh);
+        container-type: inline-size;
+        display: grid;
+        grid-template-rows: 1fr auto auto 1fr;
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: center;
+        padding: 8cqi;
+        border-radius: 1.25rem;
+        text-align: center;
+        background: color-mix(in srgb, var(--clr-text) 9%, var(--clr-surface));
+        border: 1px solid var(--clr-border-subtle);
+        color: var(--clr-text);
+        overflow: hidden;
+    }
+
+    .wrapped-stat.wrapped-class {
+        background: color-mix(in srgb, var(--wrapped-color) 16%, color-mix(in srgb, var(--clr-text) 9%, var(--clr-surface)));
+        border-color: color-mix(in srgb, var(--wrapped-color) 50%, transparent);
+    }
+
+    .wrapped-class .wrapped-value {
+        color: color-mix(in oklab, var(--wrapped-color) 70%, var(--clr-text));
+    }
+
+    .wrapped-value {
+        grid-row: 2;
+        width: 100%;
+        font-family: "Montserrat", sans-serif;
+        font-weight: 700;
+        line-height: 1.05;
+        white-space: nowrap;
+    }
+
+    .wrapped-note {
+        display: block;
+        margin-top: 0.15rem;
+        opacity: 1;
+    }
+
+    .wrapped-delta {
+        display: block;
+        margin-top: 0.15rem;
+        font-size: 0.8em;
+        opacity: 0.75;
+    }
+
+    .wrapped-tie {
+        display: inline-block;
+        margin-left: 0.35em;
+        padding: 0 0.45em;
+        border-radius: 1em;
+        font-size: 0.75em;
+        line-height: 1.5;
+        vertical-align: 0.1em;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        background: color-mix(in srgb, var(--clr-text) 18%, transparent);
+    }
+
+    .wrapped-label {
+        grid-row: 3;
+        align-self: start;
+        margin-top: 0.4rem;
+        font-size: clamp(0.7rem, 9.5cqi, 1.35rem);
+        width: 100%;
+        opacity: 0.85;
+        line-height: 1.25;
+        text-wrap: balance;
+    }
+
+    .wrapped-score {
+        margin-top: 0.75rem;
+    }
+
+    .wrapped-replay {
+        display: block;
+        width: fit-content;
+        margin: 0.4rem auto 0;
+        font-size: 0.85rem;
+        text-decoration: underline;
+    }
+
+    .wrapped-score .wrapped-progress {
+        justify-content: center;
+    }
+
+    .wrapped-quiz {
+        color: var(--clr-text);
+        max-width: 36rem;
+        margin: 0 auto;
+        text-align: center;
+    }
+
+    .wrapped-quiz-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.9rem;
+        opacity: 0.8;
+    }
+
+    .wrapped-progress {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+
+    .wrapped-progress span {
+        width: 0.5rem;
+        height: 0.5rem;
+        border-radius: 50%;
+        background: color-mix(in srgb, var(--clr-text) 25%, transparent);
+        transition: background-color 200ms ease;
+    }
+
+    .wrapped-progress i {
+        font-size: 0.85rem;
+        opacity: 0.5;
+    }
+
+    .btn.wrapped-next {
+        min-width: 9rem;
+        position: relative;
+        overflow: hidden;
+        isolation: isolate;
+    }
+
+    .btn.wrapped-next::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background: color-mix(in srgb, var(--clr-btn-text) 25%, transparent);
+        transform: scaleX(0);
+        transform-origin: left;
+    }
+
+    .btn.wrapped-next.running::before {
+        animation: wrappedFill 2500ms linear forwards;
+    }
+
+    @keyframes wrappedFill {
+        to {
+            transform: scaleX(1);
+        }
+    }
+
+    .wrapped-progress span.current {
+        background: var(--clr-text);
+    }
+
+    .wrapped-progress span.right {
+        background: var(--clr-success);
+    }
+
+    .wrapped-progress span.wrong {
+        background: var(--clr-error);
+    }
+
+    .wrapped-quiz-skip {
+        cursor: pointer;
+        text-decoration: underline;
+        transition: opacity 150ms ease;
+    }
+
+    .wrapped-quiz-skip:hover {
+        opacity: 0.7;
+    }
+
+    .wrapped-question {
+        font-family: "Montserrat", sans-serif;
+        font-size: 1.4rem;
+        font-weight: 700;
+        line-height: 1.25;
+        margin: 1.5rem 0;
+        text-wrap: balance;
+    }
+
+    .wrapped-choices {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
+    }
+
+    .wrapped-choice {
+        min-height: 5rem;
+        padding: 0.75rem;
+        border-radius: 1rem;
+        border: 1px solid var(--clr-border-subtle);
+        background: color-mix(in srgb, var(--clr-text) 9%, var(--clr-surface));
+        color: var(--clr-text);
+        font-family: inherit;
+        font-size: 1.3rem;
+        font-weight: 700;
+        line-height: 1.2;
+        cursor: pointer;
+        transition: transform 150ms ease, border-color 150ms ease, background-color 200ms ease, opacity 200ms ease;
+    }
+
+    .wrapped-choices:not(.answered) .wrapped-choice:hover {
+        transform: translateY(-2px);
+        border-color: var(--clr-btn);
+    }
+
+    /* Not :disabled: base.css sets its background with !important */
+    .wrapped-choices.answered .wrapped-choice {
+        cursor: default;
+        pointer-events: none;
+        opacity: 0.5;
+    }
+
+    .wrapped-choices .wrapped-choice.right {
+        opacity: 1;
+        border-color: var(--clr-success);
+        background: color-mix(in srgb, var(--clr-success) 22%, var(--clr-surface));
+    }
+
+    .wrapped-choices .wrapped-choice.wrong {
+        opacity: 1;
+        border-color: var(--clr-error);
+        background: color-mix(in srgb, var(--clr-error) 22%, var(--clr-surface));
+    }
+
+    .wrapped-reveal {
+        margin-top: 1.25rem;
+    }
+
+    .wrapped-logo {
+        width: 4.5rem;
+        margin-top: 0.5rem;
+    }
+
+    .wrapped-intro-title {
+        font-family: "Montserrat", sans-serif;
+        font-size: 2.2rem;
+        font-weight: 700;
+        line-height: 1.1;
+        margin-top: 1rem;
+        text-wrap: balance;
+    }
+
+    .wrapped-question.wrapped-intro-text {
+        font-family: inherit;
+        font-size: 1.25rem;
+        font-weight: 400;
+        opacity: 0.9;
+    }
+
+    .btn.wrapped-start {
+        font-size: 1.3rem;
+        padding: 0.7rem 3rem;
+    }
+
+    .wrapped-start-row {
+        margin-bottom: 0.75rem;
+    }
+
+    .wrapped-quiz.enter .wrapped-intro > * {
+        animation: wrappedIn 450ms cubic-bezier(.2, .8, .2, 1) backwards;
+    }
+
+    .wrapped-quiz.enter .wrapped-intro > :nth-child(3) {
+        animation-delay: 120ms;
+    }
+
+    .wrapped-quiz.enter .wrapped-intro > :nth-child(4) {
+        animation-delay: 240ms;
+    }
+
+    .wrapped-quiz.enter .wrapped-intro > :nth-child(2) {
+        animation-delay: 80ms;
+    }
+
+    .wrapped-reveal > * {
+        animation: wrappedIn 300ms ease-out backwards;
+    }
+
+    .wrapped-quiz.enter .wrapped-quiz-top,
+    .wrapped-quiz.enter .wrapped-question,
+    .wrapped-quiz.enter .wrapped-choice {
+        animation: wrappedIn 400ms cubic-bezier(.2, .8, .2, 1) backwards;
+    }
+
+    .wrapped-quiz.enter .wrapped-question {
+        animation-delay: 60ms;
+    }
+
+    .wrapped-quiz.enter .wrapped-choice:nth-child(1) {
+        animation-delay: 180ms;
+    }
+
+    .wrapped-quiz.enter .wrapped-choice:nth-child(2) {
+        animation-delay: 240ms;
+    }
+
+    .wrapped-quiz.enter .wrapped-choice:nth-child(3) {
+        animation-delay: 300ms;
+    }
+
+    .wrapped-quiz.enter .wrapped-choice:nth-child(4) {
+        animation-delay: 360ms;
+    }
+
+    @keyframes wrappedIn {
+        from {
+            opacity: 0;
+            transform: translateY(0.75rem);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .wrapped-quiz *, .wrapped-reveal > * {
+            animation: none !important;
+        }
+    }
+
+    .wrapped-reveal b {
+        display: block;
+        font-size: 1.15rem;
+        margin-bottom: 0.6rem;
+    }
+</style>
+<script>
+    const wrappedSemesterList = <%- JSON.stringify(wrapped.semesters) %>;
+    const wrappedNewest = "<%= wrapped.newest %>";
+    const wrappedColors = <%- JSON.stringify(_appearance.classColors) %>;
+    const wrappedLogo = "/public/resources/<%= theme === true ? "dark_mode" : "light_mode" %>/logo.png";
+    const wrappedKey = (s) => s.term + s.semester;
+    const wrappedName = (s) => s.semester === "S1" ? `Fall 20${s.term.substring(0, 2)}` : `Spring 20${s.term.substring(3)}`;
+    const wrappedDay = (t) => new Date(t).toLocaleDateString("en-US", {month: "short", day: "numeric"});
+    const wrappedSeenKey = (s) => `wrappedSeen:<%= username %>:${wrappedKey(s)}`;
+    const wrappedQuizKey = (s) => `wrappedQuiz:<%= username %>:${wrappedKey(s)}`;
+    const wrappedLoads = {};
+    const fetchWrapped = (s) => wrappedLoads[wrappedKey(s)] ??= fetch(`/wrapped?term=${s.term}&semester=${s.semester}`)
+        .then(r => r.ok ? r.json() : null).catch(() => null)
+        .then(w => (w || delete wrappedLoads[wrappedKey(s)], w));
+    let wrappedCurrent, wrappedTitle, wrappedDates, wrappedTiles = null, wrappedTimer;
+
+    function buildWrappedTiles(w, prev) {
+        let plural = (n, one, many) => n === 1 ? one : many;
+        let color = (i) => wrappedColors[i % wrappedColors.length];
+        let note = (rank) => rank ? {note: `#${rank.place}`, tied: rank.tied} : {};
+        let short = prev && wrappedName(prev).replace(/ 20(\d\d)$/, " '$1");
+        let delta = (key) => {
+            if (!prev) return {};
+            let change = w[key] - prev[key];
+            return {delta: change === 0 ? `same as ${short}` : `${change > 0 ? "▲" : "▼"} ${Math.abs(change)} vs ${short}`};
+        };
+        let tiles = [{value: `${w.daysActive}`, label: plural(w.daysActive, "day on Graderoom", "days on Graderoom"), ...note(w.ranks?.days), ...delta("daysActive")}];
+        if (w.longestStreak > 1) {
+            tiles.push({value: `${w.longestStreak}`, label: "days in a row", ...note(w.ranks?.streak), ...delta("longestStreak")});
+        }
+        if (w.perfectScores) {
+            tiles.push({value: `${w.perfectScores}`, label: plural(w.perfectScores, "perfect score", "perfect scores"), ...delta("perfectScores")});
+        }
+        tiles.push({value: w.bestClass.className, label: "top class", color: color(w.bestClass.index)});
+        if (w.accountCreated) {
+            let since = new Date(w.accountCreated).toLocaleDateString(undefined, {month: "short", year: "numeric"});
+            tiles.push(w.accountCreatedBefore ? {value: `Before ${since}`, label: "joined"} : {value: since, label: "member since"});
+        }
+        return tiles;
+    }
+
+    function wrappedUsesShareSheet() {
+        return window.matchMedia("(pointer: coarse)").matches && !!navigator.canShare
+            && navigator.canShare({files: [new File([""], "x.png", {type: "image/png"})]});
+    }
+
+    let wrappedMeasure;
+
+    // Sizes in cqi of the tile's content: 38 caps short values, 96 keeps a line inside, 57 keeps all lines within half
+    function wrappedFit(text) {
+        wrappedMeasure ??= document.createElement("canvas").getContext("2d");
+        wrappedMeasure.font = '700 100px "Montserrat", sans-serif';
+        let join = (words) => words.reduce((line, word) => line + (line && !/[^\s-]-$/.test(line) ? " " : "") + word, "");
+        let ems = (words) => wrappedMeasure.measureText(join(words)).width / 100;
+        let words = text.match(/[^\s-]+-*|-+/g) ?? [text];
+        let splits = [[words]];
+        for (let i = 1; i < words.length; i++) {
+            splits.push([words.slice(0, i), words.slice(i)]);
+            for (let j = i + 1; j < words.length; j++) splits.push([words.slice(0, i), words.slice(i, j), words.slice(j)]);
+        }
+        let size = (lines) => Math.min(38, 96 / Math.max(...lines.map(ems)), 57 / lines.length);
+        let best = size(splits[0]) >= 38 * 0.4 ? splits[0] : splits.reduce((a, b) => size(b) > size(a) ? b : a);
+        return {lines: best.map(join), size: size(best)};
+    }
+
+    async function renderWrapped() {
+        await document.fonts.load('700 1em "Montserrat"');
+        if (!wrappedTiles) return;
+        let esc = (s) => $("<div>").text(s).html();
+        let rows = Math.ceil(wrappedTiles.length / 2);
+        let place = (k) => {
+            let row = Math.floor(k / 2), alone = k === wrappedTiles.length - 1 && k % 2 === 0;
+            let x = alone ? "center" : k % 2 ? "start" : "end";
+            let y = rows === 1 ? "center" : row === 0 ? "end" : row === rows - 1 ? "start" : "center";
+            return `justify-content: flex-${x}; align-items: flex-${y}`.replace(/flex-center/g, "center");
+        };
+        document.getElementById("wrappedStats").innerHTML = wrappedTiles.map((t, k) => `<div class="wrapped-cell" style="${place(k)}">${t.color
+            ? `<div class="wrapped-stat wrapped-class" style="--wrapped-color: ${t.color}">`
+            : `<div class="wrapped-stat">`}${(({lines, size}) => `<div class="wrapped-value" style="font-size: ${size}cqi">${lines.map(esc).join("<br>")}</div>`)(wrappedFit(t.value))}<div class="wrapped-label">${esc(t.label)}${t.delta ? `<span class="wrapped-delta">${esc(t.delta)}</span>` : ""}${t.note ? `<b class="wrapped-note">${esc(t.note)}${t.tied ? `<span class="wrapped-tie">tie</span>` : ""}</b>` : ""}</div></div></div>`
+        ).join("");
+        if (wrappedUsesShareSheet()) {
+            $("#wrappedShare i").attr("class", "fa fa-share");
+            $("#wrappedShare span").text("Share");
+        }
+        $("#wrappedShare, #wrappedReplay").show();
+    }
+
+    function replayWrapped() {
+        $("#wrappedShare, #wrappedReplay, #wrappedScore").hide();
+        startWrappedQuiz(wrappedCurrent.data);
+    }
+
+    function wrapCanvasLines(ctx, text, maxWidth) {
+        let lines = [];
+        for (let word of text.split(" ")) {
+            let line = lines.length ? lines[lines.length - 1] + " " + word : null;
+            if (line !== null && ctx.measureText(line).width <= maxWidth) {
+                lines[lines.length - 1] = line;
+            } else {
+                lines.push(word);
+            }
+        }
+        return lines;
+    }
+
+    function layoutCanvasText(ctx, text, maxWidth, size, weight, font, lineHeight) {
+        ctx.font = `${weight} ${size}px ${font}`;
+        let lines = wrapCanvasLines(ctx, text, maxWidth);
+        return {lines, size, weight, font, lineHeight, height: lines.length * size * lineHeight};
+    }
+
+    function drawCanvasText(ctx, layout, x, y) {
+        ctx.font = `${layout.weight} ${layout.size}px ${layout.font}`;
+        let step = layout.size * layout.lineHeight;
+        layout.lines.forEach((l, i) => ctx.fillText(l, x, y - layout.height / 2 + (i + 0.5) * step));
+    }
+
+    async function drawWrappedImage() {
+        let font = "Montserrat, sans-serif";
+        let bodyFont = getComputedStyle(document.body).fontFamily;
+        await document.fonts.load("700 32px Montserrat").catch(() => null);
+        let css = getComputedStyle(document.documentElement);
+        let v = (name) => css.getPropertyValue(name).trim();
+        let W = 1080, H = 1920, pad = 80, gap = 40, tile = (W - pad * 2 - gap) / 2;
+        let canvas = document.createElement("canvas");
+        canvas.width = W;
+        canvas.height = H;
+        let ctx = canvas.getContext("2d");
+        ctx.fillStyle = v("--clr-bg") || "#222";
+        ctx.fillRect(0, 0, W, H);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        let rows = Math.ceil(wrappedTiles.length / 2);
+        let gridHeight = rows * tile + (rows - 1) * gap;
+        let top = (H - gridHeight) / 2 + 40;
+        ctx.fillStyle = v("--clr-text") || "#fff";
+        drawCanvasText(ctx, layoutCanvasText(ctx, wrappedTitle, W - pad * 2, 84, 700, font, 1.1), W / 2, top - 150);
+        ctx.globalAlpha = 0.6;
+        drawCanvasText(ctx, layoutCanvasText(ctx, wrappedDates, W - pad * 2, 34, 400, bodyFont, 1.2), W / 2, top - 75);
+        ctx.globalAlpha = 1;
+
+        wrappedTiles.forEach((t, i) => {
+            let row = Math.floor(i / 2);
+            let alone = i === wrappedTiles.length - 1 && wrappedTiles.length % 2 === 1;
+            let x = alone ? (W - tile) / 2 : pad + (i % 2) * (tile + gap);
+            let y = top + row * (tile + gap);
+            ctx.beginPath();
+            ctx.roundRect(x, y, tile, tile, 44);
+            ctx.fillStyle = `color-mix(in srgb, ${v("--clr-surface-alt") || "#333"} 95%, ${v("--clr-text") || "#fff"})`;
+            ctx.fill();
+            ctx.lineWidth = 2;
+            if (t.color) {
+                ctx.fillStyle = t.color;
+                ctx.globalAlpha = 0.16;
+                ctx.fill();
+                ctx.globalAlpha = 0.5;
+                ctx.strokeStyle = t.color;
+                ctx.stroke();
+                ctx.globalAlpha = 1;
+            } else {
+                ctx.strokeStyle = v("--clr-border-subtle") || "transparent";
+                ctx.stroke();
+            }
+            let inner = tile - 70;
+            ctx.fillStyle = t.color ? `color-mix(in oklab, ${t.color} 70%, ${v("--clr-text") || "#fff"})` : (v("--clr-text") || "#fff");
+            let fit = wrappedFit(t.value);
+            let valueSize = fit.size / 100 * inner;
+            let value = {lines: fit.lines, size: valueSize, weight: 700, font, lineHeight: 1.05, height: fit.lines.length * valueSize * 1.05};
+            let spacing = 16;
+            let label = layoutCanvasText(ctx, t.label, inner, 34, 400, bodyFont, 1.25);
+            let noteLayout = t.note && layoutCanvasText(ctx, t.note, inner, 34, 700, bodyFont, 1.25);
+            let noteHeight = noteLayout ? noteLayout.height + 4 : 0;
+            let deltaLayout = t.delta && layoutCanvasText(ctx, t.delta, inner, 28, 400, bodyFont, 1.25);
+            let deltaHeight = deltaLayout ? deltaLayout.height + 4 : 0;
+            let groupTop = y + (tile - value.height - spacing - label.height - noteHeight - deltaHeight) / 2;
+            let labelTop = groupTop + value.height + spacing;
+            drawCanvasText(ctx, value, x + tile / 2, groupTop + value.height / 2);
+            ctx.fillStyle = v("--clr-text") || "#fff";
+            if (noteLayout) {
+                let noteY = labelTop + label.height + deltaHeight + 4 + noteLayout.height / 2;
+                if (t.tied) {
+                    ctx.font = `700 ${noteLayout.size}px ${bodyFont}`;
+                    let noteWidth = ctx.measureText(t.note).width;
+                    let chipFont = noteLayout.size * 0.7;
+                    ctx.font = `700 ${chipFont}px ${bodyFont}`;
+                    let chipWidth = ctx.measureText("TIE").width + chipFont;
+                    let left = x + tile / 2 - (noteWidth + 10 + chipWidth) / 2;
+                    ctx.textAlign = "left";
+                    ctx.font = `700 ${noteLayout.size}px ${bodyFont}`;
+                    ctx.fillText(t.note, left, noteY);
+                    ctx.globalAlpha = 0.18;
+                    ctx.beginPath();
+                    ctx.roundRect(left + noteWidth + 10, noteY - chipFont * 0.75, chipWidth, chipFont * 1.5, chipFont * 0.75);
+                    ctx.fill();
+                    ctx.globalAlpha = 1;
+                    ctx.font = `700 ${chipFont}px ${bodyFont}`;
+                    ctx.fillText("TIE", left + noteWidth + 10 + chipFont / 2, noteY);
+                    ctx.textAlign = "center";
+                } else {
+                    drawCanvasText(ctx, noteLayout, x + tile / 2, noteY);
+                }
+            }
+            ctx.globalAlpha = 0.85;
+            drawCanvasText(ctx, label, x + tile / 2, labelTop + label.height / 2);
+            if (deltaLayout) {
+                ctx.globalAlpha = 0.65;
+                drawCanvasText(ctx, deltaLayout, x + tile / 2, labelTop + label.height + 4 + deltaLayout.height / 2);
+            }
+            ctx.globalAlpha = 1;
+        });
+
+        let logo = new Image();
+        logo.src = wrappedLogo;
+        await logo.decode().catch(() => null);
+        ctx.font = `700 44px ${bodyFont}`;
+        let brand = "graderoom.me";
+        let logoHeight = 76, logoWidth = logo.naturalWidth ? logoHeight * logo.naturalWidth / logo.naturalHeight : 0;
+        let brandWidth = logoWidth + (logoWidth ? 20 : 0) + ctx.measureText(brand).width;
+        let brandX = (W - brandWidth) / 2;
+        if (logoWidth) ctx.drawImage(logo, brandX, H - 120 - logoHeight / 2, logoWidth, logoHeight);
+        ctx.fillStyle = v("--clr-text") || "#fff";
+        ctx.textAlign = "left";
+        ctx.fillText(brand, brandX + brandWidth - ctx.measureText(brand).width, H - 120);
+        ctx.textAlign = "center";
+        return new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+    }
+
+    async function shareWrapped() {
+        let label = $("#wrappedShare span");
+        let done = (text) => {
+            let original = label.text();
+            label.text(text);
+            setTimeout(() => label.text(original), 2000);
+        };
+        let blob = drawWrappedImage();
+        try {
+            if (wrappedUsesShareSheet()) {
+                let file = new File([await blob], "graderoom-recap.png", {type: "image/png"});
+                if (navigator.canShare({files: [file]})) {
+                    await navigator.share({files: [file]});
+                    return;
+                }
+            }
+            if (navigator.clipboard?.write && window.ClipboardItem) {
+                // Safari needs the ClipboardItem made synchronously, with the blob still pending
+                await navigator.clipboard.write([new ClipboardItem({"image/png": blob})]);
+                return done("Copied!");
+            }
+        } catch (e) {
+            if (e.name === "AbortError") return;
+        }
+        let link = document.createElement("a");
+        link.href = URL.createObjectURL(await blob);
+        link.download = "graderoom-recap.png";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+        done("Downloaded image");
+    }
+
+    async function showWrapped(key) {
+        showCard("#wrappedDisplay");
+        let pick = wrappedSemesterList.find(s => wrappedKey(s) === key) ?? wrappedSemesterList.at(-1);
+        if (wrappedCurrent && wrappedKey(pick) === wrappedKey(wrappedCurrent) && wrappedTiles) return;
+        $("#wrappedPicker").html([...wrappedSemesterList].reverse().map(s => `<option value="${wrappedKey(s)}"${s === pick ? " selected" : ""}>${wrappedName(s)}</option>`).join(""))
+            .off("change").on("change", function () {
+                showWrapped(this.value);
+            });
+        clearTimeout(wrappedTimer);
+        wrappedCurrent = pick;
+        wrappedTitle = `${wrappedName(pick)} Recap`;
+        wrappedDates = `${wrappedDay(pick.start)} to ${wrappedDay(pick.until)}`;
+        wrappedTiles = null;
+        $(".wrapped-dates").text(`Counting ${wrappedDates}`);
+        $("#wrappedQuiz").hide().empty();
+        $("#wrappedShare, #wrappedReplay, #wrappedScore").hide();
+        $("#wrappedStats").show().html(`<div class="wrapped-message">Loading...</div>`);
+        let w = pick.data = await fetchWrapped(pick);
+        if (wrappedCurrent !== pick) return;
+        if (w?.enough === false) {
+            let newest = wrappedKey(pick) === wrappedNewest ? " See you next semester!" : "";
+            $("#wrappedStats").html(`<div class="wrapped-message wrapped-empty"><div class="wrapped-intro-title">You didn't use Graderoom enough for a Recap this semester</div>
+                <div class="wrapped-question wrapped-intro-text">Recaps need at least ${w.minDays} days on Graderoom in a semester.${newest}</div></div>`);
+            return;
+        }
+        if (!w) {
+            document.getElementById("wrappedStats").innerHTML = "<div class=\"wrapped-message\">Couldn't load your Recap. Try again later.</div>";
+            return;
+        }
+        wrappedTiles = buildWrappedTiles(w, w.prev);
+        let quiz = localStorage.getItem(wrappedQuizKey(pick));
+        if (quiz !== null) {
+            showWrappedScore(JSON.parse(quiz));
+            return requestAnimationFrame(renderWrapped);
+        }
+        startWrappedQuiz(w);
+    }
+
+    function shuffled(items) {
+        return items.map(item => [Math.random(), item]).sort((a, b) => a[0] - b[0]).map(([, item]) => item);
+    }
+
+    function numberChoices(n, max = Infinity) {
+        let near = n < 6 ? [n - 3, n - 2, n - 1, n + 1, n + 2, n + 3] : [0.5, 0.7, 0.85, 1.2, 1.4, 1.8].map(f => Math.round(n * f));
+        let options = [...new Set(near)].filter(x => x >= 0 && x <= max && x !== n);
+        let lower = shuffled(options.filter(x => x < n)), higher = shuffled(options.filter(x => x > n));
+        let below = Math.min(Math.floor(Math.random() * 4), lower.length);
+        below = Math.max(below, 3 - higher.length);
+        return shuffled([n, ...lower.slice(0, below), ...higher.slice(0, 3 - below)]).map(String);
+    }
+
+    function classChoices(answer, classes) {
+        let wrong = shuffled(classes.map(c => c.className).filter(name => name !== answer)).slice(0, 3);
+        return shuffled([answer, ...wrong]);
+    }
+
+    function buildWrappedQuestions(w) {
+        let days = (n) => n === 1 ? "1 day" : `${n} days`;
+        let numberQuestion = (question, n, format, max) => ({
+            question, choices: numberChoices(n, max).map(c => format(+c)), answer: format(n)
+        });
+        let questions = [numberQuestion("How many days total do you think you opened Graderoom this semester?", w.daysActive, days)];
+        if (w.longestStreak > 1) {
+            questions.push(numberQuestion("How many days in a row do you think you opened Graderoom?", w.longestStreak, days, w.daysActive));
+        }
+        if (w.perfectScores) {
+            questions.push(numberQuestion("How many perfect scores do you think you got?", w.perfectScores, n => `${n}`));
+        }
+        if (w.classes.length > 1) {
+            let answer = w.bestClass.className;
+            questions.push({question: "Which class do you think was your best?", choices: classChoices(answer, w.classes), answer});
+        }
+        return questions;
+    }
+
+    const WRAPPED_DELAY = 2500;
+    const wrappedDot = (correct, current) => correct === true ? "right" : correct === false ? "wrong" : current ? "current" : "";
+    const wrappedNext = (label) => `<btn class="btn btn-md wrapped-next">${label}</btn>`;
+
+    function startWrappedQuiz(w) {
+        let questions = buildWrappedQuestions(w);
+        let esc = (s) => $("<div>").text(s).html();
+        $("#wrappedStats").hide();
+        let quiz = $("#wrappedQuiz").show();
+        let semester = wrappedCurrent, results = [];
+        let finish = () => {
+            clearTimeout(wrappedTimer);
+            let result = {results, total: questions.length};
+            localStorage.setItem(wrappedQuizKey(semester), JSON.stringify(result));
+            localStorage.setItem(wrappedSeenKey(semester), "1");
+            quiz.hide().empty();
+            showWrappedScore(result);
+            $("#wrappedStats").show();
+            requestAnimationFrame(renderWrapped);
+        };
+        let intro = () => {
+            quiz.removeClass("enter");
+            quiz.html(`<div class="wrapped-intro"><img class="wrapped-logo" src="${wrappedLogo}" alt="Graderoom">
+                <div class="wrapped-intro-title">You survived another semester!</div>
+                <div class="wrapped-question wrapped-intro-text">Let's look back at your time with Graderoom. Think you can guess your stats?</div>
+                <div class="wrapped-start-row"><btn class="btn btn-md wrapped-start">Start</btn></div></div>`);
+            void quiz[0].offsetWidth;
+            quiz.addClass("enter");
+            quiz.find(".wrapped-start").on("click", () => ask(0));
+        };
+        let ask = (i) => {
+            if (i === questions.length) return finish();
+            let q = questions[i];
+            quiz.removeClass("enter");
+            quiz.html(`<div class="wrapped-quiz-top"><div class="wrapped-progress">${questions.map((_, j) => `<span class="${wrappedDot(results[j], j === i)}"></span>`).join("")}<i class="fa fa-gift" aria-hidden="true"></i></div><span class="wrapped-quiz-skip">Skip to results</span></div>
+                <div class="wrapped-question">${esc(q.question).replace("in a row", "<u>in a row</u>")}</div>
+                <div class="wrapped-choices">${q.choices.map(c => `<button class="wrapped-choice">${esc(c)}</button>`).join("")}</div>
+                <div class="wrapped-reveal" style="visibility: hidden"><b>&nbsp;</b>${wrappedNext("Next")}</div>`);
+            void quiz[0].offsetWidth;
+            quiz.addClass("enter");
+            quiz.find(".wrapped-quiz-skip").on("click", finish);
+            quiz.find(".wrapped-choice").each((j, button) => $(button).on("click", () => {
+                let correct = q.choices[j] === q.answer;
+                results[i] = correct;
+                quiz.find(".wrapped-progress span").eq(i).attr("class", correct ? "right" : "wrong");
+                quiz.find(".wrapped-choices").addClass("answered");
+                quiz.find(".wrapped-choice").each((k, b) => {
+                    if (q.choices[k] === q.answer) $(b).addClass("right");
+                });
+                if (!correct) $(button).addClass("wrong");
+                let next = () => {
+                    clearTimeout(wrappedTimer);
+                    ask(i + 1);
+                };
+                let last = i === questions.length - 1;
+                quiz.find(".wrapped-reveal").css("visibility", "").html(`<b>${correct ? "Correct!" : `It was actually ${esc(q.answer)}.`}</b>${wrappedNext(last ? "See your Recap" : "Next")}`)
+                    .find(".wrapped-next").addClass("running").on("click", next);
+                wrappedTimer = setTimeout(next, WRAPPED_DELAY);
+            }));
+        };
+        intro();
+    }
+
+    function showWrappedScore({results, total}) {
+        if (!results?.length) return;
+        let dots = Array.from({length: total}, (_, j) => `<span class="${wrappedDot(results[j])}"></span>`).join("");
+        $("#wrappedScore").html(`<div class="wrapped-progress" title="Your guesses">${dots}</div>`).show();
+    }
+
+    const wrappedNewestSemester = wrappedSemesterList.find(s => wrappedKey(s) === wrappedNewest);
+    if (wrappedNewestSemester && !localStorage.getItem(wrappedSeenKey(wrappedNewestSemester)) && !document.documentElement.classList.contains("offline")) {
+        fetchWrapped(wrappedNewestSemester).then(w => w && w.enough !== false && setTimeout(() => {
+            if (!cardsDisplayed.length && !document.documentElement.classList.contains("offline")) showWrapped(wrappedNewest);
+        }, 1500));
+    }
+</script>

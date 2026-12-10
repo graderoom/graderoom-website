@@ -169,6 +169,34 @@ sync missed during an outage doesn't cost edits made meanwhile (the leave-page p
 `showPage()` pushes a history entry when a class opens, so the back gesture returns to the overview. In the installed app the login page checks
 Stay signed in by default.
 
+**Recap** (Bellarmine only; "wrapped" in code, renamed since Spotify registered WRAPPED) is
+`views/partials/user/wrapped_card.ejs`, opened from More > Your Recap and
+shown once on its own (localStorage `wrappedSeen:<username>:<term><semester>`). The first open is a guess-each-stat
+quiz; `wrappedQuiz:...` holds the score and skips it after. Each semester is an entry in `wrappedSemesters` with its
+`start` and `drop` date, and opens at its `drop` on stable and beta alike. `wrappedOpen()` (`routes.js`)
+lists the open ones the user has grades in, newest first in a picker in the card; More > Your Recap shows whenever that
+list isn't empty. The card fetches `GET /wrapped?term=&semester=` only when that semester is opened, plus once on load
+for the newest configured semester (the only one that pops up on its own) while it's unseen. Older ones (back to
+Spring 2020, with dates taken from when each semester's assignments start and stop) are there to browse. Days active is exact back to
+2020: sessions were a fixed 4 hours until Aug 31, 2026, so every visiting day has a login; after that the extension
+synced on load until `visitDays` began. Quiz and seen state are per semester. Grades come from that semester,
+but usage counts from `start` through the day before `drop`; the drop day itself, when the popup records a visit, doesn't count. Active days merge `visitDays`, sync times (`alerts.lastUpdated`, not `updatedGradeHistory`, which only logs
+past-year history syncs) and `loggedIn`, since
+syncs uploaded on every due auto-sync before visit tracking began. `ranks` (`{place, tied}` each) places total days
+and longest run of days against every Bellarmine user active in that window ("#12", ties sharing the
+higher place, with a tie chip), sent only for the top half. The top class is the highest overall percent among classes
+with graded work that aren't non-academic, ties going to more graded assignments. `/wrapped` answers
+`{enough: false, minDays}` below `wrappedMinDays` active days or with no top class, and 404s with no grades that
+semester. It also sends `prev`, the closest earlier semester with enough data, for the "vs" deltas. Usage is built
+once per semester, like charts: `startWrappedBuild()` (`dbClient.js`) forks `process_wrapped.js` on server start, hourly,
+and when `/wrapped` asks for an unbuilt semester. `buildWrapped()` takes every Bellarmine user, active and archived,
+writes each one's `accountCreated`, `daysActive`, `longestStreak` and `ranks` to `wrapped.<term><semester>` on their
+doc, and marks the semester in `wrapped_built`. It never runs again for that semester. `getWrapped()` reads the saved
+entry (none in a built semester means no activity); before the build it returns nothing. `computeWrapped()` uses the
+entry as is. Grade stats (perfect scores, top class, quiz classes) are recomputed on every
+request, so a grade PowerSchool changes later still shows. Member since is `loggedIn[0]`, except before
+`loginsTrackedFrom` (Apr 2 2020), when `loggedIn` held only the last login or sync: those show "Before Apr 2020".
+No grade (percent or letter) is sent or shown.
 
 **Site effects** (winter snow, Christmas lights) live in `views/partials/site_effects.ejs`. Snow is
 CSS, not a canvas loop: `makeSnow()` builds one `<i>` per flake (fall, `translateY`) wrapping a `<b>`

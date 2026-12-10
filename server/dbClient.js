@@ -59,8 +59,8 @@ const {
     nextSyncAllowed,
     ERRORS_COLLECTION_NAME,
     GENERAL_ERRORS_COLLECTION_NAME, minUsersForAverageCalc, SCHOOL_USERNAME_LOOKUP_COLLECTION_NAME, COSTS_COLLECTION_NAME, hash,
-    checkValidTerm, checkValidSemester, processClasses, nextSyncWhen, syncPeriodOptions, defaultSyncPeriod,
-    minSyncPeriod, appearanceKeys
+    checkValidTerm, checkValidSemester, processClasses, nextSyncWhen, syncPeriodOptions, defaultSyncPeriod, WRAPPED_BUILT_COLLECTION_NAME,
+    minSyncPeriod, appearanceKeys, computeWrapped, wrappedSemesters
 } = require("./dbHelpers");
 
 const config = async (url, prod, beta, testing = false) => {
@@ -2554,6 +2554,94 @@ const recordVisit = (username) => safe(_recordVisit, lower(username));
 const _recordVisit = async (db, username) => {
     let res = await _users(db, username).updateOne({username: username}, {$addToSet: {visitDays: Date.parse(new Date().toDateString())}});
     return {success: res.matchedCount === 1};
+};
+
+const getWrapped = (username, term, semester) => safe(_getWrapped, lower(username), term, semester);
+const _getWrapped = async (db, username, term, semester) => {
+    let key = term + semester;
+    let res = await getUser(username, {school: 1, [`grades.${term}.${semester}`]: 1, [`wrapped.${key}`]: 1});
+    if (!res.success) {
+        return res;
+    }
+    let user = res.data.value;
+    if (user.school !== Schools.BELL) {
+        return {success: false, data: {message: "Recap is only for Bellarmine"}};
+    }
+    let classes = user.grades?.[term]?.[semester];
+    if (!wrappedSemesters[term]?.[semester] || !classes?.length) {
+        return {success: true, data: {value: null}};
+    }
+    if (!user.wrapped?.[key]) {
+        if (!await db.collection(WRAPPED_BUILT_COLLECTION_NAME).findOne({_id: key})) {
+            await _startWrappedBuild(db);
+            return {success: true, data: {value: null}};
+        }
+        user.wrapped = {[key]: {accountCreated: null, accountCreatedBefore: false, daysActive: 0, longestStreak: 0, ranks: null}};
+    }
+    let names = classes.map(c => c.class_name);
+    let catalogTypes = {}, adminTypes = {};
+    for (let c of await _catalog().find({school: Schools.BELL, class_name: {$in: names}}, {projection: {class_name: 1, classType: 1}}).toArray()) {
+        catalogTypes[c.class_name] = c.classType;
+    }
+    for (let c of await db.collection(classesCollection(Schools.BELL)).find({term, semester, className: {$in: names}, classType: {$nin: [null, ""]}},
+        {projection: {className: 1, classType: 1}}).toArray()) {
+        adminTypes[c.className] = c.classType;
+    }
+    classes.forEach(c => c.nonAcademic = (adminTypes[c.class_name] ?? catalogTypes[c.class_name]) === "non-academic");
+    return {success: true, data: {value: computeWrapped(user, term, semester)}};
+};
+
+const wrappedToBuild = async (db) => {
+    let built = (await db.collection(WRAPPED_BUILT_COLLECTION_NAME).find({}, {projection: {_id: 1}}).toArray()).map(d => d._id);
+    return Object.entries(wrappedSemesters).flatMap(([term, semesters]) => Object.entries(semesters)
+        .filter(([semester, {drop}]) => Date.now() >= drop && !built.includes(term + semester)).map(([semester]) => ({term, semester})));
+};
+
+// Like charts: a forked process does the scan so the server never waits on it
+let wrappedBuilding = false;
+const startWrappedBuild = () => safe(_startWrappedBuild);
+const _startWrappedBuild = async (db) => {
+    if (_testing || wrappedBuilding || !(await wrappedToBuild(db)).length) {
+        return {success: true, data: {}};
+    }
+    wrappedBuilding = true;
+    fork("process_wrapped.js", [_url, _beta ? "true" : "false"], {cwd: "server"})
+        .on("exit", () => wrappedBuilding = false).on("error", () => wrappedBuilding = false);
+    return {success: true, data: {}};
+};
+
+const buildWrapped = () => safe(_buildWrapped);
+const _buildWrapped = async (db) => {
+    let semesters = await wrappedToBuild(db);
+    if (!semesters.length) {
+        return {success: true, data: {}};
+    }
+    let projection = {username: 1, visitDays: 1, "alerts.lastUpdated.timestamp": 1, loggedIn: 1};
+    let users = [
+        ...((await getAllUsers(projection, {school: Schools.BELL})).data.value ?? []).map(u => ({u, collection: _users(db, u.username).collectionName})),
+        ...((await getAllArchivedUsers(projection, {school: Schools.BELL})).data.value ?? []).map(u => ({u, collection: ARCHIVED_USERS_COLLECTION_NAME}))
+    ];
+    let descending = (a, b) => b - a;
+    for (let {term, semester} of semesters) {
+        let key = term + semester;
+        let active = users.map(({u, collection}) => ({username: u.username, collection, w: computeWrapped({...u, grades: {}}, term, semester)})).filter(({w}) => w.daysActive);
+        let days = active.map(({w}) => w.daysActive).sort(descending);
+        let streaks = active.map(({w}) => w.longestStreak).sort(descending);
+        let rank = (sorted, mine) => {
+            let place = sorted.findIndex(n => n <= mine) + 1;
+            return place <= sorted.length / 2 ? {place, tied: sorted.filter(n => n === mine).length > 1} : null;
+        };
+        let writes = {};
+        for (let {username, collection, w: {accountCreated, accountCreatedBefore, daysActive, longestStreak}} of active) {
+            let ranks = {days: rank(days, daysActive), streak: rank(streaks, longestStreak)};
+            (writes[collection] ??= []).push({updateOne: {filter: {username}, update: {$set: {[`wrapped.${key}`]: {accountCreated, accountCreatedBefore, daysActive, longestStreak, ranks}}}}});
+        }
+        for (let [collection, ops] of Object.entries(writes)) {
+            await db.collection(collection).bulkWrite(ops, {ordered: false});
+        }
+        await db.collection(WRAPPED_BUILT_COLLECTION_NAME).updateOne({_id: key}, {$setOnInsert: {builtAt: Date.now(), users: active.length}}, {upsert: true});
+    }
+    return {success: true, data: {log: `Built Recap for ${semesters.map(s => s.term + s.semester).join(", ")}`}};
 };
 
 const encryptAndStoreSchoolPassword = (username, schoolPassword, password) => safe(_encryptAndStoreSchoolPassword, lower(username), schoolPassword, password);
@@ -6196,6 +6284,9 @@ module.exports = {
     login: login,
     setLoggedIn: setLoggedIn,
     recordVisit: recordVisit,
+    getWrapped: getWrapped,
+    startWrappedBuild: startWrappedBuild,
+    buildWrapped: buildWrapped,
     encryptAndStoreSchoolPassword: encryptAndStoreSchoolPassword,
     decryptAndGetSchoolPassword: decryptAndGetSchoolPassword,
     acceptTerms: acceptTerms,

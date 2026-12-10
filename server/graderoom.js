@@ -46,6 +46,8 @@ mongo.config(mongoUrl, productionEnv, isBetaServer).then(() => {
 
         await mongo.updateAllClasses();
         await mongo.updateAllUsers();
+        mongo.startWrappedBuild();
+        setInterval(() => mongo.startWrappedBuild(), 60 * 60 * 1000);
         console.log('Starting node.js server...');
 
         require("./passport")(passport); // pass passport for configuration
