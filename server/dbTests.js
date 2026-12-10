@@ -222,7 +222,6 @@ module.exports = {
         customAssert((await db.setPersonalInfo(username, undefined, undefined, "20x7")).success, false, "Non-numeric string refused");
         await db.removeUser(username);
     }, testWeightsSuggestionRemovesOwnVote: async () => {
-        // Changing your vote must take your name off the old suggestion and nobody else's
         let users = [0, 1, 2].map(() => randomString(16).toLowerCase());
         for (let u of users) {
             await db.addUser("bellarmine", u, "123ThisIsAPassword", `${randomString(8)}.${randomString(8)}22@bcp.org`.toLowerCase(), false);

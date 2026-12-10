@@ -4922,7 +4922,7 @@ const _updateWeightsInClassDb = async (db, school, term, semester, className, te
     //Delete any suggestion with same weights
     let suggestionIndex = null;
     let suggestions = classData.teachers[0].suggestions;
-    for (let i = 0; i < suggestions.length; i++) {
+    for (let i = suggestions.length - 1; i >= 0; i--) {
         if (compareWeights({
             "weights": suggestions[i].weights, "hasWeights": suggestions[i].hasWeights
         }, {"weights": modWeights, "hasWeights": hasWeights})) {
