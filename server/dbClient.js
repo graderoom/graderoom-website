@@ -4830,7 +4830,7 @@ const _addWeightsSuggestion = async (db, username, term, semester, className, te
     let teacherData = classData.teachers[0];
     let suggestions = teacherData.suggestions;
     let suggestionAdded = false;
-    for (let i = 0; i < suggestions.length; i++) {
+    for (let i = suggestions.length - 1; i >= 0; i--) {
         if (compareWeights({
             "weights": suggestions[i].weights, "hasWeights": suggestions[i].hasWeights
         }, {"weights": modWeights, "hasWeights": hasWeights})) {

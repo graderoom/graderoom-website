@@ -237,6 +237,13 @@ module.exports = {
         let votes = (weight) => suggestions.find(x => x.weights[weight] === 100)?.usernames;
         customAssert(votes("Tests"), [users[1], users[2]], "Old suggestion keeps the other voters");
         customAssert(votes("Quizzes"), [users[0]], "New suggestion has the changed vote");
+        let other = "Class " + randomString(6);
+        await db.addDbClass("bellarmine", term, "S1", other, "Alex Smith");
+        await db.addWeightsSuggestion(users[0], term, "S1", other, "Alex Smith", true, {"Quizzes": 100});
+        await db.addWeightsSuggestion(users[1], term, "S1", other, "Alex Smith", true, {"Tests": 100});
+        await db.addWeightsSuggestion(users[0], term, "S1", other, "Alex Smith", true, {"Tests": 100});
+        let switched = (await db.getAllClassData("bellarmine", term, "S1")).data.classData[other]["Alex Smith"].suggestions;
+        customAssert(switched.map(x => x.usernames), [[users[1], users[0]]], "Switching to the next suggestion joins it");
         for (let u of users) {
             await db.removeUser(u);
         }
