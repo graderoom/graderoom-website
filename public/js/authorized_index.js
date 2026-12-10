@@ -1674,7 +1674,7 @@ $.get("/donationProgress", function (data) {
                     let color;
                     if (latestChange) {
                         if (latestChange.overall && _data[i].class_name in latestChange.overall && "overall_percent" in latestChange.overall[_data[i].class_name]) {
-                            delta = Math.round((_data[i].overall_percent || overallGrade - latestChange.overall[_data[i].class_name].overall_percent) * 100) / 100;
+                            delta = Math.round(((_data[i].overall_percent || overallGrade) - latestChange.overall[_data[i].class_name].overall_percent) * 100) / 100;
                         }
                         if (delta > 0) {
                             delta = "<i class=\"fa fa-caret-up\"></i>" + delta + "%";
@@ -3016,9 +3016,10 @@ $.get("/donationProgress", function (data) {
                         $(assignmentPercentDivs[assignmentIndex]).html("<div style=\"display:flex;align-items:center;justify-content:center\">" + iconSlot + "<div title=\"" + percent + "\">" + roundPercent + "</div><div style=\"margin-left:0.4rem\">" + letterGrade + "</div></div>");
                     }
                     // Set up coloring and gain/loss
+                    let noStep = assignmentData[j] === null;
                     let display = +isNaN(Math.round(assignmentData[j] * 100) / 100) ? (Math.round(assignmentData[assignmentData.length - 1] * 100) / 100) : (Math.round(assignmentData[j] * 100) / 100);
-                    let delta = Math.round((assignmentData[j] - (assignmentData[j - 1] || 100)) * 100) / 100;
-                    if (categorySort[i] && assignmentCategories[j] !== assignmentCategories[j - 1]) {
+                    let delta = noStep ? 0 : Math.round((assignmentData[j] - (assignmentData[j - 1] ?? 100)) * 100) / 100;
+                    if (!noStep && categorySort[i] && assignmentCategories[j] !== assignmentCategories[j - 1]) {
                         delta = Math.round((assignmentData[j] - 100) * 100) / 100;
                     }
                     let colorClass;
@@ -3037,7 +3038,9 @@ $.get("/donationProgress", function (data) {
                         bgColor = "";
                         delta = "±0.000% <i class=\"fa fa-arrows-v\"></i>";
                     }
-                    if (!justChangeColors) {
+                    if (!justChangeColors && noStep) {
+                        $(assignmentOverallDivs[assignmentIndex]).html("--").css("font-weight", "bold");
+                    } else if (!justChangeColors) {
                         display = "<div class=\"" + colorClass + "\" style=\"display: flex; justify-content: space-around; align-items: flex-end;\"><div style=\"display: flex; flex-flow: row; justify-content: center; align-items: center\"><div>" + display + "%" + "</div><div style=\"margin-left: 0.4rem\">(" + getLetterGrade(display) + ")</div></div><div class=\"delta\" style=\"font-family: 'Maison Mono',monospace\">" + delta + "</div></div>";
                         $(assignmentOverallDivs[assignmentIndex]).html(display).css("font-weight", "bold");
                     }
@@ -3086,21 +3089,8 @@ $.get("/donationProgress", function (data) {
                 if (changedClassIndex === undefined || changedClassIndex === i) {
                     let grade = getOverallGrade(i);
                     let [overallGrade, overallLetter] = (correctCalc(i) || _data[i].ps_locked) ? [grade, _data[i].ps_locked ? getLetterGrade(grade) : (_data[i].overall_letter || getLetterGrade(grade))] : [_data[i].overall_percent, _data[i].overall_letter ?? getLetterGrade(_data[i].overall_percent)];
-                    let assignmentData = parsedData[i].rawData;
-                    let lastIndex = assignmentData.length - 1;
-                    let delta = Math.round(assignmentData[lastIndex] - assignmentData[lastIndex - 1] * 100) / 100;
-                    let color;
-
-                    if (delta > 0) {
-                        delta = "<i class=\"fa fa-caret-up\"></i>" + delta + "%";
-                        color = "green";
-                    } else if (delta < 0) {
-                        delta = "<i class=\"fa fa-caret-down\"></i>" + delta + "%";
-                        color = "red";
-                    }
-                    delta = (delta ? (" <div class=\"delta\" style=\"color: " + color + "\">" + delta + "</div>") : "");
                     if (overallGrade) {
-                        document.getElementById("overviewChart" + i).innerHTML = "<div class=\"overallGrade\">" + (Math.round(overallGrade * 100) / 100).toString() + "%" + "</div><div class=\"overallLetter\">" + overallLetter + "</div>" + delta;
+                        document.getElementById("overviewChart" + i).innerHTML = "<div class=\"overallGrade\">" + (Math.round(overallGrade * 100) / 100).toString() + "%" + "</div><div class=\"overallLetter\">" + overallLetter + "</div>";
                         document.getElementById("link" + i).querySelectorAll("a")[0].innerHTML = _data[i].class_name + `<br>` + (Math.round(overallGrade * 100) / 100).toString() + "%" + ` (` + overallLetter + `)<span class="popup"><i id="incorrectOverviewGrade` + i + `" class="fa fa-exclamation-triangle" style="display: none; margin-left: 0.2rem"><span class="popup-top"></span></i></span>`;
                     } else {
                         document.getElementById("overviewChart" + i).innerHTML = "N/A";
@@ -3240,7 +3230,6 @@ $.get("/donationProgress", function (data) {
                     let categoryGradeSteps = [];
                     let categoryGrades = {}; // If category is default
                     let totalPossiblesAndGottens = {}; //by category
-                    let totalWeightValue = 0; // divide by the total weight amount - so even if the final is not entered the grade is still of 100
                     // VERY JANK CHANGE LATER
                     let doesntHaveWeights = (className in unobtainedWeights) || (weights[i].hasWeights === false);
                     for (let grade of classData) {
@@ -3262,7 +3251,6 @@ $.get("/donationProgress", function (data) {
                                 totalPossiblesAndGottens[category] = {
                                     totalPossible: 0, totalGotten: 0, weight: weightVal
                                 };
-                                totalWeightValue += weightVal;
                             }
                             if (!grade.exclude) {
                                 if (grade.points_possible !== false && grade.points_gotten !== false) {
@@ -3273,22 +3261,21 @@ $.get("/donationProgress", function (data) {
                                         categoryGrades[grade.category].totalGotten += grade.points_gotten;
                                     }
                                     let overallPercent = 0;
-                                    for (let [, value] of Object.entries(totalPossiblesAndGottens)) {
-                                        if (value.totalGotten === false || value.totalPossible === false || (value.totalGotten === 0 && value.totalPossible === 0)) {
-                                            totalWeightValue -= value.weight;
-                                            value.weight = 0;
+                                    let weightSum = 0;
+                                    for (let value of Object.values(totalPossiblesAndGottens)) {
+                                        if (value.totalGotten === 0 && value.totalPossible === 0) {
                                             continue;
                                         }
                                         overallPercent += value.weight * (value.totalPossible !== 0 ? Math.round(value.totalGotten / value.totalPossible * 100 * 100) / 100 : 100);
+                                        weightSum += value.weight;
                                     }
-                                    let total = Math.round(overallPercent / totalWeightValue * 100) / 100;
-                                    overallGradeSteps.push(total);
+                                    overallGradeSteps.push(weightSum ? Math.round(overallPercent / weightSum * 100) / 100 : null);
                                 } else {
-                                    overallGradeSteps.push(overallGradeSteps.filter(x => x).slice(-1)[0] || 100);
+                                    overallGradeSteps.push(overallGradeSteps.findLast(x => x !== false && x !== null) ?? null);
                                 }
                             } else {
                                 overallGradeSteps.push(false);
-                                excludedGradeSteps.push(overallGradeSteps.filter(x => x).slice(-1)[0] || 100);
+                                excludedGradeSteps.push(overallGradeSteps.findLast(x => x !== false && x !== null) ?? null);
                             }
                             if (doesntHaveWeights) {
                                 if (categoryGrades[grade.category]) {
@@ -3486,6 +3473,7 @@ $.get("/donationProgress", function (data) {
                     startDate = Math.min(startDate, _date);
                     endDate = Math.max(endDate, _date);
                     let _score = _mixedData[j].y;
+                    if (_score === null) continue;
                     lowScore = Math.min(lowScore, _score);
 
                     let safeZone = 2;
