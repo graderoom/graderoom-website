@@ -63,6 +63,22 @@ $.get("/donationProgress", function (data) {
         window.console = console;
 
         let socket = io();
+        $.ajaxSetup({timeout: 10000});
+        const unanswered = (xhr) => {
+            if (xhr?.status !== 0) return false;
+            serverUnreachable();
+            return true;
+        };
+
+        let socketDownTimer;
+        const socketDown = () => socketDownTimer ??= setTimeout(() => socketConnection(false), 5000);
+        socket.on("connect", () => {
+            clearTimeout(socketDownTimer);
+            socketDownTimer = undefined;
+            socketConnection(true);
+        });
+        socket.on("disconnect", socketDown);
+        socket.on("connect_error", socketDown);
 
         let scrapeToken;
 
@@ -269,6 +285,11 @@ $.get("/donationProgress", function (data) {
                     break;
 
                 case "info-initialstatus":
+                    if (data.lastSynced > (alerts.lastUpdated.at(-1)?.timestamp ?? 0) && !$("#newGradesBanner").length) {
+                        $(`<div id="newGradesBanner" class="needs-online" role="button" tabindex="0">New grades were synced. Refresh to see them</div>`)
+                            .on("click keydown", (e) => (e.type === "click" || e.key === "Enter") && location.reload())
+                            .appendTo("body");
+                    }
                     let status = data.message;
                     switch (status) {
                         case `Your ${school === "basis" ? "Schoology" : "PowerSchool"} account is no longer active.`:
@@ -1848,12 +1869,14 @@ $.get("/donationProgress", function (data) {
                     term: term,
                     semester: semester
                 }
-            }).done(function (response) {
-                if (typeof response === "string" && response.startsWith("<!")) {  // If logged out
+            }).always(function (response, status) {
+                let saved = status === "success";
+                if (!saved && !unanswered(response)) return;
+                if (saved && typeof response === "string" && response.startsWith("<!")) {  // If logged out
                     $(".session-timeout").show();
                     $("body").find("*").not(".session-timeout").remove();
                 } else {
-                    if (response) {
+                    if (saved && response) {
                         addedWeights = response;
                         if (mapToOnlyAcademic) {
                             addedWeights = academicIndices.map(n => addedWeights[n]);
@@ -2181,15 +2204,7 @@ $.get("/donationProgress", function (data) {
                     term: term,
                     semester: semester
                 }, async: true
-            }).done((response) => {
-                if (response) {
-                    addedWeights = response;
-                    if (mapToOnlyAcademic) {
-                        addedWeights = academicIndices.map(n => addedWeights[n]);
-                    }
-                }
-                refreshWithoutReload(classIndex);
-            });
+            }).always(addedAssignmentsSaved(classIndex));
         }
 
         function trashCategory(classIndex, categoryIndex) {
@@ -2209,15 +2224,7 @@ $.get("/donationProgress", function (data) {
                     term: term,
                     semester: semester
                 }, async: true
-            }).done((response) => {
-                if (response) {
-                    addedWeights = response;
-                    if (mapToOnlyAcademic) {
-                        addedWeights = academicIndices.map(n => addedWeights[n]);
-                    }
-                }
-                refreshWithoutReload(classIndex);
-            });
+            }).always(addedAssignmentsSaved(classIndex));
         }
 
         function trashRow(classIndex, assignmentIndex, post = true) {
@@ -2243,16 +2250,22 @@ $.get("/donationProgress", function (data) {
                         term: term,
                         semester: semester
                     }, async: true
-                }).done((response) => {
-                    if (response) {
-                        addedWeights = response;
-                        if (mapToOnlyAcademic) {
-                            addedWeights = academicIndices.map(n => addedWeights[n]);
-                        }
-                    }
-                    refreshWithoutReload(classIndex);
-                });
+                }).always(addedAssignmentsSaved(classIndex));
             }
+        }
+
+        function addedAssignmentsSaved(classIndex) {
+            return (response, status) => {
+                let saved = status === "success";
+                if (!saved && !unanswered(response)) return;
+                if (saved && response) {
+                    addedWeights = response;
+                    if (mapToOnlyAcademic) {
+                        addedWeights = academicIndices.map(n => addedWeights[n]);
+                    }
+                }
+                refreshWithoutReload(classIndex);
+            };
         }
 
         function saveAll(classIndex) {
@@ -2272,15 +2285,7 @@ $.get("/donationProgress", function (data) {
                     term: term,
                     semester: semester
                 }, async: true
-            }).done((response) => {
-                if (response) {
-                    addedWeights = response;
-                    if (mapToOnlyAcademic) {
-                        addedWeights = academicIndices.map(n => addedWeights[n]);
-                    }
-                }
-                refreshWithoutReload(classIndex);
-            });
+            }).always(addedAssignmentsSaved(classIndex));
         }
 
         function saveCategory(classIndex, categoryIndex) {
@@ -2307,15 +2312,7 @@ $.get("/donationProgress", function (data) {
                     term: term,
                     semester: semester
                 }, async: true
-            }).done((response) => {
-                if (response) {
-                    addedWeights = response;
-                    if (mapToOnlyAcademic) {
-                        addedWeights = academicIndices.map(n => addedWeights[n]);
-                    }
-                }
-                refreshWithoutReload(classIndex);
-            });
+            }).always(addedAssignmentsSaved(classIndex));
         }
 
         function saveRow(classIndex, assignmentIndex, post = true) {
@@ -2341,15 +2338,7 @@ $.get("/donationProgress", function (data) {
                             term: term,
                             semester: semester
                         }, async: true
-                    }).done((response) => {
-                        if (response) {
-                            addedWeights = response;
-                            if (mapToOnlyAcademic) {
-                                addedWeights = academicIndices.map(n => addedWeights[n]);
-                            }
-                        }
-                        refreshWithoutReload(classIndex);
-                    });
+                    }).always(addedAssignmentsSaved(classIndex));
                 }
             } else if (_editedAssignments[classIndex].data[_data[classIndex].grades[assignmentIndex].psaid] || editedAssignments[classIndex].data[_data[classIndex].grades[assignmentIndex].psaid]) {
                 // Edited
@@ -2597,7 +2586,7 @@ $.get("/donationProgress", function (data) {
                                                    </span>
                                                </i>
                                            </span>
-                                           <span class="popup">
+                                           <span class="popup needs-online">
                                                <i class="fa fa-check categorySaveRow${i} disabled">
                                                    <span class="popup-left">
                                                        Save Changes
@@ -2640,7 +2629,7 @@ $.get("/donationProgress", function (data) {
                                                 </span>
                                             </i>
                                         </span>
-                                        <span class="popup">
+                                        <span class="popup needs-online">
                                             <i
                                                     class="fa fa-check saveCategory${i} disabled"
                                                     onclick="{saveCategory(${i}, ${j});}"><span
@@ -2783,7 +2772,7 @@ $.get("/donationProgress", function (data) {
                                                    </span>
                                                </i>
                                            </span>
-                                           <span class="popup">
+                                           <span class="popup needs-online">
                                                <i class="fa fa-check saveRow${i} disabled">
                                                    <span class="popup-left">
                                                        Save Changes
@@ -4027,13 +4016,19 @@ $.get("/donationProgress", function (data) {
 
             if (id !== -1 && mobile) {
                 $(".backToHome").show();
+                if (!history.state?.classPage) history.pushState({classPage: true}, "");
             } else {
                 $(".backToHome").hide();
+                if (id === -1 && history.state?.classPage) history.back();
             }
 
             sessionStorage.setItem("currentPage", id);
             currentPage = id;
         }
+
+        window.addEventListener("popstate", () => {
+            if (currentPage !== -1 && mobile) showPage(-1);
+        });
 
         let currKey = null;
         document.onkeyup = function (e) {
@@ -4313,13 +4308,15 @@ $.get("/donationProgress", function (data) {
 
                         $.ajax({
                             type: "POST", url: "/updateWeights", data: formData
-                        }).done((response) => {
-                            if (typeof response === "string" && response.startsWith("<!")) {  // If logged out
+                        }).always((response, status) => {
+                            let saved = status === "success";
+                            if (!saved && !unanswered(response)) return;
+                            if (saved && typeof response === "string" && response.startsWith("<!")) {  // If logged out
                                 $(".session-timeout").show();
                                 $("body").find("*").not(".session-timeout").remove();
                                 return;
                             }
-                            weights[classIndex]["custom"] = response.includes("Custom");
+                            if (saved) weights[classIndex]["custom"] = response.includes("Custom");
                             for (let i = 0; i < Object.keys(weights[classIndex]["weights"]).length; i++) {
                                 let weight = $(`#weightTableWeight${$(form)[0].id.substring(7)}_${i} input`);
                                 if (!hasWeights || weight[0].value || weight[0].value === 0) {
@@ -4382,26 +4379,13 @@ $.get("/donationProgress", function (data) {
                 }
             }
 
-            let hidingBack;
-
-            function setupBackToHome() {
-                clearTimeout(hidingBack);
-                $(".backToHome").removeClass("showDetails");
-                hidingBack = setTimeout(() => {
-                    $(".backToHome").addClass("showDetails");
-                }, 400);
-            }
-
             // Do it once on load
             stickyNavbar();
-            setupBackToHome();
 
             // When the user scrolls the page
             window.onscroll = () => {
                 if (!mobile) {
                     stickyNavbar();
-                } else {
-                    setupBackToHome();
                 }
             };
         }

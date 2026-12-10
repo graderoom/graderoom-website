@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="manifest" href="/public/resources/manifest.json" />
+    <%- include('../partials/pwa_head.ejs'); %>
     <link href="https://fonts.googleapis.com/css?family=JetBrains+Mono&display=swap"
           rel="stylesheet">
     <link href="https://fonts.googleapis.com/css?family=Montserrat:500&display=swap"
@@ -699,7 +699,7 @@
                                                 </span>
                                             </i>
                                         </span>
-                                        <span class="popup">
+                                        <span class="popup needs-online">
                                             <i id="saveAll<%= i + displayedStuffIndexOffset %>"
                                                class="fa fa-check disabled"
                                                onclick="{saveAll(<%= i + displayedStuffIndexOffset %>);}">

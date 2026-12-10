@@ -114,23 +114,23 @@
                                         class="fa fa-keyboard-o" aria-hidden="true"></i> Keyboard Shortcuts
                             </btn>
                         </li>
-                        <li class="nav-item dropdown-item">
+                        <li class="nav-item dropdown-item needs-online">
                             <btn class="btn btn-med" onclick="showCard('#feedbackDisplay')"><i
                                         class="fa fa-send" aria-hidden="true"></i> Send Feedback
                             </btn>
                         </li>
                         <div class="dropdown-divider"></div>
-                        <li class="nav-item dropdown-item">
+                        <li class="nav-item dropdown-item needs-online">
                             <btn class="btn btn-med" onclick="showChangelog()"><i
                                         class="fa fa-book" aria-hidden="true"></i> What's New
                             </btn>
                         </li>
-                        <li class="nav-item dropdown-item">
+                        <li class="nav-item dropdown-item needs-online">
                             <a class="btn btn-med" href="/charts"><i
                                         class="fa fa-line-chart" aria-hidden="true"></i> Graderoom Stats
                             </a>
                         </li>
-                        <li class="nav-item dropdown-item">
+                        <li class="nav-item dropdown-item needs-online">
                             <a class="btn btn-med" href="/finalgradecalculator"><i
                                         class="fa fa-calculator" aria-hidden="true"></i> Calculator
                             </a>
@@ -143,7 +143,7 @@
                     </ul>
                 </li>
                 <% if (school !== "bellarmine") { %>
-                    <li id="syncGrades" class="nav-item popup">
+                    <li id="syncGrades" class="nav-item popup needs-online">
                         <btn class="btn btn-med"
                              onclick="showCard('#updateGradesDisplay'); $('#inputPassword').trigger('focus')">
                             <i class="fa fa-refresh" aria-hidden="true"></i>
@@ -157,7 +157,7 @@
                         </div>
                     </li>
                 <% } %>
-                <li id="settings" class="nav-item dropdown popup">
+                <li id="settings" class="nav-item dropdown popup needs-online">
                     <a class="nav-link dropdown-toggle popup" href="#" id="settingsDropdown" role="button"
                        aria-haspopup="true" onclick="showCard('#settingsCardDisplay'); return false">
                         Settings

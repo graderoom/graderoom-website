@@ -5,7 +5,10 @@
         socket.emit(event, data);
     }
 
+    const ONLINE_CARDS = ["#settingsCardDisplay", "#feedbackDisplay", "#changelogDisplay", "#updateGradesDisplay"];
+
     function showCard(id) {
+        if (document.documentElement.classList.contains("offline") && ONLINE_CARDS.includes(id)) return;
         disableScrolling();
         if (cardsDisplayed.includes(id.substring(1))) {
             cardsDisplayed.splice(cardsDisplayed.indexOf(id.substring(1)), 1);

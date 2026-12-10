@@ -1,0 +1,117 @@
+<link rel="manifest" href="/public/resources/manifest.json">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#222222">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Graderoom">
+<style>
+    html.offline .needs-online {
+        display: none !important;
+    }
+
+    html:not(.offline) #offlineBanner {
+        display: none;
+    }
+
+    #offlineBanner, #newGradesBanner {
+        position: fixed;
+        bottom: 1rem;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 1000;
+        padding: 0.4rem 1rem;
+        border-radius: 1rem;
+        font-size: 0.85rem;
+        white-space: nowrap;
+        color: var(--clr-text);
+        background-color: var(--clr-surface);
+        border: 1px solid var(--clr-warning, #E0A030);
+        box-shadow: 0 2px 12px var(--clr-shadow);
+        pointer-events: none;
+    }
+
+    #offlineBanner::before, #newGradesBanner::before {
+        content: "";
+        display: inline-block;
+        width: 0.5rem;
+        height: 0.5rem;
+        margin-right: 0.5rem;
+        border-radius: 50%;
+        vertical-align: 0.05rem;
+        background-color: var(--clr-warning, #E0A030);
+    }
+
+    #newGradesBanner {
+        border-color: var(--clr-btn);
+        pointer-events: auto;
+        cursor: pointer;
+    }
+
+    #newGradesBanner::before {
+        background-color: var(--clr-btn);
+    }
+</style>
+<script>
+    (function () {
+        const saved = window.__savedAt !== undefined;
+        let socketDown = false, unreachable = false;
+        const markOffline = () => {
+            const offline = saved || !navigator.onLine || socketDown || unreachable;
+            if (document.documentElement.classList.contains("offline") === offline) return;
+            document.documentElement.classList.toggle("offline", offline);
+            dispatchEvent(new Event("connectionchange"));
+        };
+        const reloadSaved = () => {
+            window.onbeforeunload = null;
+            location.reload();
+        };
+        window.socketConnection = (up) => {
+            if (up && saved) return reloadSaved();
+            socketDown = !up;
+            if (up) unreachable = false;
+            markOffline();
+        };
+        // sw.js never caches /sw.js, so this reaches the server
+        const probe = () => setTimeout(() => fetch("/sw.js", {method: "HEAD", cache: "no-store"}).then(() => {
+            unreachable = false;
+            markOffline();
+        }, probe), 3000);
+        window.serverUnreachable = () => {
+            if (unreachable) return;
+            unreachable = true;
+            markOffline();
+            probe();
+        };
+        markOffline();
+        addEventListener("online", markOffline);
+        addEventListener("offline", markOffline);
+
+        const meta = document.querySelector('meta[name="theme-color"]');
+        const sync = () => {
+            const color = getComputedStyle(document.documentElement).getPropertyValue("--clr-bg").trim();
+            if (color) meta.content = color;
+        };
+        addEventListener("DOMContentLoaded", () => {
+            sync();
+            const pageStyle = document.getElementById("pageStyle");
+            if (pageStyle) pageStyle.addEventListener("load", sync);
+            const banner = document.createElement("div");
+            banner.id = "offlineBanner";
+            if (saved) {
+                const when = new Date(window.__savedAt);
+                banner.textContent = "Offline: showing your grades as of " + (isNaN(when) ? "your last visit"
+                    : when.toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"})) + ". Changes won't be saved";
+                addEventListener("online", reloadSaved);
+            } else {
+                banner.textContent = "Offline: changes you make now won't be saved";
+            }
+            document.body.appendChild(banner);
+        });
+        if ("serviceWorker" in navigator) {
+            navigator.serviceWorker.register("/sw.js");
+            addEventListener("load", () => {
+                if (window.__savedAt === undefined) navigator.serviceWorker.controller?.postMessage("loaded");
+            });
+        }
+    })();
+</script>

@@ -102,7 +102,9 @@ Bellarmine has no sync card. Its sync UI is `#syncControl`, a chip first in the 
 (left of More), driven by `public/js/sync_control.js`.
 
 - States set `data-state`: `waiting`, `ready`, `syncing`, `login`, `awaiting`, `install`,
-  `installed`, `reload`, `unsupported`, `error`, `unchanged`. Clickable: `ready`, `login`, `awaiting`,
+  `installed`, `reload`, `unsupported`, `error`, `unchanged`, `offline`. `offline` (`syncOffline()`: the
+  `offline` class on `<html>`, see PWA below) is drawn over `syncState` without changing it, so whatever
+  state was there comes back on reconnect; it blocks clicks and `initSync()`. Clickable: `ready`, `login`, `awaiting`,
   `install`, `reload`, `error`. `STICKY_STATES` is a separate list of states that hold until
   something resolves them — `syncControl(null)` will not clear one, `syncReset()` will.
 - `--progress` (registered) fills the interior left to right during a sync, from the extension's
@@ -142,6 +144,31 @@ No build pipeline. EJS templates in `views/` with inline JavaScript. Static asse
   keyboard shortcuts (`authorized_index.js`), `sync_grades_card.ejs` and links inside Settings use
   these numbers, so moving a tab means updating them. The navbar's Settings word and the S key call
   `showCard()` alone, which reopens `currentSettingsTab`; the tab menu opens on hover.
+
+**PWA:** `views/partials/pwa_head.ejs` (manifest, iOS tags, a `theme-color` that follows `--clr-bg`, and the
+service worker registration) goes in the head of the grades, login, calculator and charts pages. `public/sw.js`
+is served at `/sw.js` and is network first for everything, so nothing is stale online. It saves the grades page
+when the server marks it `X-Offline-Grades` (latest term only) plus every `/public/`, socket.io client, theme
+background and CDN file it loads, and serves those only when the network fails, with a banner and the save time.
+Only requests from that page's client (`resultingClientId`) are kept, in `assets:<client id>`; once the page posts
+`loaded`, the previous page's set is deleted. The saved page and its assets are deleted on `/logout` and whenever `/` comes back as the login page. Other pages fall back to
+`public/offline.html`; bump `OFFLINE_CACHE` when that page changes. `pwa_head.ejs` puts `offline` on `<html>` on the saved copy
+(`window.__savedAt`, injected by `sw.js`), with no network (`navigator.onLine`), once the socket has been down 5s
+(`socketConnection()`, called from `authorized_index.js`), or as soon as a request gets no answer
+(`serverUnreachable()`, cleared by a 3s `HEAD /sw.js` probe), since a network doesn't mean the server is reachable. It
+fires `connectionchange` on `window` when that flips; listen for that, not `online`/`offline`. A saved copy reloads
+when the socket connects. `offline` hides every `.needs-online` element, shows `#offlineBanner`, and makes
+`showCard()` refuse the cards in `ONLINE_CARDS` (`navbar.js`). Mark new server-dependent controls `needs-online`.
+Hypothetical assignments and weight edits still work offline, on the page only, and the banner says they won't be
+saved: their POST handlers apply locally when `unanswered(xhr)` (status 0: refused, no network, or past the 10s
+`$.ajaxSetup` timeout), which also calls `serverUnreachable()`, so an edit in the 5s before the socket notices
+still shows (`addedAssignmentsSaved()` for added assignments). An error status still changes nothing. The save checkmarks, which only send edits to the server, are `needs-online`.
+A live page never reloads on reconnect. `info-initialstatus` (sent on every socket connect, `sockets.js`) carries
+`lastSynced`; if it's newer than the page's last `alerts.lastUpdated`, `#newGradesBanner` offers a refresh, so a
+sync missed during an outage doesn't cost edits made meanwhile (the leave-page prompt still guards those). On phones,
+`showPage()` pushes a history entry when a class opens, so the back gesture returns to the overview. In the installed app the login page checks
+Stay signed in by default.
+
 
 **Site effects** (winter snow, Christmas lights) live in `views/partials/site_effects.ejs`. Snow is
 CSS, not a canvas loop: `makeSnow()` builds one `<i>` per flake (fall, `translateY`) wrapping a `<b>`

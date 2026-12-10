@@ -398,7 +398,8 @@ nav .navbar-toggler:hover {
 .sync-control[data-state="waiting"],
 .sync-control[data-state="syncing"],
 .sync-control[data-state="installed"],
-.sync-control[data-state="unsupported"] {
+.sync-control[data-state="unsupported"],
+.sync-control[data-state="offline"] {
     --sync-bg: var(--clr-surface-alt);
     opacity: 0.55;
 }
@@ -410,7 +411,8 @@ nav .navbar-toggler:hover {
 .sync-popup:has([data-state="waiting"]) #syncControlPopup,
 .sync-popup:has([data-state="syncing"]) #syncControlPopup,
 .sync-popup:has([data-state="installed"]) #syncControlPopup,
-.sync-popup:has([data-state="unsupported"]) #syncControlPopup {
+.sync-popup:has([data-state="unsupported"]) #syncControlPopup,
+.sync-popup:has([data-state="offline"]) #syncControlPopup {
     color: var(--clr-text-3);
 }
 

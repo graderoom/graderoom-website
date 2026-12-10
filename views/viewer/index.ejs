@@ -4,7 +4,7 @@
     <title>Graderoom</title>
     <meta name="description" content="Graderoom syncs your grades from PowerSchool and shows trends, GPA, and what-if scores for Bellarmine, BASIS Independent Silicon Valley, and Notre Dame San Jose students.">
     <link rel="icon" href="/public/resources/common/icon-128.png">
-    <link rel="manifest" href="/public/resources/manifest.json" />
+    <%- include('../partials/pwa_head.ejs'); %>
     <meta property="og:type" content="website">
     <meta property="og:title" content="Graderoom">
     <meta property="og:description" content="Graderoom syncs your grades from PowerSchool and shows trends, GPA, and what-if scores for Bellarmine, BASIS Independent Silicon Valley, and Notre Dame San Jose students.">
@@ -61,6 +61,11 @@
                             <input type="checkbox" name="rememberMe">
                             Stay signed in
                         </label>
+                        <script>
+                            if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) {
+                                document.querySelector('input[name="rememberMe"]').checked = true;
+                            }
+                        </script>
                         <a href="/forgot_password">Forgot password?</a>
                     </div>
                     <div class="text-center">

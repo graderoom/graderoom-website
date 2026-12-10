@@ -12,6 +12,8 @@
 
     function showChangelog(callback = false, whatsNew = false, version = false) {
         if (!callback && !whatsNew) {
+            // showCard refuses the changelog offline; going on would dismiss its notification and mark it seen anyway
+            if (document.documentElement.classList.contains("offline")) return;
             showCard("#changelogDisplay");
             $(".changelog-parent, .changelog-parent > div").addClass("show");
             setTimeout(() => showVersion(version), 250);
@@ -35,7 +37,10 @@
                     }
                     changelogLegendArray = response;
                     changelogLegendColumn.empty();
+                }).catch(() => {
                 });
+                // Offline the list can't load. Resolve anyway, or the notification panel waiting on this never paints
+                if (changelogLegendArray === undefined) return resolve();
             } else if (!callback && whatsNew && alerts.notificationSettings.showUpdatePopup) {
                 if (!latestVersion.endsWith(alerts.latestSeen)) {
                     showCard("#changelogDisplay");

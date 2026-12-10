@@ -62,6 +62,9 @@
             }).done(function (response) {
                 assignmentAverages[classIndex][`${assignmentPSAID}`] = response;
                 setupAssignmentAverage(response, assignmentPSAID, classIndex, isExtraCredit);
+            }).catch(() => {
+                $("#assignmentInfoGraderoomUsers, #assignmentInfoAverage").addClass("locked").html(`<span class="text-muted">Needs a connection</span>`);
+                $("#infoAverage .unlock-with").hide();
             });
         } else {
             setupAssignmentAverage(null, assignmentPSAID, classIndex, isExtraCredit);

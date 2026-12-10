@@ -83,6 +83,11 @@
             label: 'Sync', sub: 'Unsupported',
             popup: 'Syncing needs Chrome, Edge, or Firefox on a computer or Android.'
         },
+        offline: {
+            label: 'Offline', sub: () => window.__savedAt !== undefined ? 'Saved copy' : 'No connection',
+            popup: () => (window.__savedAt !== undefined ? "You're offline, so this is a saved copy of your grades."
+                : "You're offline.") + ' Syncing picks up again once you reconnect.'
+        },
         error: {
             label: 'Retry', sub: 'Sync failed',
             popup: () => 'Sync failed' + (syncErrorMessage ? ': ' + syncErrorMessage : '') + '. Click to try again.'
@@ -115,11 +120,24 @@
         syncControl(null);
     }
 
+    function syncOffline() {
+        return document.documentElement.classList.contains('offline');
+    }
+
+    addEventListener('connectionchange', () => syncControl(syncState));
+
     function syncControl(state) {
         if (state) {
             syncState = state;
         } else if (syncState && !STICKY_STATES.includes(syncState)) {
             syncState = null;
+        }
+        if (syncOffline()) {
+            $('#syncControl').attr('data-state', 'offline').css('--progress', '0%');
+            $('#syncControlLabel').text(SYNC_STATES.offline.label);
+            $('#syncControlSub').text(SYNC_STATES.offline.sub());
+            $('#syncControlPopup').text(SYNC_STATES.offline.popup());
+            return fitSyncControl();
         }
         if (syncState === null || syncState === 'ready') {
             syncState = syncReady() ? 'ready' : recentlyUnchanged() ? 'unchanged' : 'waiting';
@@ -149,8 +167,9 @@
         let chip = document.getElementById('syncControl');
         if (!chip) return;
 
-        if (syncState === 'syncing' && fittedState === 'syncing') return;
-        fittedState = syncState;
+        let state = chip.getAttribute('data-state');
+        if (state === 'syncing' && fittedState === 'syncing') return;
+        fittedState = state;
 
         let from = chip.style.width;
         chip.style.width = 'max-content';
@@ -168,6 +187,7 @@
     }
 
     function syncControlClick() {
+        if (syncOffline()) return;
         switch (syncState) {
             case 'ready':
                 return initSync();
@@ -367,6 +387,7 @@
     }
 
     function initSync() {
+        if (syncOffline()) return syncControl();
         if (needsLogin) return powerschoolLogin();
         scrapeToken = randToken();
         syncStatus(0, 'Checking…');
@@ -650,3 +671,5 @@
 
         sendData('start-update-history-from-user', {token: token, grades: resp.data.data});
     }
+
+    if (syncOffline()) syncControl();

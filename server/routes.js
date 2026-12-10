@@ -194,6 +194,10 @@ module.exports = function (app, passport) {
 
             let gradeSync = (await dbClient.getGradeSync(req.user.username)).data.value;
 
+            // The service worker keeps the latest term's page for offline viewing (public/sw.js)
+            if (!req.query.term && !req.query.semester) {
+                res.set("X-Offline-Grades", "1");
+            }
             renderWithConstants(res, "user/authorized_index.ejs", await buildUserPayload(req, term, semester, gradeSync, req.query.term || req.query.semester));
             return;
         }
@@ -206,7 +210,13 @@ module.exports = function (app, passport) {
     });
 
     app.get("/apple-touch-icon.png", (req, res) => {
-        res.sendFile("/public/resources/common/pwa-icon-120.png", {root: "./"});
+        res.sendFile("/public/resources/common/pwa-icon-180.png", {root: "./"});
+    });
+
+    // Served from the root so its scope covers the whole site. no-cache so a changed worker is picked up right away
+    app.get("/sw.js", (req, res) => {
+        res.set("Cache-Control", "no-cache");
+        res.sendFile("/public/sw.js", {root: "./"});
     });
 
     app.get("/theme/background.css", async (req, res) => {

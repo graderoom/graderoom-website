@@ -1,5 +1,5 @@
 <% if (_termsAndSemesters.reduce((sum, val) => sum + val[1].length, 0) > 1) { %>
-    <div id="termSwitcher" class="blur">
+    <div id="termSwitcher" class="blur needs-online">
         <% for (let i = 0; i < _termsAndSemesters.length; i++) { %>
             <div id="<%= _termsAndSemesters[i][0]; %>"
             <% if (term === _termsAndSemesters[i][0]) { %> class="blur active"

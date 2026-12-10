@@ -1,5 +1,5 @@
 const socketFunctions = require("./socket");
-const {getSyncStatus} = require("./dbClient");
+const {getSyncStatus, getUser} = require("./dbClient");
 const {socketUsernameHelper} = require("./socket");
 let io;
 
@@ -10,7 +10,8 @@ module.exports = {
         io.on("connection", async (socket) => {
             let username = socketUsernameHelper(socket);
             let res = await getSyncStatus(username);
-            socket.emit("info-initialstatus", res.data);
+            let last = (await getUser(username, {"alerts.lastUpdated": {$slice: -1}})).data.value?.alerts?.lastUpdated?.[0];
+            socket.emit("info-initialstatus", {...res.data, lastSynced: last?.timestamp ?? null});
             let roomName = username;
             socket.join(roomName);
             this.logRoom(roomName);
