@@ -5614,6 +5614,7 @@ const _addDonation = async (db, data) => {
             paidValue: paidValue,
             receivedValue: receivedValue,
             dateDonated: dateDonated,
+            dateEntered: now,
         });
         return {success: true, data: {message: `Added donation for ${username}`}};
     }
