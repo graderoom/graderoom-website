@@ -32,7 +32,7 @@
         display: none;
     }
 
-    #offlineBanner, #newGradesBanner {
+    #offlineBanner, #newGradesBanner, #editConflictBanner {
         position: fixed;
         bottom: 1rem;
         left: 50%;
@@ -49,7 +49,7 @@
         pointer-events: none;
     }
 
-    #offlineBanner::before, #newGradesBanner::before {
+    #offlineBanner::before, #newGradesBanner::before, #editConflictBanner::before {
         content: "";
         display: inline-block;
         width: 0.5rem;
@@ -62,8 +62,18 @@
 
     #newGradesBanner {
         border-color: var(--clr-btn);
+    }
+
+    #newGradesBanner, #editConflictBanner {
         pointer-events: auto;
         cursor: pointer;
+    }
+
+    #editConflictBanner {
+        bottom: 3.5rem;
+        white-space: normal;
+        width: max-content;
+        max-width: calc(100vw - 2rem);
     }
 
     #newGradesBanner::before {

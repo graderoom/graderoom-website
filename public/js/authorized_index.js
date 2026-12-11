@@ -104,10 +104,13 @@ $.get("/donationProgress", function (data) {
             }
             sending = false;
             if (conflicts.size) {
-                alert(`Your offline changes to ${[...conflicts].join(", ")} weren't saved, because ${conflicts.size > 1 ? "those classes were" : "that class was"} changed somewhere else in the meantime.`
-                    + (drawnWithout ? "" : " Refresh to see the current version."));
+                $("#editConflictBanner").remove();
+                $(`<div id="editConflictBanner" role="button" tabindex="0">`)
+                    .text(`Your offline changes to ${[...conflicts].join(", ")} weren't saved, because ${conflicts.size > 1 ? "those classes were" : "that class was"} changed somewhere else. Refresh to see the current version`)
+                    .on("click keydown", (e) => (e.type === "click" || e.key === "Enter") && location.reload())
+                    .appendTo("body");
             }
-            if (drawnWithout && Object.keys(savedAt).length && !Object.keys(pendingEdits()).length) {
+            if (drawnWithout && !conflicts.size && Object.keys(savedAt).length && !Object.keys(pendingEdits()).length) {
                 window.onbeforeunload = null;
                 location.reload();
             }

@@ -58,6 +58,8 @@
 - Grades from your last visit load without a connection
 - Features that need a connection are hidden while offline
 - Hypothetical assignments and weight changes work offline and save once you're back online
+- Offline changes are never saved over ones you made on another device in the meantime
+- A setting that can't be saved goes back to what it was
 - A banner offers to refresh if grades synced while you were offline</ul>
 - <span class="changelog-inline-setoff">Semester Recap for Bellarmine students (More > Your Recap)</span><ul>
 - A quiz on your stats, which you can redo

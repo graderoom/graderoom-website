@@ -173,7 +173,8 @@ resends them, one at a time, on every socket connect and whenever `connectioncha
 without them, it reloads once they land. So a queued edit can't overwrite one made elsewhere since, the server stamps
 each class on every write (`editsAt.<term>.<semester>.<md5 of class name>`, `stampEdit()` in `dbClient.js`, sent back
 as `X-Edited-At` and rendered as `editsAt`). A queued edit keeps the stamp its page knew and sends it as `editedAt`;
-if the class's stamp has changed, the route answers 409, and the page drops the edit and says so.
+if the class's stamp has changed and the stored assignments differ from the edit (so one that timed out but saved isn't
+refused), the route answers 409, and the page drops the edit and shows `#editConflictBanner`.
 The save checkmarks post to the same routes, so they're queued the same way.
 A live page never reloads on reconnect. `info-initialstatus` (sent on every socket connect, `sockets.js`) carries
 `lastSynced`; if it's newer than the page's last `alerts.lastUpdated`, `#newGradesBanner` offers a refresh, so a

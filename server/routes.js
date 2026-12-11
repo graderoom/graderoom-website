@@ -748,16 +748,20 @@ module.exports = function (app, passport) {
         }
     });
 
-    const classOf = (data) => {
+    const entryOf = (data) => {
         try {
-            return JSON.parse(data)[0]?.className;
+            return JSON.parse(data)[0];
         } catch {
         }
     };
-    const editConflict = async (req, className) => {
-        if (req.body.editedAt === undefined) return false;
-        let editsAt = (await dbClient.getEditsAt(req.user.username, req.body.term, req.body.semester, [className])).data.value ?? {};
-        return String(editsAt[className] ?? "") !== String(req.body.editedAt);
+    const editConflict = async (req, className, path, entry) => {
+        let {term, semester, editedAt} = req.body;
+        if (editedAt === undefined) return false;
+        let editsAt = (await dbClient.getEditsAt(req.user.username, term, semester, [className])).data.value ?? {};
+        if (String(editsAt[className] ?? "") === String(editedAt)) return false;
+        if (!path || !/^[\w-]+$/.test(term) || !/^[\w-]+$/.test(semester)) return true;
+        let user = (await dbClient.getUser(req.user.username, {[`${path}.${term}.${semester}`]: 1})).data.value;
+        return !_.isEqual(user?.[path]?.[term]?.[semester]?.find(c => c?.className === className), entry);
     };
     const stampEdit = async (req, res, className) => {
         let at = (await dbClient.stampEdit(req.user.username, req.body.term, req.body.semester, className)).data.value;
@@ -768,8 +772,9 @@ module.exports = function (app, passport) {
         let data = req.body.data;
         let term = req.body.term;
         let semester = req.body.semester;
-        let className = classOf(data);
-        if (await editConflict(req, className)) return res.sendStatus(409);
+        let entry = entryOf(data);
+        let className = entry?.className;
+        if (await editConflict(req, className, "addedAssignments", entry)) return res.sendStatus(409);
         let resp = await dbClient.updateAddedAssignments(req.user.username, data, term, semester);
         if (resp.success) {
             await stampEdit(req, res, className);
@@ -783,8 +788,9 @@ module.exports = function (app, passport) {
         let data = req.body.data;
         let term = req.body.term;
         let semester = req.body.semester;
-        let className = classOf(data);
-        if (await editConflict(req, className)) return res.sendStatus(409);
+        let entry = entryOf(data);
+        let className = entry?.className;
+        if (await editConflict(req, className, "editedAssignments", entry)) return res.sendStatus(409);
         let resp = await dbClient.updateEditedAssignments(req.user.username, data, term, semester);
         if (resp.success) {
             await stampEdit(req, res, className);

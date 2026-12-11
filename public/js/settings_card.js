@@ -55,7 +55,7 @@
             }).fail((data) => {
                 // Make sure value is still the same
                 if (firstName === $(inputID)[0].value) {
-                    $(messageDivID).removeClass('dont-show').addClass('always-show').html(data.responseText);
+                    $(messageDivID).removeClass('dont-show').addClass('always-show').html(data.status === 0 ? 'No connection, so that wasn\'t saved' : data.responseText);
                     icon.attr('class', 'fa fa-exclamation-circle');
                     $(inputID).removeClass('loading').addClass('invalid');
                 }
@@ -114,7 +114,7 @@
             }).fail((data) => {
                 // Make sure value is still the same
                 if (lastName === $(inputID)[0].value) {
-                    $(messageDivID).removeClass('dont-show').addClass('always-show').html(data.responseText);
+                    $(messageDivID).removeClass('dont-show').addClass('always-show').html(data.status === 0 ? 'No connection, so that wasn\'t saved' : data.responseText);
                     icon.attr('class', 'fa fa-exclamation-circle');
                     $(inputID).removeClass('loading').addClass('invalid');
                 }
@@ -161,7 +161,7 @@
             }).fail((data) => {
                 // Make sure value is still the same
                 if (gradYear === $(inputID)[0].valueAsNumber) {
-                    $(messageDivID).removeClass('dont-show').addClass('always-show').html(data.responseText);
+                    $(messageDivID).removeClass('dont-show').addClass('always-show').html(data.status === 0 ? 'No connection, so that wasn\'t saved' : data.responseText);
                     icon.attr('class', 'fa fa-exclamation-circle');
                     $(inputID).removeClass('loading').addClass('invalid');
                 }
