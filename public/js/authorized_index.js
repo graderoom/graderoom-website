@@ -893,6 +893,16 @@ $.get("/donationProgress", function (data) {
         }
         clearCssColorCache();
 
+        // Auto and system mode can switch themes offline, so the saved copy needs both stylesheets
+        if (mode === "auto" || mode === "system") {
+            for (const themeName of [lightTheme, darkTheme]) {
+                fetch(themeStylesheetFor(themeName)).catch(() => {});
+                if (appearance.seasonalEffects && appearance.background !== "default") {
+                    fetch(`/theme/background.css?theme=${themeName}&background=${appearance.background}`).catch(() => {});
+                }
+            }
+        }
+
         setupDonos();
         setupNotificationPanel();
         setupSyncPeriodHint();
