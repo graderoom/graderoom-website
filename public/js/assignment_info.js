@@ -139,7 +139,7 @@
 
     function setupAssignmentEdit(button) {
         let row = $(button).closest("tr");
-        let editing = mobile && row.length > 0;
+        let editing = row.find(".toolTab").is(":hidden");
         $(document).off("refreshed.assignmentInfo");
         $("#assignmentInfoEdit").toggle(editing);
         $("#assignmentInfoScore").parent("span").toggle(!editing);

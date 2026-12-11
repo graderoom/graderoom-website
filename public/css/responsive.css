@@ -104,6 +104,10 @@
         display: none;
     }
 
+    .excludeToggle {
+        cursor: pointer;
+    }
+
     td *, td *::after, td *::before, table:not(.weights) th *, table:not(.weights) th *::after, table:not(.weights) th *::before {
         font-size: 0.6rem;
     }

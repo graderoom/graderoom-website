@@ -4662,6 +4662,11 @@ $.get("/donationProgress", function (data) {
             setTimeout(unblockClicks, 0); // Forces this to execute after the click is blocked
         });
 
+        $(document).on("click", ".excludeToggle", function (e) {
+            let row = $(this).closest("tr");
+            if (row.find("td.assignment-info").is(":hidden") && !$(e.target).closest(".fa-ban").length) row.find("div.assignment-info").trigger("click");
+        });
+
         $("#mobile-overview-grid th, #mobile-overview-grid td").on("click", function (e) {
             let target = $(e.target);
             if (!target.is(".block")) {

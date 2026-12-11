@@ -178,9 +178,10 @@ from the edit (so one that timed out but saved isn't refused), the route answers
 shows `#editConflictBanner`. After a save the route also emits `edits-changed` to the user's room (the page that sent it
 is skipped by its `X-Page-Id`). Other pages on that term apply added or edited assignments and the new stamp in place,
 unless they have unsaved edits in that class or it was a weights change, which get the banner instead.
-The save checkmarks post to the same routes, so they're queued the same way. On phones (`mobile`) the row tools are
-hidden, so the assignment popup (`setupAssignmentEdit()` in `assignment_info.js`) shows score inputs and Exclude,
-Revert, Delete and Save, which drive the row's own controls and resync on the `refreshed` event.
+The save checkmarks post to the same routes, so they're queued the same way. Below 1100px the row tools and the info
+column are hidden, so tapping an assignment's name opens its popup, and the popup (`setupAssignmentEdit()` in
+`assignment_info.js`) shows score inputs and Exclude, Revert, Delete and Save, which drive the row's own controls and
+resync on the `refreshed` event. Both check whether those cells are hidden rather than `mobile` (991px).
 A live page never reloads on reconnect. `info-initialstatus` (sent on every socket connect, `sockets.js`) carries
 `lastSynced`; if it's newer than the page's last `alerts.lastUpdated`, `#newGradesBanner` offers a refresh, so a
 sync missed during an outage doesn't cost edits made meanwhile (the leave-page prompt still guards those). On phones,
