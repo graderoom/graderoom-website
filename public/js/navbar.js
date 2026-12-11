@@ -37,7 +37,6 @@
     // Deselects the overview and every class, so only the navbar and notifications sit over the background. The next
     // click anywhere brings back the page that was showing; added after this click so it doesn't catch the opening one
     function showBackground() {
-        $(".navbar-collapse").collapse("hide");
         $(".section").removeClass("show");
         $("#classLinks .nav-item").removeClass("active");
         $(".backToHome").hide();
@@ -113,6 +112,9 @@
     }
 
     // Collapse navbar or card when click outside
+    $(document).on("click", "#collapsingNav", function (e) {
+        if (!$(e.target).closest("[data-toggle=dropdown]").length) $(".navbar-collapse").collapse("hide");
+    });
     $(document).mousedown(function (e) {
         //Auto hide for any card with blurred-login
         if ($(e.target).closest(".blurred-login").length) {
