@@ -160,10 +160,13 @@ fires `connectionchange` on `window` when that flips; listen for that, not `onli
 when the socket connects. `offline` hides every `.needs-online` element, shows `#offlineBanner`, and makes
 `showCard()` refuse the cards in `ONLINE_CARDS` (`navbar.js`), closing any already open. In auto and system mode
 the page fetches both themes' stylesheets (and background CSS) on load so the saved copy can switch offline. Mark new server-dependent controls `needs-online`.
-Hypothetical assignments and weight edits still work offline, on the page only, and the banner says they won't be
-saved: their POST handlers apply locally when `unanswered(xhr)` (status 0: refused, no network, or past the 10s
+Hypothetical assignments and weight edits still work offline and are saved later: their POST handlers apply locally when `unanswered(xhr)` (status 0: refused, no network, or past the 10s
 `$.ajaxSetup` timeout), which also calls `serverUnreachable()`, so an edit in the 5s before the socket notices
-still shows (`addedAssignmentsSaved()` for added assignments). An error status still changes nothing. The save checkmarks, which only send edits to the server, are `needs-online`.
+still shows (`addedAssignmentsSaved()` for added assignments). An error status still changes nothing. Each of
+those POSTs (`PENDING_URLS`) carries a class's whole state, so an `ajaxComplete` handler keeps the latest unanswered
+one per class in localStorage (`pendingEdits:<username>`, so a refresh or restart doesn't lose it) and `sendPending()`
+resends them on every socket connect. If the page was drawn without them (first connect), it reloads once they land.
+The save checkmarks, which only send edits to the server, are `needs-online`.
 A live page never reloads on reconnect. `info-initialstatus` (sent on every socket connect, `sockets.js`) carries
 `lastSynced`; if it's newer than the page's last `alerts.lastUpdated`, `#newGradesBanner` offers a refresh, so a
 sync missed during an outage doesn't cost edits made meanwhile (the leave-page prompt still guards those). On phones,

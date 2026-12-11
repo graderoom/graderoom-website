@@ -70,12 +70,42 @@ $.get("/donationProgress", function (data) {
             return true;
         };
 
+        // Edits the server didn't answer are kept here, through a refresh, and sent again once it's back. Each of these
+        // POSTs carries a class's whole state, so only the latest per class is kept
+        const PENDING_URLS = ["/updateAddedAssignments", "/updateEditedAssignments", "/updateWeights"];
+        const pendingKey = "pendingEdits:" + username;
+        const pendingEdits = () => JSON.parse(localStorage.getItem(pendingKey) || "{}");
+        $(document).ajaxComplete((event, xhr, {url, data}) => {
+            if (!PENDING_URLS.includes(url)) return;
+            const params = new URLSearchParams(data);
+            const className = params.get("className") ?? JSON.parse(params.get("data"))[0]?.className;
+            const key = [url, params.get("term"), params.get("semester"), className].join("|");
+            const pending = pendingEdits();
+            if (xhr.status === 0 || String(xhr.responseText).startsWith("<!")) pending[key] = {url, data};
+            else delete pending[key];
+            localStorage.setItem(pendingKey, JSON.stringify(pending));
+        });
+        let connectedBefore = false;
+        const sendPending = async () => {
+            const firstConnect = !connectedBefore;
+            connectedBefore = true;
+            const pending = Object.values(pendingEdits());
+            if (!pending.length) return;
+            await Promise.allSettled(pending.map(({url, data}) => $.post(url, data)));
+            // This page was drawn without them
+            if (firstConnect && !Object.keys(pendingEdits()).length) {
+                window.onbeforeunload = null;
+                location.reload();
+            }
+        };
+
         let socketDownTimer;
         const socketDown = () => socketDownTimer ??= setTimeout(() => socketConnection(false), 5000);
         socket.on("connect", () => {
             clearTimeout(socketDownTimer);
             socketDownTimer = undefined;
             socketConnection(true);
+            if (window.__savedAt === undefined) sendPending();
         });
         socket.on("disconnect", socketDown);
         socket.on("connect_error", socketDown);

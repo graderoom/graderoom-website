@@ -100,10 +100,10 @@
             if (saved) {
                 const when = new Date(window.__savedAt);
                 banner.textContent = "Offline: showing your grades as of " + (isNaN(when) ? "your last visit"
-                    : when.toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"})) + ". Changes won't be saved";
+                    : when.toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"})) + ". Changes save when you reconnect";
                 addEventListener("online", reloadSaved);
             } else {
-                banner.textContent = "Offline: changes you make now won't be saved";
+                banner.textContent = "Offline: changes save when you reconnect";
             }
             document.body.appendChild(banner);
         });
