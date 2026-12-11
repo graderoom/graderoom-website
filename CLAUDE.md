@@ -158,8 +158,9 @@ Only requests from that page's client (`resultingClientId`) are kept, in `assets
 (`serverUnreachable()`, cleared by a 3s `HEAD /sw.js` probe), since a network doesn't mean the server is reachable. It
 fires `connectionchange` on `window` when that flips; listen for that, not `online`/`offline`. A saved copy reloads
 when the socket connects. `offline` hides every `.needs-online` element, shows `#offlineBanner`, and makes
-`showCard()` refuse the cards in `ONLINE_CARDS` (`navbar.js`). One already open stays open: Feedback and Sync get a
-"You're offline" overlay (`pwa_head.ejs`) with Close still usable, and the loaded Changelog stays readable. Settings stays usable:
+`showCard()` refuse the cards in `ONLINE_CARDS` (`navbar.js`). One already open stays open: Feedback, Sync and Discord get a
+"You're offline" overlay (`pwa_head.ejs`) with Close still usable, and the Changelog keeps the versions already opened
+readable (others say they'll load on reconnect). Settings stays usable:
 `changeSetting()` with the socket down calls `revertSetting()`, which puts back `savedSettings` (the last values the
 server confirmed) through the same `handleSocketEvent("fail-settings-change")` path as a refused change. In auto and system mode
 the page fetches both themes' stylesheets (and background CSS) on load so the saved copy can switch offline. Mark new server-dependent controls `needs-online`.

@@ -146,10 +146,7 @@
                                     <label class="switch">
                                         <input style="margin: 0; display: flex"
                                                type="checkbox"
-                                               onchange="appearance.weightedGPA = !appearance.weightedGPA;
-                                               $.ajax({url: '/weightedGPA', method: 'POST', data: {weightedGPA: appearance.weightedGPA}});
-                                                  setupGPADisplays();
-                                                  return;"
+                                               onchange="setWeightedGPA(this.checked)"
                                         <% if (_appearance.weightedGPA) { %> checked
                                                 <% } %>
                                         >

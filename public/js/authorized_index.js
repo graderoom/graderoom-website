@@ -1190,6 +1190,16 @@ $.get("/donationProgress", function (data) {
             page.removeClass("no-scroll");
         }
 
+        // Both Weighted GPA toggles (overview and GPA Details) go through here, and go back if it doesn't save
+        function setWeightedGPA(weighted) {
+            appearance.weightedGPA = weighted;
+            setupGPADisplays();
+            $.ajax({url: "/weightedGPA", method: "POST", data: {weightedGPA: weighted}}).fail(() => {
+                appearance.weightedGPA = !weighted;
+                setupGPADisplays();
+            });
+        }
+
         function setupGPADisplays(postNewSettings = false) {
             if (postNewSettings) {
                 $.ajax({
@@ -1204,6 +1214,9 @@ $.get("/donationProgress", function (data) {
                     setupCumulativeGPA();
                     setupUC_CSU_GPA();
                     setupGpaDetails(true, false);
+                }).fail(() => {
+                    showMaxGPA = !showMaxGPA;
+                    $("#showMaxGPA input").prop("checked", showMaxGPA);
                 });
             } else {
                 $(".weightGPA input").prop("checked", appearance.weightedGPA);

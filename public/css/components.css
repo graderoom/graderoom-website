@@ -1210,6 +1210,26 @@ div.assignment-info > span > span:last-child {
     color: color-mix(in srgb, var(--clr-text) 10%, transparent);
 }
 
+.changelog-unavailable {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+    height: 100%;
+    text-align: center;
+    font-weight: bold;
+    color: color-mix(in srgb, var(--clr-text) 25%, transparent);
+}
+
+.changelog-unavailable span {
+    font-size: 3rem;
+}
+
+.changelog-unavailable small {
+    font-size: 1.1rem;
+}
+
 .changelog-parent::after {
     right: 2rem;
     width: calc(100% - 4rem);

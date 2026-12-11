@@ -10,7 +10,7 @@
     }
 
     /* A card that needs the server stays open when the connection drops, covered until it's back. Close stays usable */
-    html.offline :is(#feedbackCard, #updateGradesCard)::after {
+    html.offline :is(#feedbackCard, #updateGradesCard, #discordCard)::after {
         content: "You're offline";
         position: absolute;
         inset: 0;
@@ -24,7 +24,7 @@
         background-color: color-mix(in srgb, var(--clr-surface) 85%, transparent);
     }
 
-    html.offline :is(#feedbackCard, #updateGradesCard) > btn {
+    html.offline :is(#feedbackCard, #updateGradesCard, #discordCard) > btn {
         position: relative;
         z-index: 2;
     }
