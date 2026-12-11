@@ -73,20 +73,60 @@ $.get("/donationProgress", function (data) {
         const PENDING_URLS = ["/updateAddedAssignments", "/updateEditedAssignments", "/updateWeights"];
         const pendingKey = "pendingEdits:" + username;
         const pendingEdits = () => JSON.parse(localStorage.getItem(pendingKey) || "{}");
-        $(document).ajaxComplete((event, xhr, {url, data}) => {
-            if (!PENDING_URLS.includes(url)) return;
+        const pageId = Math.random().toString(36).slice(2);
+        const editOf = (url, data) => {
             const params = new URLSearchParams(data);
             params.delete("editedAt");
             const className = params.get("className") ?? JSON.parse(params.get("data"))[0]?.className;
-            const key = [url, params.get("term"), params.get("semester"), className].join("|");
+            return {params, className, key: [url, params.get("term"), params.get("semester"), className].join("|")};
+        };
+        const refused = new Set();
+        const editBanner = (text) => {
+            $("#editConflictBanner").remove();
+            $(`<div id="editConflictBanner" role="button" tabindex="0">`).text(text)
+                .on("click keydown", (e) => (e.type === "click" || e.key === "Enter") && location.reload())
+                .appendTo("body");
+        };
+        $.ajaxPrefilter((options) => {
+            if (!PENDING_URLS.includes(options.url)) return;
+            options.headers = {...options.headers, "X-Page-Id": pageId};
+            if (!new URLSearchParams(options.data).has("editedAt")) {
+                options.data += "&editedAt=" + encodeURIComponent(editsAt[editOf(options.url, options.data).className] ?? "");
+            }
+        });
+        $(document).ajaxComplete((event, xhr, {url, data}) => {
+            if (!PENDING_URLS.includes(url)) return;
+            const {params, className, key} = editOf(url, data);
             const pending = pendingEdits();
             if (xhr.status === 0 || String(xhr.responseText).startsWith("<!")) {
-                pending[key] = {url, className, data: params.toString(), editedAt: pending[key]?.editedAt ?? String(editsAt[className] ?? "")};
+                pending[key] = {url, className, data: params.toString(), editedAt: pending[key]?.editedAt ?? new URLSearchParams(data).get("editedAt") ?? ""};
             } else {
                 delete pending[key];
                 if (xhr.getResponseHeader("X-Edited-At")) editsAt[className] = xhr.getResponseHeader("X-Edited-At");
+                if (xhr.status === 409) {
+                    refused.add(className);
+                    editBanner(`Your changes to ${[...refused].join(", ")} weren't saved, because ${refused.size > 1 ? "those classes were" : "that class was"} changed somewhere else. Refresh to see the current version`);
+                }
             }
             localStorage.setItem(pendingKey, JSON.stringify(pending));
+        });
+        socket.on("edits-changed", (change) => {
+            if (change.page === pageId || change.term !== term || change.semester !== semester) return;
+            const classIndex = data.findIndex(c => c.class_name === change.className);
+            if (classIndex === -1) return;
+            if (!(change.added || change.edited) || unsaved[classIndex]) {
+                return editBanner(`${change.className} was changed on another device. Refresh to see it`);
+            }
+            if (change.added) {
+                addedAssignments[classIndex] = change.added;
+                _addedAssignments[classIndex] = _.cloneDeep(change.added);
+                if (change.addedWeights) addedWeights = mapToOnlyAcademic ? academicIndices.map(n => change.addedWeights[n]) : change.addedWeights;
+            } else {
+                editedAssignments[classIndex] = change.edited;
+                _editedAssignments[classIndex] = _.cloneDeep(change.edited);
+            }
+            editsAt[change.className] = change.editedAt;
+            refreshWithoutReload(classIndex);
         });
         let drawnWithout = Object.keys(pendingEdits()).length > 0;
         let sending = false;
@@ -94,23 +134,17 @@ $.get("/donationProgress", function (data) {
             const pending = Object.entries(pendingEdits());
             if (sending || !pending.length || window.__savedAt !== undefined) return;
             sending = true;
-            const savedAt = {}, conflicts = new Set();
-            for (const [key, {url, className, data, editedAt}] of pending) {
+            const savedAt = {};
+            let conflict = false;
+            for (const [key, {url, data, editedAt}] of pending) {
                 const cls = key.slice(key.indexOf("|"));
                 const xhr = $.ajax({type: "POST", url, data: data + "&editedAt=" + encodeURIComponent(savedAt[cls] ?? editedAt)});
                 await xhr.catch(() => {});
                 if (xhr.status === 200) savedAt[cls] = xhr.getResponseHeader("X-Edited-At") ?? "";
-                if (xhr.status === 409) conflicts.add(className);
+                if (xhr.status === 409) conflict = true;
             }
             sending = false;
-            if (conflicts.size) {
-                $("#editConflictBanner").remove();
-                $(`<div id="editConflictBanner" role="button" tabindex="0">`)
-                    .text(`Your offline changes to ${[...conflicts].join(", ")} weren't saved, because ${conflicts.size > 1 ? "those classes were" : "that class was"} changed somewhere else. Refresh to see the current version`)
-                    .on("click keydown", (e) => (e.type === "click" || e.key === "Enter") && location.reload())
-                    .appendTo("body");
-            }
-            if (drawnWithout && !conflicts.size && Object.keys(savedAt).length && !Object.keys(pendingEdits()).length) {
+            if (drawnWithout && !conflict && Object.keys(savedAt).length && !Object.keys(pendingEdits()).length) {
                 window.onbeforeunload = null;
                 location.reload();
             }
@@ -801,12 +835,14 @@ $.get("/donationProgress", function (data) {
                     clearTimeout(refreshing);
                 }
                 refresh(changedClassIndex);
+                $(document).trigger("refreshed");
             } else {
                 if (refreshing) {
                     clearTimeout(refreshing);
                 }
                 refreshing = setTimeout(() => {
                     refresh(changedClassIndex);
+                    $(document).trigger("refreshed");
                 }, 100);
             }
         }
@@ -3023,9 +3059,9 @@ $.get("/donationProgress", function (data) {
 
                         // Set up info buttons
                         if (assignmentAdds[j]) {
-                            $(assignmentInfoButtons[assignmentIndex]).attr("onclick", `showEditAssignment(${i}, ${realIndex})`);
+                            $(assignmentInfoButtons[assignmentIndex]).attr("onclick", `showEditAssignment(${i}, ${realIndex}, this)`);
                         } else {
-                            $(assignmentInfoButtons[assignmentIndex]).attr("onclick", `showAssignmentInfo(${i}, ${realIndex})`);
+                            $(assignmentInfoButtons[assignmentIndex]).attr("onclick", `showAssignmentInfo(${i}, ${realIndex}, this)`);
                         }
 
                         let categoryIndex = allCategories.indexOf(assignmentCategories[j]);

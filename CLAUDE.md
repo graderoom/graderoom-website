@@ -170,12 +170,17 @@ still shows (`addedAssignmentsSaved()` for added assignments). An error status s
 those POSTs (`PENDING_URLS`) carries a class's whole state, so an `ajaxComplete` handler keeps the latest unanswered
 one per class in localStorage (`pendingEdits:<username>`, so a refresh or restart doesn't lose it) and `sendPending()`
 resends them, one at a time, on every socket connect and whenever `connectionchange` goes online. If the page was drawn
-without them, it reloads once they land. So a queued edit can't overwrite one made elsewhere since, the server stamps
-each class on every write (`editsAt.<term>.<semester>.<md5 of class name>`, `stampEdit()` in `dbClient.js`, sent back
-as `X-Edited-At` and rendered as `editsAt`). A queued edit keeps the stamp its page knew and sends it as `editedAt`;
-if the class's stamp has changed and the stored assignments differ from the edit (so one that timed out but saved isn't
-refused), the route answers 409, and the page drops the edit and shows `#editConflictBanner`.
-The save checkmarks post to the same routes, so they're queued the same way.
+without them, it reloads once they land. So no edit overwrites one made elsewhere since, the server stamps each class
+on every write (`editsAt.<term>.<semester>.<md5 of class name>`, `stampEdit()` in `dbClient.js`, sent back as
+`X-Edited-At` and rendered as `editsAt`). Every edit sends the stamp its page knew as `editedAt` (an `$.ajaxPrefilter`;
+a queued one keeps the stamp from when it was made); if the class's stamp has changed and the stored assignments differ
+from the edit (so one that timed out but saved isn't refused), the route answers 409, and the page drops the edit and
+shows `#editConflictBanner`. After a save the route also emits `edits-changed` to the user's room (the page that sent it
+is skipped by its `X-Page-Id`). Other pages on that term apply added or edited assignments and the new stamp in place,
+unless they have unsaved edits in that class or it was a weights change, which get the banner instead.
+The save checkmarks post to the same routes, so they're queued the same way. On phones (`mobile`) the row tools are
+hidden, so the assignment popup (`setupAssignmentEdit()` in `assignment_info.js`) shows score inputs and Exclude,
+Revert, Delete and Save, which drive the row's own controls and resync on the `refreshed` event.
 A live page never reloads on reconnect. `info-initialstatus` (sent on every socket connect, `sockets.js`) carries
 `lastSynced`; if it's newer than the page's last `alerts.lastUpdated`, `#newGradesBanner` offers a refresh, so a
 sync missed during an outage doesn't cost edits made meanwhile (the leave-page prompt still guards those). On phones,

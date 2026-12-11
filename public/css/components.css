@@ -1081,6 +1081,29 @@ div.assignment-info > span > span:last-child {
     text-align: center;
 }
 
+#assignmentInfoEdit input {
+    display: inline-block;
+    width: 5rem;
+    padding: 0.25rem;
+    text-align: center;
+}
+
+#assignmentInfoEdit .assignment-info-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0;
+}
+
+#assignmentInfoEdit .btn {
+    margin: 0;
+}
+
+#assignmentInfoEdit .btn.disabled {
+    opacity: 0.4;
+    pointer-events: none;
+}
+
 #infoAverage > div {
     text-align: center;
     display: flex;

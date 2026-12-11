@@ -32,6 +32,15 @@
                         <span><span>Category: </span><span id="assignmentInfoCategory"></span></span>
                         <span><span>Score: </span><span id="assignmentInfoScore"></span></span>
                     </div>
+                    <div id="assignmentInfoEdit" style="display: none">
+                        <span><span>Score: </span><span><input id="assignmentInfoGotten" class="form-control dont-clear" type="number" step="0.001" placeholder="--"> / <input id="assignmentInfoPossible" class="form-control dont-clear" type="number" step="0.001" placeholder="--"></span></span>
+                        <span class="assignment-info-actions">
+                            <btn id="assignmentInfoExclude" class="btn btn-md"><i class="fa fa-ban"></i> <span>Exclude</span></btn>
+                            <btn id="assignmentInfoReset" class="btn btn-md"><i class="fa fa-undo"></i> Revert</btn>
+                            <btn id="assignmentInfoTrash" class="btn btn-md"><i class="fa fa-trash"></i> Delete</btn>
+                            <btn id="assignmentInfoSave" class="btn btn-md"><i class="fa fa-check"></i> Save</btn>
+                        </span>
+                    </div>
                     <div><span>Description</span><span id="assignmentInfoDescription"></span></div>
                     <div><span>Comments</span><span id="assignmentInfoComments"></span></div>
                 </div>

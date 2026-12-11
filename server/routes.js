@@ -2,6 +2,7 @@ const server = require("./graderoom.js");
 const dbClient = require("./dbClient.js");
 const emailSender = require("./emailSender.js");
 const _ = require("lodash");
+const socketManager = require("./socketManager");
 
 const {changelog, changelogLegend, latestVersion, donoAttributes, discordDisplay, fetchDiscordUser, effectiveSyncPeriod, minSyncPeriod, syncPeriodOptions, sessionRememberPeriod, resetLink, visitsTrackedFrom, wrappedSemesters, wrappedMinDays, newBadge} = require("./dbHelpers");
 const {Schools, PrettySchools, SchoolAbbr, Constants} = require("./enums");
@@ -763,9 +764,11 @@ module.exports = function (app, passport) {
         let user = (await dbClient.getUser(req.user.username, {[`${path}.${term}.${semester}`]: 1})).data.value;
         return !_.isEqual(user?.[path]?.[term]?.[semester]?.find(c => c?.className === className), entry);
     };
-    const stampEdit = async (req, res, className) => {
+    const stampEdit = async (req, res, className, change = {}) => {
         let at = (await dbClient.stampEdit(req.user.username, req.body.term, req.body.semester, className)).data.value;
-        if (at) res.set("X-Edited-At", String(at));
+        if (!at) return;
+        res.set("X-Edited-At", String(at));
+        socketManager.emitToRoom(req.user.username, "edits-changed", {page: req.get("X-Page-Id"), term: req.body.term, semester: req.body.semester, className, editedAt: String(at), ...change});
     };
 
     app.post("/updateAddedAssignments", [isLoggedIn], async (req, res) => {
@@ -777,7 +780,7 @@ module.exports = function (app, passport) {
         if (await editConflict(req, className, "addedAssignments", entry)) return res.sendStatus(409);
         let resp = await dbClient.updateAddedAssignments(req.user.username, data, term, semester);
         if (resp.success) {
-            await stampEdit(req, res, className);
+            await stampEdit(req, res, className, {added: entry, addedWeights: resp.data.addedWeights});
             res.status(200).send(resp.data.addedWeights);
         } else {
             res.sendStatus(400);
@@ -793,7 +796,7 @@ module.exports = function (app, passport) {
         if (await editConflict(req, className, "editedAssignments", entry)) return res.sendStatus(409);
         let resp = await dbClient.updateEditedAssignments(req.user.username, data, term, semester);
         if (resp.success) {
-            await stampEdit(req, res, className);
+            await stampEdit(req, res, className, {edited: entry});
             res.sendStatus(200);
         } else {
             res.sendStatus(400);

@@ -1,4 +1,4 @@
-    async function showAssignmentInfo(classIndex, assignmentIndex) {
+    async function showAssignmentInfo(classIndex, assignmentIndex, button) {
         let assignmentDate = parsedData[classIndex].assignmentDates[assignmentIndex];
         let assignmentName = parsedData[classIndex].assignmentNames[assignmentIndex];
         let assignmentCategory = parsedData[classIndex].assignmentCategories[assignmentIndex];
@@ -44,6 +44,7 @@
 
         assignmentInfoLoading.show();
 
+        setupAssignmentEdit(button);
         showCard("#assignmentInfoCardDisplay");
 
         if (`${assignmentPSAID}` in assignmentAverages[classIndex]) {
@@ -92,7 +93,7 @@
         }
     }
 
-    function showEditAssignment(classIndex, assignmentIndex) {
+    function showEditAssignment(classIndex, assignmentIndex, button) {
         let assignmentDate = parsedData[classIndex].assignmentDates[assignmentIndex];
         let assignmentName = parsedData[classIndex].assignmentNames[assignmentIndex];
         let assignmentCategory = parsedData[classIndex].assignmentCategories[assignmentIndex];
@@ -130,7 +131,42 @@
 
         $("#assignmentInfoBody > div:not(#infoAverage)").css("background-color", withAlpha(colors[classIndex], 10));
 
+        setupAssignmentEdit(button);
         showCard("#assignmentInfoCardDisplay");
 
         assignmentInfoLoading.hide();
+    }
+
+    function setupAssignmentEdit(button) {
+        let row = $(button).closest("tr");
+        let editing = mobile && row.length > 0;
+        $(document).off("refreshed.assignmentInfo");
+        $("#assignmentInfoEdit").toggle(editing);
+        $("#assignmentInfoScore").parent("span").toggle(!editing);
+        if (!editing) return;
+        let scores = row.find(".dynamic-input");
+        let tool = (icon) => row.find(`.toolTab .${icon}`);
+        let sync = () => {
+            $("#assignmentInfoGotten").val(scores[0].value);
+            $("#assignmentInfoPossible").val(scores[1].value);
+            $("#assignmentInfoExclude span").text(row.find(".excludeToggle label").text());
+            for (let [id, icon] of [["Reset", "fa-undo"], ["Trash", "fa-trash"], ["Save", "fa-check"]]) {
+                $(`#assignmentInfo${id}`).toggleClass("disabled", tool(icon).hasClass("disabled"));
+            }
+        };
+        sync();
+        $(document).on("refreshed.assignmentInfo", sync);
+        $("#assignmentInfoGotten, #assignmentInfoPossible").off("change").on("change", function () {
+            let input = scores[this.id === "assignmentInfoGotten" ? 0 : 1];
+            input.value = this.value;
+            $(input).trigger("blur");
+        });
+        $("#assignmentInfoExclude").off("click").on("click", () => row.find(".excludeToggle .fa-ban").trigger("click"));
+        for (let [id, icon] of [["Reset", "fa-undo"], ["Save", "fa-check"], ["Trash", "fa-trash"]]) {
+            $(`#assignmentInfo${id}`).off("click").on("click", function () {
+                if ($(this).hasClass("disabled")) return;
+                tool(icon).trigger("click");
+                if (id === "Trash") closeForm("assignmentInfoCardDisplay");
+            });
+        }
     }
