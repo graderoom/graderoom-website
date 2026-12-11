@@ -33,12 +33,13 @@
         $(id).fadeIn(100);
     }
 
-    // Deselects the overview and every class, so only the navbar and notifications sit over the background.
-    // Picking a class or Overview again (or a page shortcut) brings the page back through showPage()
+    // Deselects the overview and every class, so only the navbar and notifications sit over the background. The next
+    // click anywhere brings back the page that was showing; added after this click so it doesn't catch the opening one
     function showBackground() {
         $(".section").removeClass("show");
         $("#classLinks .nav-item").removeClass("active");
         $(".backToHome").hide();
+        setTimeout(() => document.addEventListener("click", () => showPage(currentPage), {once: true, capture: true}));
     }
 
     function closeForm(id) {
