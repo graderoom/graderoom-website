@@ -1,30 +1,35 @@
-#theme-background {
+/* .bg-preview is a background tile in the desktop picker; it gets the same look, held still */
+.bg-preview, .bg-preview::before, .bg-preview::after {
+    animation: none !important;
+}
+
+:is(#theme-background, .bg-preview) {
     overflow: hidden;
     background-color: var(--clr-bg);
 }
 
-#theme-background::before,
-#theme-background::after {
+:is(#theme-background, .bg-preview)::before,
+:is(#theme-background, .bg-preview)::after {
     pointer-events: none;
 }
 
-#theme-background .theme-background-details {
+:is(#theme-background, .bg-preview) .theme-background-details {
     position: absolute;
     inset: 0;
     pointer-events: none;
     overflow: hidden;
 }
 
-#theme-background .theme-background-details span {
+:is(#theme-background, .bg-preview) .theme-background-details span {
     position: absolute;
     display: block;
 }
 
-#theme-background.background-aurora .theme-background-details {
+:is(#theme-background, .bg-preview).background-aurora .theme-background-details {
     display: none;
 }
 
-#theme-background.background-blueprint .theme-background-details span {
+:is(#theme-background, .bg-preview).background-blueprint .theme-background-details span {
     width: 12px;
     height: 12px;
     opacity: 0.28;
@@ -32,7 +37,7 @@
     transform: translate(-6px, -6px) rotate(45deg);
 }
 
-#theme-background.background-blueprint .theme-background-details span:nth-child(2n+1) {
+:is(#theme-background, .bg-preview).background-blueprint .theme-background-details span:nth-child(2n+1) {
     width: 18px;
     height: 1px;
     border: 0;
@@ -40,7 +45,7 @@
     transform: translate(-9px, -1px) rotate(0deg);
 }
 
-#theme-background.background-blueprint .theme-background-details span:nth-child(3n+2) {
+:is(#theme-background, .bg-preview).background-blueprint .theme-background-details span:nth-child(3n+2) {
     width: 1px;
     height: 18px;
     border: 0;
@@ -48,7 +53,7 @@
     transform: translate(-1px, -9px);
 }
 
-#theme-background.background-blueprint .theme-background-details span:nth-child(5n+3) {
+:is(#theme-background, .bg-preview).background-blueprint .theme-background-details span:nth-child(5n+3) {
     width: 24px;
     height: 24px;
     border-radius: 50%;
@@ -56,24 +61,24 @@
     transform: translate(-12px, -12px);
 }
 
-#theme-background.background-blueprint .theme-background-details span:nth-child(7n+5) {
+:is(#theme-background, .bg-preview).background-blueprint .theme-background-details span:nth-child(7n+5) {
     opacity: 0.38;
     transform: translate(10px, -18px) rotate(45deg);
 }
 
-#theme-background.background-nebula .theme-background-details {
+:is(#theme-background, .bg-preview).background-nebula .theme-background-details {
     display: none;
 }
 
-#theme-background.background-hologlass .theme-background-details {
+:is(#theme-background, .bg-preview).background-hologlass .theme-background-details {
     display: none;
 }
 
-#theme-background.background-winter-logo {
+:is(#theme-background, .bg-preview).background-winter-logo {
     background-image: var(--bg-winter-gradient, linear-gradient(to top, #111827 20%, #1D4ED8 80%));
 }
 
-#theme-background.background-winter-logo::after {
+:is(#theme-background, .bg-preview).background-winter-logo::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -84,14 +89,14 @@
     background-image: url("/public/resources/common/icon.png");
 }
 
-#theme-background.background-aurora {
+:is(#theme-background, .bg-preview).background-aurora {
     background:
             radial-gradient(ellipse at 15% 8%, var(--bg-aurora-glow-1, rgba(125, 211, 252, 0.45)), transparent 42%),
             radial-gradient(ellipse at 88% 20%, var(--bg-aurora-glow-2, rgba(167, 139, 250, 0.36)), transparent 38%),
             linear-gradient(160deg, var(--bg-aurora-base-1, #08111F), var(--bg-aurora-base-2, #111827) 48%, var(--bg-aurora-base-3, #172033));
 }
 
-#theme-background.background-aurora::before {
+:is(#theme-background, .bg-preview).background-aurora::before {
     content: "";
     position: absolute;
     inset: -18%;
@@ -102,11 +107,11 @@
             linear-gradient(75deg, transparent 24%, var(--bg-aurora-ribbon-3, rgba(168, 85, 247, 0.35)) 45%, transparent 64%);
 }
 
-#theme-background.background-aurora::after {
+:is(#theme-background, .bg-preview).background-aurora::after {
     content: none;
 }
 
-#theme-background.background-blueprint {
+:is(#theme-background, .bg-preview).background-blueprint {
     background-color: var(--bg-blueprint-base, #0F172A);
     background-image:
             linear-gradient(var(--bg-blueprint-major, rgba(125, 211, 252, 0.18)) 2px, transparent 2px),
@@ -118,15 +123,15 @@
     background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px, auto, auto;
 }
 
-#theme-background.background-blueprint::after {
+:is(#theme-background, .bg-preview).background-blueprint::after {
     content: none;
 }
 
 /* Nebula and hologlass animate only transform and opacity, which the compositor runs without repainting.
-   Their color filters are static, and nothing filters #theme-background itself, which holds the snow.
+   Their color filters are static, and nothing filters :is(#theme-background, .bg-preview) itself, which holds the snow.
    The color shift is .theme-background-tint, a copy of the ::before layer filtered to the end hue and
    cross-faded with it on the same drift, so the two stay lined up */
-#theme-background.background-hologlass {
+:is(#theme-background, .bg-preview).background-hologlass {
     --bg-tint-opacity: var(--bg-hologlass-sheen-opacity, 0.42);
     background:
             radial-gradient(ellipse 78% 58% at 12% 18%, var(--bg-hologlass-glow-1, rgba(56, 189, 248, 0.34)), transparent 62%),
@@ -140,8 +145,8 @@
     background-position: var(--bg-hologlass-pos-start, 0% 0%, 100% 0%, 55% 100%, 46% 48%, 52% 50%, 50% 50%, center);
 }
 
-#theme-background.background-hologlass::before,
-#theme-background.background-hologlass .theme-background-tint {
+:is(#theme-background, .bg-preview).background-hologlass::before,
+:is(#theme-background, .bg-preview).background-hologlass .theme-background-tint {
     content: "";
     position: absolute;
     inset: -16%;
@@ -157,13 +162,13 @@
             linear-gradient(var(--bg-hologlass-sheen-angle-3, 150deg), transparent 18%, var(--bg-hologlass-sheen-3, rgba(236, 72, 153, 0.16)) 58%, transparent 86%);
 }
 
-#theme-background.background-hologlass .theme-background-tint {
+:is(#theme-background, .bg-preview).background-hologlass .theme-background-tint {
     opacity: 0;
     filter: saturate(var(--bg-hologlass-color-saturation-end, 1.32)) hue-rotate(var(--bg-hologlass-color-hue-end, 24deg));
     animation-name: hologlass-sheen, bg-tint-in;
 }
 
-#theme-background.background-hologlass::after {
+:is(#theme-background, .bg-preview).background-hologlass::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -176,7 +181,7 @@
             linear-gradient(150deg, transparent 24%, var(--bg-hologlass-vignette-soft, rgba(0, 0, 0, 0.14)) 100%);
 }
 
-#theme-background.background-nebula {
+:is(#theme-background, .bg-preview).background-nebula {
     --bg-tint-opacity: var(--bg-nebula-cloud-opacity, 0.52);
     background:
             radial-gradient(ellipse 90% 55% at 18% 24%, var(--bg-nebula-core-1, rgba(244, 114, 182, 0.52)), transparent 58%),
@@ -190,8 +195,8 @@
     background-position: var(--bg-nebula-pos-start, 0% 0%, 100% 0%, 50% 100%, 45% 42%, 60% 54%, 50% 50%, center);
 }
 
-#theme-background.background-nebula::before,
-#theme-background.background-nebula .theme-background-tint {
+:is(#theme-background, .bg-preview).background-nebula::before,
+:is(#theme-background, .bg-preview).background-nebula .theme-background-tint {
     content: "";
     position: absolute;
     inset: -12%;
@@ -209,13 +214,13 @@
             linear-gradient(72deg, transparent 18%, var(--bg-nebula-veil-2, rgba(45, 212, 191, 0.2)) 48%, transparent 76%);
 }
 
-#theme-background.background-nebula .theme-background-tint {
+:is(#theme-background, .bg-preview).background-nebula .theme-background-tint {
     opacity: 0;
     filter: saturate(var(--bg-nebula-color-saturation-end, 1.42)) contrast(1.08) hue-rotate(var(--bg-nebula-color-hue-end, 42deg));
     animation-name: nebula-drift, bg-tint-in;
 }
 
-#theme-background.background-nebula::after {
+:is(#theme-background, .bg-preview).background-nebula::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -292,32 +297,32 @@
     }
 }
 
-body:has(#notificationPanel.active) #theme-background,
-body:has(#notificationPanel.active) #theme-background::before,
-body:has(#notificationPanel.active) #theme-background::after,
-body:has(#notificationPanel.active) #theme-background .theme-background-tint {
+body:has(#notificationPanel.active) :is(#theme-background, .bg-preview),
+body:has(#notificationPanel.active) :is(#theme-background, .bg-preview)::before,
+body:has(#notificationPanel.active) :is(#theme-background, .bg-preview)::after,
+body:has(#notificationPanel.active) :is(#theme-background, .bg-preview) .theme-background-tint {
     animation-play-state: paused !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    #theme-background.background-hologlass,
-    #theme-background.background-hologlass::before,
-    #theme-background.background-hologlass::after,
-    #theme-background.background-nebula::before,
-    #theme-background.background-nebula::after,
-    #theme-background .theme-background-tint {
+    :is(#theme-background, .bg-preview).background-hologlass,
+    :is(#theme-background, .bg-preview).background-hologlass::before,
+    :is(#theme-background, .bg-preview).background-hologlass::after,
+    :is(#theme-background, .bg-preview).background-nebula::before,
+    :is(#theme-background, .bg-preview).background-nebula::after,
+    :is(#theme-background, .bg-preview) .theme-background-tint {
         animation: none;
         will-change: auto;
     }
 
-    #theme-background.background-nebula {
+    :is(#theme-background, .bg-preview).background-nebula {
         animation: none;
         will-change: auto;
     }
 }
 
 /* Christmas and winter mix fixed holiday colors into the theme's own, so they need no per-theme file */
-#theme-background.background-christmas {
+:is(#theme-background, .bg-preview).background-christmas {
     background:
             url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='%23E8B83A' fill-opacity='0.55'%3E%3Cpath transform='translate(70 30) scale(1.1)' d='M0 -5 L1.2 -1.6 L4.8 -1.6 L1.9 0.6 L3 4 L0 1.9 L-3 4 L-1.9 0.6 L-4.8 -1.6 L-1.2 -1.6 Z'/%3E%3Cpath transform='translate(20 70) scale(0.8)' d='M0 -5 L1.2 -1.6 L4.8 -1.6 L1.9 0.6 L3 4 L0 1.9 L-3 4 L-1.9 0.6 L-4.8 -1.6 L-1.2 -1.6 Z'/%3E%3Cpath transform='translate(118 112) scale(0.9)' d='M0 -5 L1.2 -1.6 L4.8 -1.6 L1.9 0.6 L3 4 L0 1.9 L-3 4 L-1.9 0.6 L-4.8 -1.6 L-1.2 -1.6 Z'/%3E%3Cpath transform='translate(60 128) scale(0.6)' d='M0 -5 L1.2 -1.6 L4.8 -1.6 L1.9 0.6 L3 4 L0 1.9 L-3 4 L-1.9 0.6 L-4.8 -1.6 L-1.2 -1.6 Z'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 140px 140px repeat,
             radial-gradient(ellipse at 10% 0%, color-mix(in srgb, #C62828 28%, transparent), transparent 46%),
@@ -325,7 +330,7 @@ body:has(#notificationPanel.active) #theme-background .theme-background-tint {
             linear-gradient(160deg, color-mix(in srgb, #8E1B24 18%, var(--clr-bg)), var(--clr-bg) 50%, color-mix(in srgb, #145A2E 20%, var(--clr-bg)));
 }
 
-#theme-background.background-christmas::before {
+:is(#theme-background, .bg-preview).background-christmas::before {
     content: "";
     position: absolute;
     inset: 0;
@@ -335,11 +340,11 @@ body:has(#notificationPanel.active) #theme-background .theme-background-tint {
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg transform='translate(14 12) scale(1)'%3E%3Cpath d='M20 0 L31 16 H26 L35 30 H5 L14 16 H9 Z'/%3E%3Crect x='17' y='30' width='6' height='6'/%3E%3C/g%3E%3Cg transform='translate(84 76) scale(0.75)'%3E%3Cpath d='M20 0 L31 16 H26 L35 30 H5 L14 16 H9 Z'/%3E%3Crect x='17' y='30' width='6' height='6'/%3E%3C/g%3E%3Cg transform='translate(92 6) scale(0.5)'%3E%3Cpath d='M20 0 L31 16 H26 L35 30 H5 L14 16 H9 Z'/%3E%3Crect x='17' y='30' width='6' height='6'/%3E%3C/g%3E%3Cg transform='translate(30 92) scale(0.55)'%3E%3Cpath d='M20 0 L31 16 H26 L35 30 H5 L14 16 H9 Z'/%3E%3Crect x='17' y='30' width='6' height='6'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 140px 140px repeat;
 }
 
-#theme-background.background-christmas::after {
+:is(#theme-background, .bg-preview).background-christmas::after {
     content: none;
 }
 
-#theme-background.background-winter {
+:is(#theme-background, .bg-preview).background-winter {
     background:
             radial-gradient(ellipse 120% 38% at 20% 112%, color-mix(in srgb, #F4FAFF 46%, var(--clr-bg)), transparent 62%),
             radial-gradient(ellipse 110% 34% at 88% 116%, color-mix(in srgb, #F4FAFF 34%, var(--clr-bg)), transparent 62%),
@@ -347,7 +352,7 @@ body:has(#notificationPanel.active) #theme-background .theme-background-tint {
             linear-gradient(180deg, color-mix(in srgb, #4A7FB5 28%, var(--clr-bg)), color-mix(in srgb, #BFE3FF 12%, var(--clr-bg)) 72%);
 }
 
-#theme-background.background-winter::before {
+:is(#theme-background, .bg-preview).background-winter::before {
     content: "";
     position: absolute;
     inset: 0;
@@ -357,6 +362,6 @@ body:has(#notificationPanel.active) #theme-background .theme-background-tint {
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg transform='translate(30 30) scale(1)' stroke='black' stroke-width='2' stroke-linecap='round' fill='none'%3E%3Cpath d='M0 -14 V14 M-12 -7 L12 7 M-12 7 L12 -7'/%3E%3Cpath d='M-4 -11 L0 -7 L4 -11 M-4 11 L0 7 L4 11 M-11 -1 L-7 -4 L-9 -8 M11 1 L7 4 L9 8 M-11 1 L-7 4 L-9 8 M11 -1 L7 -4 L9 -8'/%3E%3C/g%3E%3Cg transform='translate(100 90) scale(0.7)' stroke='black' stroke-width='2' stroke-linecap='round' fill='none'%3E%3Cpath d='M0 -14 V14 M-12 -7 L12 7 M-12 7 L12 -7'/%3E%3Cpath d='M-4 -11 L0 -7 L4 -11 M-4 11 L0 7 L4 11 M-11 -1 L-7 -4 L-9 -8 M11 1 L7 4 L9 8 M-11 1 L-7 4 L-9 8 M11 -1 L7 -4 L9 -8'/%3E%3C/g%3E%3Cg transform='translate(110 22) scale(0.45)' stroke='black' stroke-width='2' stroke-linecap='round' fill='none'%3E%3Cpath d='M0 -14 V14 M-12 -7 L12 7 M-12 7 L12 -7'/%3E%3Cpath d='M-4 -11 L0 -7 L4 -11 M-4 11 L0 7 L4 11 M-11 -1 L-7 -4 L-9 -8 M11 1 L7 4 L9 8 M-11 1 L-7 4 L-9 8 M11 -1 L7 -4 L9 -8'/%3E%3C/g%3E%3Cg transform='translate(40 115) scale(0.55)' stroke='black' stroke-width='2' stroke-linecap='round' fill='none'%3E%3Cpath d='M0 -14 V14 M-12 -7 L12 7 M-12 7 L12 -7'/%3E%3Cpath d='M-4 -11 L0 -7 L4 -11 M-4 11 L0 7 L4 11 M-11 -1 L-7 -4 L-9 -8 M11 1 L7 4 L9 8 M-11 1 L-7 4 L-9 8 M11 -1 L7 -4 L9 -8'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 140px 140px repeat;
 }
 
-#theme-background.background-winter::after {
+:is(#theme-background, .bg-preview).background-winter::after {
     content: none;
 }

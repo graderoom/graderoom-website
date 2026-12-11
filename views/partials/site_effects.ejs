@@ -169,6 +169,7 @@
     }
 
     function setThemeBackgroundStylesheet(themeName, background) {
+        $("#bgPreviewStyle").attr("href", `/theme/background-previews.css?theme=${themeName}`);
         let baseLink = document.getElementById("themeBackgroundBaseStyle");
         let link = document.getElementById("themeBackgroundStyle");
         if (background === "default") {

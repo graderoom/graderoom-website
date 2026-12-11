@@ -231,6 +231,18 @@ module.exports = function (app, passport) {
         res.sendFile("/public/sw.js", {root: "./"});
     });
 
+    // Each file only sets its own background's --bg-<name>-* variables, so one theme's files can all apply at once
+    app.get("/theme/background-previews.css", (req, res) => {
+        const theme = Constants.themes.names.fixed.includes(req.query.theme) ? req.query.theme : null;
+        if (!theme) {
+            return res.sendStatus(404);
+        }
+        const fs = require("fs");
+        const css = allowedBackgrounds.map(background => `public/css/themes/${theme}/backgrounds/${background}.css`)
+            .filter(file => fs.existsSync(file)).map(file => fs.readFileSync(file, "utf8").replace(/#theme-background/g, ".bg-preview"));
+        res.type("text/css").send(css.join("\n"));
+    });
+
     app.get("/theme/background.css", async (req, res) => {
         const allowedThemes = Constants.themes.names.fixed;
         const theme = allowedThemes.includes(req.query.theme) ? req.query.theme : null;

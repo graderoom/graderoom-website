@@ -1640,6 +1640,170 @@ div.label-background {
     background-color: var(--clr-btn);
 }
 
+/* Desktop theme picker: one tile per theme in its own colors, standing in for the dropdown */
+.theme-grid {
+    display: none;
+    grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+    gap: 0.9rem 0.75rem;
+    margin: 0.7rem 0 0.4rem;
+}
+
+@media (min-width: 768px) {
+    .theme-grid {
+        display: grid;
+    }
+
+    #lightThemePreset, #darkThemePreset, #backgroundPreset {
+        display: none;
+    }
+}
+
+.theme-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--clr-text);
+    font-size: 0.8rem;
+    line-height: 1.2;
+    text-align: center;
+    cursor: pointer;
+}
+
+.theme-swatch {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 0.6rem;
+    background: var(--sw-bg);
+    border: 1px solid var(--clr-border-subtle);
+    box-shadow: 0 1px 4px var(--clr-shadow-soft);
+    transition: transform 0.12s, box-shadow 0.12s;
+}
+
+.theme-tile:hover .theme-swatch {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px var(--clr-shadow-soft);
+}
+
+.theme-tile.selected .theme-swatch {
+    box-shadow: 0 0 0 2px var(--clr-bg), 0 0 0 4px var(--clr-btn);
+}
+
+.sw-band {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 30%;
+    display: flex;
+}
+
+.sw-band i:first-child {
+    flex: 2;
+    background: var(--sw-surface);
+}
+
+.sw-band i:last-child {
+    flex: 1;
+    background: var(--sw-accent);
+}
+
+.theme-tile.locked {
+    cursor: not-allowed;
+}
+
+.theme-tile.locked .theme-swatch {
+    transform: none;
+    box-shadow: none;
+}
+
+/* A light veil and a lock: still shows the style, plainly not selectable */
+.theme-tile.locked .theme-swatch::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--clr-surface);
+    opacity: 0.3;
+}
+
+.theme-tile-lock {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 0.95rem;
+    color: #FFFFFF;
+    background: rgba(0, 0, 0, 0.55);
+}
+
+.theme-tile-tier, .theme-tile-new {
+    z-index: 1;
+}
+
+.theme-tile.locked .theme-tile-label {
+    opacity: 0.7;
+}
+
+.theme-tile-tier {
+    position: absolute;
+    right: 0.3rem;
+    top: 0.3rem;
+    line-height: 1;
+}
+
+.theme-tile-tier .label-background {
+    padding: 0.1rem 0.25rem;
+}
+
+.theme-tile-tier .premium-label, .theme-tile-tier .plus-label {
+    width: auto;
+    font-size: 0.6rem;
+}
+
+.theme-tile-new {
+    position: absolute;
+    bottom: 0.3rem;
+    left: 0.3rem;
+    top: auto;
+    margin: 0;
+    line-height: 1.2;
+}
+
+/* Tiles are buttons, and "button .label-background" pins and shrinks labels meant for other buttons */
+.theme-tile .label-background {
+    bottom: auto;
+}
+
+.theme-tile .label-background.theme-tile-new {
+    bottom: 0.3rem;
+}
+
+.theme-tile .label-background .new-label {
+    width: auto;
+    font-size: 0.6rem;
+}
+
+.theme-tile-label {
+    margin-top: 0.4rem;
+}
+
+.theme-tile-note {
+    margin-top: 0.15rem;
+    font-size: 0.7rem;
+    opacity: 0.7;
+}
+
 .new-label {
     font-size: 0.7rem;
     font-weight: bold;

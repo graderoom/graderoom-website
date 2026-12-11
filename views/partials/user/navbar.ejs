@@ -167,7 +167,7 @@
                 <li id="settings" class="nav-item dropdown popup needs-online">
                     <a class="nav-link dropdown-toggle popup" href="#" id="settingsDropdown" role="button"
                        aria-haspopup="true" onclick="showCard('#settingsCardDisplay'); return false">
-                        Settings<% if (typeof _newBadge !== "undefined" && _newBadge) { %> <span class="new label-background new-badge" data-badge="<%= _newBadge %>"><span class="new-label">NEW</span></span><% } %>
+                        Settings<% if (typeof _newBadge !== "undefined" && _newBadge) { %> <b class="new label-background new-badge" data-badge="<%= _newBadge %>"><span class="new-label">NEW</span></b><% } %>
                     </a>
                     <ul class="dropdown-menu dropdown-menu-right blur" aria-labelledby="settingsDropdown">
                         <li class="nav-item dropdown-item">
@@ -177,7 +177,7 @@
                         </li>
                         <li class="nav-item dropdown-item">
                             <btn class="btn btn-med" onclick="showCard('#settingsCardDisplay'); openTab(1)"><i
-                                        class="fa fa-paint-brush" aria-hidden="true"></i> Appearance
+                                        class="fa fa-paint-brush" aria-hidden="true"></i> Appearance<% if (typeof _newBadge !== "undefined" && _newBadge) { %> <b class="new label-background new-badge" data-badge="<%= _newBadge %>"><span class="new-label">NEW</span></b><% } %>
                             </btn>
                         </li>
                         <li class="nav-item dropdown-item">

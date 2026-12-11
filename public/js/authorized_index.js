@@ -185,6 +185,7 @@ $.get("/donationProgress", function (data) {
                                 lightTheme = settings[key];
                                 appearance.lightTheme = settings[key];
                                 $("#lightThemePreset").val(settings[key]);
+                                markThemeTile("lightThemePreset", settings[key]);
                                 updateThemeBadge("lightThemeBadge", settings[key]);
                                 if (mode === "light" || ((mode === "auto" || mode === "system") && !darkMode)) {
                                     document.getElementById("fade").disabled = false;
@@ -198,6 +199,7 @@ $.get("/donationProgress", function (data) {
                                 darkTheme = settings[key];
                                 appearance.darkTheme = settings[key];
                                 $("#darkThemePreset").val(settings[key]);
+                                markThemeTile("darkThemePreset", settings[key]);
                                 updateThemeBadge("darkThemeBadge", settings[key]);
                                 if (mode === "dark" || ((mode === "auto" || mode === "system") && darkMode)) {
                                     document.getElementById("fade").disabled = false;
@@ -229,6 +231,7 @@ $.get("/donationProgress", function (data) {
                             case "background":
                                 appearance.background = settings[key];
                                 $("#backgroundPreset").val(settings[key]);
+                                markThemeTile("backgroundPreset", settings[key]);
                                 updateBackgroundBadge("backgroundBadge", settings[key]);
                                 applyThemeBackground();
                                 break;

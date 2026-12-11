@@ -17,7 +17,7 @@
                 <btn id="btn-0" class="tablinks donate-nav-item" onclick="openTab(0)"><span class="donate"><span
                                 class="inner-donate">Donate</span></span>
                 </btn>
-                <btn id="btn-1" class="tablinks active" onclick="openTab(1)">Appearance<% if (typeof _newBadge !== "undefined" && _newBadge) { %> <span class="new label-background new-badge" data-badge="<%= _newBadge %>"><span class="new-label">NEW</span></span><% } %></btn>
+                <btn id="btn-1" class="tablinks active" onclick="openTab(1)">Appearance<% if (typeof _newBadge !== "undefined" && _newBadge) { %> <b class="new label-background new-badge" data-badge="<%= _newBadge %>"><span class="new-label">NEW</span></b><% } %></btn>
                 <btn id="btn-2" class="tablinks" onclick="openTab(2)">Grades</btn>
                 <btn id="btn-3" class="tablinks" onclick="openTab(3)">Account</btn>
                 <btn id="btn-4" class="tablinks" onclick="openTab(4)">Help</btn>
@@ -216,6 +216,16 @@
                                     width: 100%;
                                 }
 
+                                @media (min-width: 768px) {
+                                    #theme .theme-control.has-grid {
+                                        max-width: none;
+                                    }
+
+                                    #theme .theme-control.has-grid .unlock-hint {
+                                        display: none;
+                                    }
+                                }
+
                                 #theme select.theme-control {
                                     width: 100%;
                                     max-width: 18rem;
@@ -276,7 +286,38 @@
                             <% const premiumThemeNames = _themeConstants.names.premium; %>
                             <% const plusBackgroundNames = _themeConstants.backgrounds.names.plus; %>
                             <% const premiumBackgroundNames = _themeConstants.backgrounds.names.premium; %>
+                            <% const promoEnd = new Date(_themeConstants.names.promoUntil - 1).toLocaleDateString("en-US", {month: "short", day: "numeric"}); %>
+                            <% const pickerNote = (names, value) => { const parts = [names.fresh.includes(value) && "new", !premium && names.promo.includes(value) && `free through ${promoEnd}`].filter(Boolean); return parts.length ? ` (${parts.join(", ")})` : ""; }; %>
+                            <% const headingNew = typeof _newBadge !== "undefined" && _newBadge ? ' <b class="new label-background"><span class="new-label">NEW</span></b>' : ""; %>
                             <% const themeLabels = _themeConstants.labels; %>
+                            <%
+                                // Promo items show the tier they move to after the promo
+                                const pillFor = (isPremium, isPlus, isPromo) => isPremium || isPromo ? `<span class="theme-tile-tier"><span class="premium label-background"><span class="premium-label">PREMIUM</span></span></span>`
+                                    : isPlus ? '<span class="theme-tile-tier"><span class="plus label-background"><span class="plus-label">PLUS</span></span></span>' : "";
+                                const tierPill = (value) => pillFor(premiumThemeNames.includes(value), plusThemeNames.includes(value), _themeConstants.names.promo.includes(value));
+                                const themeGrid = (names, selectId, selected) => names.map(value => {
+                                    const sw = _themeConstants.swatches[value];
+                                    const locked = (premiumThemeNames.includes(value) && !premium) || (plusThemeNames.includes(value) && !plus);
+                                    const note = !premium && _themeConstants.names.promo.includes(value) ? `<span class="theme-tile-note">Free through ${promoEnd.replace(" ", "&nbsp;")}</span>` : "";
+                                    const fresh = _themeConstants.names.fresh.includes(value) ? '<b class="new label-background theme-tile-new"><span class="new-label">NEW</span></b>' : "";
+                                    return `<button type="button" class="theme-tile${value === selected ? " selected" : ""}${locked ? " locked" : ""}" data-theme="${value}" onclick="pickTheme(this)"${locked ? ' aria-disabled="true" tabindex="-1"' : ""}`
+                                        + ` title="${locked ? `Needs ${premiumThemeNames.includes(value) ? "Premium" : "Plus"}` : themeLabels[value]}">`
+                                        + `<span class="theme-swatch" style="--sw-bg: ${sw.bg}; --sw-surface: ${sw.surface}; --sw-accent: ${sw.accent}">`
+                                        + `<span class="sw-band"><i></i><i></i></span>${locked ? '<i class="fa fa-lock theme-tile-lock" aria-hidden="true"></i>' : ""}${fresh}${tierPill(value)}</span>`
+                                        + `<span class="theme-tile-label">${themeLabels[value]}</span>${note}</button>`;
+                                }).join("");
+                                const backgroundGrid = (selected) => _themeConstants.backgrounds.names.all.map(value => {
+                                    const names = _themeConstants.backgrounds.names;
+                                    const locked = (premiumBackgroundNames.includes(value) && !premium) || (plusBackgroundNames.includes(value) && !plus);
+                                    const pill = pillFor(premiumBackgroundNames.includes(value), plusBackgroundNames.includes(value), names.promo.includes(value));
+                                    const note = !premium && names.promo.includes(value) ? `<span class="theme-tile-note">Free through ${promoEnd.replace(" ", "&nbsp;")}</span>` : "";
+                                    const fresh = names.fresh.includes(value) ? '<b class="new label-background theme-tile-new"><span class="new-label">NEW</span></b>' : "";
+                                    return `<button type="button" class="theme-tile${value === selected ? " selected" : ""}${locked ? " locked" : ""}" data-theme="${value}" onclick="pickTheme(this)"${locked ? ' aria-disabled="true" tabindex="-1"' : ""}`
+                                        + ` title="${locked ? `Needs ${premiumBackgroundNames.includes(value) ? "Premium" : "Plus"}` : _themeConstants.backgrounds.labels[value]}">`
+                                        + `<span class="theme-swatch bg-preview background-${value}">${locked ? '<i class="fa fa-lock theme-tile-lock" aria-hidden="true"></i>' : ""}${fresh}${pill}</span>`
+                                        + `<span class="theme-tile-label">${_themeConstants.backgrounds.labels[value]}</span>${note}</button>`;
+                                }).join("");
+                            %>
                             <% const selectedLightTheme = _appearance.lightTheme || (_themeConstants.names.light.includes(_appearance.mode) ? _appearance.mode : "light"); %>
                             <% const selectedDarkTheme = _appearance.darkTheme || (_themeConstants.names.dark.includes(_appearance.mode) ? _appearance.mode : "dark"); %>
                             <% const isAutoMode = _appearance.mode === "auto" || _appearance.mode === "system"; %>
@@ -383,10 +424,13 @@
                                 </div>
                             </div>
                             <div class="theme-section theme-background-section">
-                                <h6>Background
+                                <h6>Background<%- headingNew %>
                                     <span id="backgroundBadge"><% if (premiumBackgroundNames.includes(background)) { %><span class="premium label-background"><span class="premium-label">PREMIUM</span></span><% } else if (plusBackgroundNames.includes(background)) { %><span class="plus label-background"><span class="plus-label">PLUS</span></span><% } %></span>
                                 </h6>
-                                <div class="theme-control">
+                                <div class="theme-control has-grid">
+                                    <link id="bgPreviewBase" rel="stylesheet" href="/public/css/theme_backgrounds.css">
+                                    <link id="bgPreviewStyle" rel="stylesheet" href="/theme/background-previews.css?theme=<%= theme ? selectedDarkTheme : selectedLightTheme %>">
+                                    <div class="theme-grid" data-select="backgroundPreset"><%- backgroundGrid(background) %></div>
                                     <select id="backgroundPreset" class="minimal"
                                             onchange="changeSetting('theme', {mode: appearance.mode, background: this.value})">
                                         <% for (const backgroundValue of _themeConstants.backgrounds.names.all) { %>
@@ -394,7 +438,7 @@
                                             <% if (!isLocked) { %>
                                             <option value="<%= backgroundValue %>" <% if (background === backgroundValue) { %>selected
                                                     <% } %>>
-                                                <%= _themeConstants.backgrounds.labels[backgroundValue] %><% if (!premium && _themeConstants.backgrounds.names.promo.includes(backgroundValue)) { %> (free through <%= new Date(_themeConstants.names.promoUntil - 1).toLocaleDateString("en-US", {month: "short", day: "numeric"}) %>)<% } %>
+                                                <%= _themeConstants.backgrounds.labels[backgroundValue] %><%= pickerNote(_themeConstants.backgrounds.names, backgroundValue) %>
                                             </option>
                                             <% } %>
                                         <% } %>
@@ -412,10 +456,11 @@
                                 </div>
                             </div>
                             <div id="light-theme-options" class="theme-section" style="<% if (_appearance.mode !== "light" && !isAutoMode) { %>display: none;<% } %>">
-                                <h6>Light Theme
+                                <h6>Light Theme<%- headingNew %>
                                     <span id="lightThemeBadge"><% if (premiumThemeNames.includes(selectedLightTheme)) { %><span class="premium label-background"><span class="premium-label">PREMIUM</span></span><% } else if (plusThemeNames.includes(selectedLightTheme)) { %><span class="plus label-background"><span class="plus-label">PLUS</span></span><% } %></span>
                                 </h6>
-                                <div class="theme-control">
+                                <div class="theme-control has-grid">
+                                    <div class="theme-grid" data-select="lightThemePreset"><%- themeGrid(_themeConstants.names.light, "lightThemePreset", selectedLightTheme) %></div>
                                     <select id="lightThemePreset" class="minimal"
                                             onchange="changeSetting('theme', {mode: appearance.mode, lightTheme: this.value})">
                                         <% for (const themeValue of _themeConstants.names.light) { %>
@@ -423,7 +468,7 @@
                                             <% if (!isLocked) { %>
                                             <option value="<%= themeValue %>"
                                                     <% if (selectedLightTheme === themeValue) { %>selected<% } %>>
-                                                <%= themeLabels[themeValue] %><% if (!premium && _themeConstants.names.promo.includes(themeValue)) { %> (free through <%= new Date(_themeConstants.names.promoUntil - 1).toLocaleDateString("en-US", {month: "short", day: "numeric"}) %>)<% } %>
+                                                <%= themeLabels[themeValue] %><%= pickerNote(_themeConstants.names, themeValue) %>
                                             </option>
                                             <% } %>
                                         <% } %>
@@ -441,10 +486,11 @@
                                 </div>
                             </div>
                             <div id="dark-theme-options" class="theme-section" style="<% if (_appearance.mode !== "dark" && !isAutoMode) { %>display: none;<% } %>">
-                                <h6>Dark Theme
+                                <h6>Dark Theme<%- headingNew %>
                                     <span id="darkThemeBadge"><% if (premiumThemeNames.includes(selectedDarkTheme)) { %><span class="premium label-background"><span class="premium-label">PREMIUM</span></span><% } else if (plusThemeNames.includes(selectedDarkTheme)) { %><span class="plus label-background"><span class="plus-label">PLUS</span></span><% } %></span>
                                 </h6>
-                                <div class="theme-control">
+                                <div class="theme-control has-grid">
+                                    <div class="theme-grid" data-select="darkThemePreset"><%- themeGrid(_themeConstants.names.dark, "darkThemePreset", selectedDarkTheme) %></div>
                                     <select id="darkThemePreset" class="minimal"
                                             onchange="changeSetting('theme', {mode: appearance.mode, darkTheme: this.value})">
                                         <% for (const themeValue of _themeConstants.names.dark) { %>
@@ -452,7 +498,7 @@
                                             <% if (!isLocked) { %>
                                             <option value="<%= themeValue %>"
                                                     <% if (selectedDarkTheme === themeValue) { %>selected<% } %>>
-                                                <%= themeLabels[themeValue] %><% if (!premium && _themeConstants.names.promo.includes(themeValue)) { %> (free through <%= new Date(_themeConstants.names.promoUntil - 1).toLocaleDateString("en-US", {month: "short", day: "numeric"}) %>)<% } %>
+                                                <%= themeLabels[themeValue] %><%= pickerNote(_themeConstants.names, themeValue) %>
                                             </option>
                                             <% } %>
                                         <% } %>

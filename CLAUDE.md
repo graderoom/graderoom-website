@@ -272,7 +272,19 @@ Users have tiers (free, donor, plus, premium) that affect:
     logged-out page's daily rotation only includes the `seasonal` backgrounds while their promo runs
 - A NEW pill (`newBadge` in `dbHelpers.js`) shows on Settings and the Appearance tab while the promo runs, until the
   user opens Appearance once (`openTab(1)` posts `/seenBadge`, saved to `seenBadges` on their doc, which is in the
-  `deserializeUser` projection). For the next one, change the id.
+  `deserializeUser` projection). For the next one, change the id. The Settings menu's Appearance item gets the pill too,
+  and the theme/background headings get one for that page view. Picker items in `names.fresh` read "(new)"; for
+  non-Premium accounts, promo items add "free through ..."
+- On desktop (768px+) the light theme, dark theme and background pickers are tile grids (`themeGrid()` and
+  `backgroundGrid()` in `settings_card.ejs`), everything shown with its PLUS/PREMIUM pill (promo items show
+  PREMIUM, their tier after the promo) and NEW. Locked tiles get a lock over a light veil and
+  do nothing (`aria-disabled`, not `disabled`: base.css gives disabled buttons an `!important` background). Theme tile
+  colors come from each theme's `index.css` at startup (`Constants.themes.swatches`). Background tiles are
+  `.bg-preview` elements drawn by `theme_backgrounds.css` itself (its rules target `:is(#theme-background,
+  .bg-preview)`, held still), tinted by `/theme/background-previews.css?theme=`, which serves all of a theme's
+  background variable files at once (each only sets its own `--bg-<name>-*`). So a new theme or background needs
+  nothing extra. The hidden `<select>` stays the source of truth: `pickTheme()` sets it and fires its `change`.
+  Phones keep the dropdowns
 
 Each theme has background-specific CSS overrides in `public/css/themes/<theme>/backgrounds/<background>.css`.
 

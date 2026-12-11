@@ -364,6 +364,19 @@
         document.getElementById('schoolUsernameDisplay').textContent = document.getElementById('school_email').value;
     }
 
+    // Desktop theme tiles stand in for the dropdowns, which stay the source of truth and save through their onchange
+    function pickTheme(tile) {
+        if (tile.classList.contains('locked')) return;
+        let select = document.getElementById(tile.closest('.theme-grid').dataset.select);
+        select.value = tile.dataset.theme;
+        select.dispatchEvent(new Event('change'));
+        markThemeTile(select.id, tile.dataset.theme);
+    }
+
+    function markThemeTile(selectId, theme) {
+        document.querySelectorAll(`.theme-grid[data-select="${selectId}"] .theme-tile`).forEach(t => t.classList.toggle('selected', t.dataset.theme === theme));
+    }
+
     function openTab(tabIndex) {
         // Declare all variables
         let tabName = '#settings-' + tabIndex;

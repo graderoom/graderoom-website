@@ -51,8 +51,16 @@ const _themeNames = {
 // Free for everyone until promoUntil, Premium after. premium and paid are getters so every check follows the date
 const _promoThemes = ["evergreen", "candy-cane"];
 const _promoBackgrounds = ["christmas", "winter"];
+// Marked "(new)" in the pickers while the promo runs
+const _newThemes = ["tokyo-night", "evergreen", "candy-cane"];
 const _promoUntil = new Date(2027, 0, 9).getTime();
 const _promoOn = () => Date.now() < _promoUntil;
+// The desktop picker draws each theme from its own file, so the tiles always match the real colors
+const _themeSwatches = Object.fromEntries([..._themeNames.dark, ..._themeNames.light].map(theme => {
+    const css = require("fs").readFileSync(require("path").join(__dirname, "../public/css/themes", theme, "index.css"), "utf8");
+    const color = name => css.match(new RegExp(`--clr-${name}:\\s*([^;]+);`))?.[1].trim();
+    return [theme, {bg: color("bg"), surface: color("surface"), accent: color("btn")}];
+}));
 const _themeCss = Object.fromEntries([..._themeNames.dark, ..._themeNames.light].map(theme => [theme, `/public/css/themes/${theme}/index.css`]));
 const _themeLabels = {
     "light": "Graderoom Light",
@@ -112,12 +120,16 @@ module.exports.Constants = {
             get promo() {
                 return _promoOn() ? _promoThemes : [];
             },
+            get fresh() {
+                return _promoOn() ? _newThemes : [];
+            },
             promoUntil: _promoUntil,
             fixed: [..._themeNames.dark, ..._themeNames.light],
             modes: ["light", "dark", "auto", "system"],
             all: ["auto", "system", ..._themeNames.dark, ..._themeNames.light]
         },
         css: _themeCss,
+        swatches: _themeSwatches,
         labels: _themeLabels,
         backgrounds: {
             names: {
@@ -130,6 +142,9 @@ module.exports.Constants = {
                     return [..._backgroundNames.plus, ...this.premium];
                 },
                 get promo() {
+                    return _promoOn() ? _promoBackgrounds : [];
+                },
+                get fresh() {
                     return _promoOn() ? _promoBackgrounds : [];
                 },
                 seasonal: _promoBackgrounds,
