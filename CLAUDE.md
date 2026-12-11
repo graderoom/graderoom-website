@@ -165,7 +165,11 @@ Hypothetical assignments and weight edits still work offline and are saved later
 still shows (`addedAssignmentsSaved()` for added assignments). An error status still changes nothing. Each of
 those POSTs (`PENDING_URLS`) carries a class's whole state, so an `ajaxComplete` handler keeps the latest unanswered
 one per class in localStorage (`pendingEdits:<username>`, so a refresh or restart doesn't lose it) and `sendPending()`
-resends them on every socket connect. If the page was drawn without them (first connect), it reloads once they land.
+resends them, one at a time, on every socket connect and whenever `connectionchange` goes online. If the page was drawn
+without them, it reloads once they land. So a queued edit can't overwrite one made elsewhere since, the server stamps
+each class on every write (`editsAt.<term>.<semester>.<md5 of class name>`, `stampEdit()` in `dbClient.js`, sent back
+as `X-Edited-At` and rendered as `editsAt`). A queued edit keeps the stamp its page knew and sends it as `editedAt`;
+if the class's stamp has changed, the route answers 409, and the page drops the edit and says so.
 The save checkmarks, which only send edits to the server, are `needs-online`.
 A live page never reloads on reconnect. `info-initialstatus` (sent on every socket connect, `sockets.js`) carries
 `lastSynced`; if it's newer than the page's last `alerts.lastUpdated`, `#newGradesBanner` offers a refresh, so a

@@ -742,6 +742,7 @@
         if (syncedGrades && !syncedGrades.grades) syncedGrades.grades = data;
         let editedAssignments = <%- JSON.stringify(_editedAssignments); %>;
         let addedAssignments = <%- JSON.stringify(_addedAssignments); %>;
+        let editsAt = <%- JSON.stringify(typeof _editsAt === "undefined" ? {} : _editsAt); %>;
         let weights = <%- JSON.stringify(_weightData); %>;
         let addedWeights = <%- JSON.stringify(_addedWeights); %>;
         let relClassData = <%- JSON.stringify(_relevantClassData); %>;

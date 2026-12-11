@@ -71,33 +71,54 @@ $.get("/donationProgress", function (data) {
         };
 
         // Edits the server didn't answer are kept here, through a refresh, and sent again once it's back. Each of these
-        // POSTs carries a class's whole state, so only the latest per class is kept
+        // POSTs carries a class's whole state, so only the latest per class is kept. Each keeps editedAt, the class's last
+        // write as this page knew it (editsAt, updated from X-Edited-At), and the server refuses it if the class changed since
         const PENDING_URLS = ["/updateAddedAssignments", "/updateEditedAssignments", "/updateWeights"];
         const pendingKey = "pendingEdits:" + username;
         const pendingEdits = () => JSON.parse(localStorage.getItem(pendingKey) || "{}");
         $(document).ajaxComplete((event, xhr, {url, data}) => {
             if (!PENDING_URLS.includes(url)) return;
             const params = new URLSearchParams(data);
+            params.delete("editedAt");
             const className = params.get("className") ?? JSON.parse(params.get("data"))[0]?.className;
             const key = [url, params.get("term"), params.get("semester"), className].join("|");
             const pending = pendingEdits();
-            if (xhr.status === 0 || String(xhr.responseText).startsWith("<!")) pending[key] = {url, data};
-            else delete pending[key];
+            if (xhr.status === 0 || String(xhr.responseText).startsWith("<!")) {
+                pending[key] = {url, className, data: params.toString(), editedAt: pending[key]?.editedAt ?? String(editsAt[className] ?? "")};
+            } else {
+                delete pending[key];
+                if (xhr.getResponseHeader("X-Edited-At")) editsAt[className] = xhr.getResponseHeader("X-Edited-At");
+            }
             localStorage.setItem(pendingKey, JSON.stringify(pending));
         });
-        let connectedBefore = false;
+        let drawnWithout = Object.keys(pendingEdits()).length > 0;
+        let sending = false;
         const sendPending = async () => {
-            const firstConnect = !connectedBefore;
-            connectedBefore = true;
-            const pending = Object.values(pendingEdits());
-            if (!pending.length) return;
-            await Promise.allSettled(pending.map(({url, data}) => $.post(url, data)));
+            const pending = Object.entries(pendingEdits());
+            if (sending || !pending.length || window.__savedAt !== undefined) return;
+            sending = true;
+            // One at a time, since a class's second edit has to carry the time its first one was saved
+            const savedAt = {}, conflicts = new Set();
+            for (const [key, {url, className, data, editedAt}] of pending) {
+                const cls = key.slice(key.indexOf("|"));
+                const xhr = $.ajax({type: "POST", url, data: data + "&editedAt=" + encodeURIComponent(savedAt[cls] ?? editedAt)});
+                await xhr.catch(() => {});
+                if (xhr.status === 200) savedAt[cls] = xhr.getResponseHeader("X-Edited-At") ?? "";
+                if (xhr.status === 409) conflicts.add(className);
+            }
+            sending = false;
+            if (conflicts.size) {
+                alert(`Your offline changes to ${[...conflicts].join(", ")} weren't saved, because ${conflicts.size > 1 ? "those classes were" : "that class was"} changed somewhere else in the meantime.`
+                    + (drawnWithout ? "" : " Refresh to see the current version."));
+            }
             // This page was drawn without them
-            if (firstConnect && !Object.keys(pendingEdits()).length) {
+            if (drawnWithout && Object.keys(savedAt).length && !Object.keys(pendingEdits()).length) {
                 window.onbeforeunload = null;
                 location.reload();
             }
+            if (!Object.keys(pendingEdits()).length) drawnWithout = false;
         };
+        addEventListener("connectionchange", () => document.documentElement.classList.contains("offline") || sendPending());
 
         let socketDownTimer;
         const socketDown = () => socketDownTimer ??= setTimeout(() => socketConnection(false), 5000);
@@ -105,7 +126,7 @@ $.get("/donationProgress", function (data) {
             clearTimeout(socketDownTimer);
             socketDownTimer = undefined;
             socketConnection(true);
-            if (window.__savedAt === undefined) sendPending();
+            sendPending();
         });
         socket.on("disconnect", socketDown);
         socket.on("connect_error", socketDown);

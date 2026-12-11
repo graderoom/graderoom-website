@@ -94,6 +94,7 @@ async function buildUserPayload(req, term, semester, gradeSync, history) {
         nonAcademicCount: Object.entries(relevantClassData).filter(([k, v]) => gradeData.find(c => c.class_name === k && !c.grades?.length) && v.classType === "non-academic").length,
         _addedAssignments: hasTerm ? (await dbClient.getSemesterAddedAssignments(user.username, term, semester)).data.value : {},
         _editedAssignments: hasTerm ? (await dbClient.getSemesterEditedAssignments(user.username, term, semester)).data.value : {},
+        _editsAt: hasTerm ? (await dbClient.getEditsAt(user.username, term, semester, gradeData.map(c => c.class_name))).data.value : {},
         _gradeHistory: hasTerm ? (await dbClient.getGradeHistoryLetters(user.username, term, semester)).data.value : [],
         _relevantClassData: relevantClassData,
         _donoData: user.donoData,
@@ -747,12 +748,33 @@ module.exports = function (app, passport) {
         }
     });
 
+    // An edit sent again after the server didn't answer carries editedAt, the class's last write as its page knew it.
+    // A newer one means the class changed elsewhere since, so the edit is refused rather than overwriting that
+    const classOf = (data) => {
+        try {
+            return JSON.parse(data)[0]?.className;
+        } catch {
+        }
+    };
+    const editConflict = async (req, className) => {
+        if (req.body.editedAt === undefined) return false;
+        let editsAt = (await dbClient.getEditsAt(req.user.username, req.body.term, req.body.semester, [className])).data.value ?? {};
+        return String(editsAt[className] ?? "") !== String(req.body.editedAt);
+    };
+    const stampEdit = async (req, res, className) => {
+        let at = (await dbClient.stampEdit(req.user.username, req.body.term, req.body.semester, className)).data.value;
+        if (at) res.set("X-Edited-At", String(at));
+    };
+
     app.post("/updateAddedAssignments", [isLoggedIn], async (req, res) => {
         let data = req.body.data;
         let term = req.body.term;
         let semester = req.body.semester;
+        let className = classOf(data);
+        if (await editConflict(req, className)) return res.sendStatus(409);
         let resp = await dbClient.updateAddedAssignments(req.user.username, data, term, semester);
         if (resp.success) {
+            await stampEdit(req, res, className);
             res.status(200).send(resp.data.addedWeights);
         } else {
             res.sendStatus(400);
@@ -763,8 +785,11 @@ module.exports = function (app, passport) {
         let data = req.body.data;
         let term = req.body.term;
         let semester = req.body.semester;
+        let className = classOf(data);
+        if (await editConflict(req, className)) return res.sendStatus(409);
         let resp = await dbClient.updateEditedAssignments(req.user.username, data, term, semester);
         if (resp.success) {
+            await stampEdit(req, res, className);
             res.sendStatus(200);
         } else {
             res.sendStatus(400);
@@ -842,8 +867,10 @@ module.exports = function (app, passport) {
         let className = req.body.className;
         let term = req.body.term;
         let semester = req.body.semester;
+        if (await editConflict(req, className)) return res.sendStatus(409);
         let resp = await dbClient.updateWeightsForClass(req.user.username, term, semester, className, req.body.hasWeights, req.body.newWeights, req.body.addedWeights);
         if (resp.success) {
+            await stampEdit(req, res, className);
             res.status(200).send(resp.data.message);
             await dbClient.updateClassesForUser(req.user.username, term, semester, className);
         } else {
