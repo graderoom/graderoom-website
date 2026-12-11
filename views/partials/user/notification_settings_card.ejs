@@ -41,6 +41,7 @@
 <!-- Custom JavaScript -->
 <script type="text/javascript">
     function changeNotiSetting(name, value) {
+        if (!socket.connected) return $("#updatePopupToggle").prop("checked", alerts.notificationSettings.showUpdatePopup);
         sendData("notification-settings-change", {[name]: value});
     }
 </script>

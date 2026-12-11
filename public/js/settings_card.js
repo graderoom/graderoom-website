@@ -665,6 +665,7 @@
     }
 
     function changeSetting(name, value) {
+        if (!socket.connected) return revertSetting(name);
         sendData('settings-change', {[name]: value});
     }
 

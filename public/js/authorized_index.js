@@ -168,7 +168,9 @@ $.get("/donationProgress", function (data) {
 
         logSocket(socket);
 
-        socket.onAny((event, data) => {
+        socket.onAny(handleSocketEvent);
+
+        function handleSocketEvent(event, data) {
             let messageDiv = $(".updateGradesMessage");
             let progressDiv = $(".updateGradesMessage > span");
             let settings = data?.settings;
@@ -181,6 +183,7 @@ $.get("/donationProgress", function (data) {
                     if (!keys?.length) break;
                 // falls through: the stored values come back, to undo what the page already shows
                 case "success-settings-change":
+                    if (event === "success-settings-change") Object.assign(savedSettings, settings);
                     for (let key of keys) {
                         switch (key) {
                             case "enableLogging":
@@ -594,7 +597,17 @@ $.get("/donationProgress", function (data) {
                     }
                     break;
             }
-        });
+        }
+
+        // What the server last confirmed, to put back a change it didn't save
+        const THEME_SETTINGS = ["mode", "darkModeStart", "darkModeFinish", "seasonalEffects", "blurEffects", "background", "lightTheme", "darkTheme"];
+        const savedSettings = {...appearance, blurEffects: !!appearance.blurEffects, enableLogging, syncPeriod: syncInterval};
+
+        // With no connection socket.io would hold a change until it reconnects, while the page already shows it
+        function revertSetting(name) {
+            const names = name === "theme" ? THEME_SETTINGS : [name];
+            handleSocketEvent("fail-settings-change", {message: "No connection, so that wasn't saved", settings: _.pick(savedSettings, names)});
+        }
 
         function syncMessage(text, danger = false) {
             if (school === "bellarmine") {
