@@ -5,7 +5,7 @@
         socket.emit(event, data);
     }
 
-    const ONLINE_CARDS = ["#settingsCardDisplay", "#feedbackDisplay", "#changelogDisplay", "#updateGradesDisplay"];
+    const ONLINE_CARDS = ["#feedbackDisplay", "#changelogDisplay", "#updateGradesDisplay"];
 
     addEventListener("connectionchange", () => {
         if (!document.documentElement.classList.contains("offline")) return;

@@ -158,7 +158,9 @@ Only requests from that page's client (`resultingClientId`) are kept, in `assets
 (`serverUnreachable()`, cleared by a 3s `HEAD /sw.js` probe), since a network doesn't mean the server is reachable. It
 fires `connectionchange` on `window` when that flips; listen for that, not `online`/`offline`. A saved copy reloads
 when the socket connects. `offline` hides every `.needs-online` element, shows `#offlineBanner`, and makes
-`showCard()` refuse the cards in `ONLINE_CARDS` (`navbar.js`), closing any already open. In auto and system mode
+`showCard()` refuse the cards in `ONLINE_CARDS` (`navbar.js`), closing any already open. Settings stays usable:
+`changeSetting()` with the socket down calls `revertSetting()`, which puts back `savedSettings` (the last values the
+server confirmed) through the same `handleSocketEvent("fail-settings-change")` path as a refused change. In auto and system mode
 the page fetches both themes' stylesheets (and background CSS) on load so the saved copy can switch offline. Mark new server-dependent controls `needs-online`.
 Hypothetical assignments and weight edits still work offline and are saved later: their POST handlers apply locally when `unanswered(xhr)` (status 0: refused, no network, or past the 10s
 `$.ajaxSetup` timeout), which also calls `serverUnreachable()`, so an edit in the 5s before the socket notices
