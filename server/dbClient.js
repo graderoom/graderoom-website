@@ -1494,7 +1494,7 @@ const __version33 = async (db, user) => {
                 let notifIdx = notifications.findIndex(n => n.id === `${dono.platform}-${dono.dateDonated}-${dono.paidValue}-${dono.receivedValue}-${dono.dateEntered}`);
                 if (notifIdx !== -1) {
                     notifUpdate[`alerts.notifications.${notifIdx}.title`] = "Gift";
-                    notifUpdate[`alerts.notifications.${notifIdx}.message`] = `You've been gifted a $${dono.receivedValue.toFixed(2)} donation! This is a courtesy grant with no monetary value that may unlock donor features for your account. ${notificationButton(`showCard('#settingsCardDisplay'); openTab(2)`, `View in your Account`)}`;
+                    notifUpdate[`alerts.notifications.${notifIdx}.message`] = `You've been gifted a $${dono.receivedValue.toFixed(2)} donation! This is a courtesy grant with no monetary value that may unlock donor features for your account. ${notificationButton(`showCard('#settingsCardDisplay'); openTab(3)`, `View in your Account`)}`;
                 }
             }
         }
@@ -5613,8 +5613,8 @@ const _addDonation = async (db, data) => {
 
     let now = Date.now();
     let donationMessage = platform === "gift"
-        ? `You've been gifted a $${receivedValue.toFixed(2)} donation! This is a courtesy grant with no monetary value that may unlock donor features for your account. ${notificationButton(`showCard('#settingsCardDisplay'); openTab(2)`, `View in your Account`)}`
-        : `We received your donation of $${receivedValue.toFixed(2)}! ${notificationButton(`showCard('#settingsCardDisplay'); openTab(2)`, `View in your Account`)}`;
+        ? `You've been gifted a $${receivedValue.toFixed(2)} donation! This is a courtesy grant with no monetary value that may unlock donor features for your account. ${notificationButton(`showCard('#settingsCardDisplay'); openTab(3)`, `View in your Account`)}`
+        : `We received your donation of $${receivedValue.toFixed(2)}! ${notificationButton(`showCard('#settingsCardDisplay'); openTab(3)`, `View in your Account`)}`;
     let res = await createNotification(username, `${platform}-${dateDonated}-${paidValue}-${receivedValue}-${now}`, "donation", platform === "gift" ? "Gift" : "Thank You!", donationMessage, true, false, true, true, true, dateDonated);
     if (!res.success) {
         return res;

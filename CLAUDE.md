@@ -179,7 +179,9 @@ The save checkmarks post to the same routes, so they're queued the same way.
 A live page never reloads on reconnect. `info-initialstatus` (sent on every socket connect, `sockets.js`) carries
 `lastSynced`; if it's newer than the page's last `alerts.lastUpdated`, `#newGradesBanner` offers a refresh, so a
 sync missed during an outage doesn't cost edits made meanwhile (the leave-page prompt still guards those). On phones,
-`showPage()` pushes a history entry when a class opens, so the back gesture returns to the overview. In the installed app the login page checks
+`showPage()` pushes a history entry when a class opens, so the back gesture returns to the overview; `showCard()` and
+`blockClicks()` (Add Assignment, notifications; the GPA and term switcher hovers pass `false`) push one more, so it
+closes the top card or popup first. In the installed app the login page checks
 Stay signed in by default.
 
 **Recap** (Bellarmine only; "wrapped" in code, renamed since Spotify registered WRAPPED) is

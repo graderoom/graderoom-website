@@ -457,7 +457,7 @@
     const fetchWrapped = (s) => wrappedLoads[wrappedKey(s)] ??= fetch(`/wrapped?term=${s.term}&semester=${s.semester}`)
         .then(r => r.ok ? r.json() : null).catch(() => null)
         .then(w => (w || delete wrappedLoads[wrappedKey(s)], w));
-    let wrappedCurrent, wrappedTitle, wrappedDates, wrappedTiles = null, wrappedTimer;
+    let wrappedCurrent, wrappedTitle, wrappedDates, wrappedTiles = null, wrappedTimer, wrappedImage, wrappedSharing = false;
 
     function buildWrappedTiles(w, prev) {
         let plural = (n, one, many) => n === 1 ? one : many;
@@ -528,6 +528,7 @@
             $("#wrappedShare span").text("Share");
         }
         $("#wrappedShare, #wrappedReplay").show();
+        wrappedImage = drawWrappedImage();
     }
 
     function replayWrapped() {
@@ -671,21 +672,30 @@
         return new Promise(resolve => canvas.toBlob(resolve, "image/png"));
     }
 
+
     async function shareWrapped() {
+        if (wrappedSharing) return;
+        wrappedSharing = true;
+        try {
+            await shareWrappedImage();
+        } finally {
+            wrappedSharing = false;
+        }
+    }
+
+    async function shareWrappedImage() {
         let label = $("#wrappedShare span");
         let done = (text) => {
             let original = label.text();
             label.text(text);
             setTimeout(() => label.text(original), 2000);
         };
-        let blob = drawWrappedImage();
+        let blob = wrappedImage ?? drawWrappedImage();
         try {
             if (wrappedUsesShareSheet()) {
                 let file = new File([await blob], "graderoom-recap.png", {type: "image/png"});
-                if (navigator.canShare({files: [file]})) {
-                    await navigator.share({files: [file]});
-                    return;
-                }
+                await navigator.share({files: [file]});
+                return;
             }
             if (navigator.clipboard?.write && window.ClipboardItem) {
                 // Safari needs the ClipboardItem made synchronously, with the blob still pending
@@ -694,6 +704,7 @@
             }
         } catch (e) {
             if (e.name === "AbortError") return;
+            if (wrappedUsesShareSheet()) return done("Couldn't share");
         }
         let link = document.createElement("a");
         link.href = URL.createObjectURL(await blob);

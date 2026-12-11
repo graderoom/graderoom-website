@@ -456,7 +456,7 @@ exports.readChangelog = (filename) => {
             let items = [];
             let bodyCount = -1;
             let item = {title: '', date: '', content: {}};
-            _versionNameArray = [];
+            let versionNames = [];
             const line_counter = ((i = 0) => () => ++i)();
             let lineReader = readline.createInterface({
                 input: fs.createReadStream(filename)
@@ -468,9 +468,9 @@ exports.readChangelog = (filename) => {
                 } else if (line.substring(0, 2) === '##') {
                     if (item.title !== '') {
                         if (item.title !== 'Known Issues') {
-                            _versionNameArray.push(item.title.split(' '));
+                            versionNames.push(item.title.split(' '));
                         } else {
-                            _versionNameArray.push(['Known Issues', '']);
+                            versionNames.push(['Known Issues', '']);
                         }
                         items.push(item);
                         item = {title: '', date: '', content: {}};
@@ -509,8 +509,10 @@ exports.readChangelog = (filename) => {
                     }
                 }
             }).on('close', () => {
+                if (!items.length) return resolve();
                 items.push(item);
-                _versionNameArray.push(item.title.split(' '));
+                versionNames.push(item.title.split(' '));
+                _versionNameArray = versionNames;
                 let currentVersionFound = false;
                 let betaCurrentVersionFound = false;
                 for (let i = 0; i < items.length; i++) {

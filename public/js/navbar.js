@@ -31,6 +31,7 @@
             setupDiscord(true);
         }
         $(id).fadeIn(100);
+        window.pushPopupState?.();
     }
 
     // Deselects the overview and every class, so only the navbar and notifications sit over the background. The next
@@ -51,6 +52,7 @@
         }
         if (!cardsDisplayed.length) {
             enableScrolling();
+            window.dropPopupState?.();
         }
         let form = $("#" + id);
         form.fadeOut(100);

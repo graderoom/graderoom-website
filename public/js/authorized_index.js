@@ -116,7 +116,14 @@ $.get("/donationProgress", function (data) {
             }
             if (!Object.keys(pendingEdits()).length) drawnWithout = false;
         };
-        addEventListener("connectionchange", () => document.documentElement.classList.contains("offline") || sendPending());
+        const hideSyncLoading = () => $(".messageTxt").each(function () {
+            $(this).parent().toggleClass("needs-online", $(this).text() === "Loading Sync Status...");
+        });
+        hideSyncLoading();
+        addEventListener("connectionchange", () => {
+            hideSyncLoading();
+            if (!document.documentElement.classList.contains("offline")) sendPending();
+        });
 
         let socketDownTimer;
         const socketDown = () => socketDownTimer ??= setTimeout(() => socketConnection(false), 5000);
@@ -1975,6 +1982,7 @@ $.get("/donationProgress", function (data) {
                     }
                     let addAssignment = $($(".add-assignment-container")[currentPage]);
                     addAssignment.removeClass("active");
+                    unblockClicks();
                     $("#addAssignmentForm" + currentPage + " input").val("").trigger("input").trigger("blur");
                     recentlyAddedAssignment = assignmentObject;
                     refreshWithoutReload(classIndex);
@@ -4117,8 +4125,34 @@ $.get("/donationProgress", function (data) {
             currentPage = id;
         }
 
+        let poppingSelf = false;
+
+        function pushPopupState() {
+            if (mobile && !history.state?.popup) history.pushState({popup: true}, "");
+        }
+
+        function dropPopupState() {
+            if (!history.state?.popup || cardsDisplayed.length || $("#clickBarrier").hasClass("blocking")) return;
+            poppingSelf = true;
+            history.back();
+        }
+
         window.addEventListener("popstate", () => {
-            if (currentPage !== -1 && mobile) showPage(-1);
+            if (poppingSelf) return poppingSelf = false;
+            if (!mobile) return;
+            let addContainer = $($(".add-assignment-container")[currentPage]);
+            if (cardsDisplayed.length) {
+                closeForm(cardsDisplayed.at(-1));
+            } else if (addContainer.hasClass("active")) {
+                addContainer.removeClass("active");
+                unblockClicks();
+            } else if ($("#notificationPanel").hasClass("active")) {
+                $("#notificationPanel").removeClass("active");
+                unblockClicks();
+            } else if (currentPage !== -1) {
+                return showPage(-1);
+            }
+            if (cardsDisplayed.length || $("#clickBarrier").hasClass("blocking")) pushPopupState();
         });
 
         let currKey = null;
@@ -4561,14 +4595,16 @@ $.get("/donationProgress", function (data) {
             }
         });
 
-        function blockClicks() {
+        function blockClicks(popup = true) {
             $("#clickBarrier").addClass("blocking");
+            if (popup) pushPopupState();
         }
 
         function unblockClicks() {
             if (!$("#notificationPanel").hasClass("active") &&
                 !$($(".add-assignment-container")[currentPage]).hasClass("active")) {
                 $("#clickBarrier").removeClass("blocking");
+                dropPopupState();
             }
         }
 
@@ -4577,7 +4613,7 @@ $.get("/donationProgress", function (data) {
         });
 
         $("#termSwitcher, #GPA-container").hover(function (e) {
-            blockClicks();
+            blockClicks(false);
         }, function (e) {
             setTimeout(unblockClicks, 0); // Forces this to execute after the click is blocked
         });
