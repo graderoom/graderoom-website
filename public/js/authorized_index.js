@@ -176,6 +176,10 @@ $.get("/donationProgress", function (data) {
             let old;
 
             switch (event) {
+                case "fail-settings-change":
+                    console.error("Settings change failed:", data?.message ?? data);
+                    if (!keys?.length) break;
+                // falls through: the stored values come back, to undo what the page already shows
                 case "success-settings-change":
                     for (let key of keys) {
                         switch (key) {
@@ -323,7 +327,8 @@ $.get("/donationProgress", function (data) {
                             applyThemeBackground();
                         }
                         if (data.message) {
-                            $("#themeMessage").removeClass("alert-danger").addClass("alert-success").show().text(data.message);
+                            const failed = event === "fail-settings-change";
+                            $("#themeMessage").toggleClass("alert-danger", failed).toggleClass("alert-success", !failed).show().text(data.message);
                         } else {
                             $("#themeMessage").hide();
                         }
@@ -332,10 +337,6 @@ $.get("/donationProgress", function (data) {
                     if (_refresh) {
                         window.reload();
                     }
-                    break;
-
-                case "fail-settings-change":
-                    console.error("Settings change failed:", data?.message ?? data);
                     break;
 
                 case "info-initialstatus":
@@ -533,12 +534,15 @@ $.get("/donationProgress", function (data) {
                     for (let key of keys) {
                         switch (key) {
                             case "showUpdatePopup":
-                                $("#updatePopupToggle").prop("chcked", settings[key]);
+                                $("#updatePopupToggle").prop("checked", settings[key]);
                                 alerts.notificationSettings.showUpdatePopup = settings[key];
                                 showChangelog(false, true);
                                 break;
                         }
                     }
+                    break;
+                case "fail-notification-settings-change":
+                    $("#updatePopupToggle").prop("checked", alerts.notificationSettings.showUpdatePopup);
                     break;
                 case "success-notification-update":
                     let id = data.id;

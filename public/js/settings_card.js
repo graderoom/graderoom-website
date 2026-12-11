@@ -287,10 +287,11 @@
         }
         let buttons = $('#color-scheme-picker button:not([disabled])');
         buttons.prop('disabled', true);
+        let shuffle = $('#shuffleToggle').is(':checked');
         $.ajax({
             url: '/setColorPalette',
             type: 'POST',
-            data: {preset: palette, shuffleColors: JSON.stringify($('#shuffleToggle').is(':checked'))},
+            data: {preset: palette, shuffleColors: JSON.stringify(shuffle)},
             async: true
         }).done((response) => {
             if (typeof response === 'string' && response.startsWith('<!')) {  // If logged out
@@ -314,9 +315,13 @@
                 updateClassColors(!appearance.showNonAcademic ? academicIndices.map(n => response[n]) : response);
             }
             appearance.colorPalette = palette;
+            appearance.shuffleColors = shuffle;
             setTimeout(() => {
                 buttons.prop('disabled', false);
             }, 1000);
+        }).fail(() => {
+            $('#shuffleToggle').prop('checked', appearance.shuffleColors);
+            buttons.prop('disabled', false);
         });
     }
 
@@ -347,6 +352,9 @@
             setTimeout(() => {
                 buttons.prop('disabled', false);
             }, 1000);
+        }).fail(() => {
+            updateClassColors(colors);
+            buttons.prop('disabled', false);
         });
     }
 
