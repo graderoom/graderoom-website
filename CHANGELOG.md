@@ -58,7 +58,7 @@
 <!-- - Grades from your last visit load without a connection -->
 <!-- - Features that need a connection are hidden while offline -->
 <!-- - Hypothetical assignments and weight changes work offline and save once you're back online -->
-<!-- - Offline changes are never saved over ones you made on another device in the meantime -->
+<!-- - They still show if you refresh before you reconnect -->
 <!-- - A setting that can't be saved goes back to what it was -->
 <!-- - A banner offers to refresh if grades synced while you were offline</ul> -->
 <!-- - <span class="changelog-inline-setoff">Semester Recap for Bellarmine students (More > Your Recap)</span><ul> -->
@@ -71,6 +71,7 @@
 <!-- - Christmas and Winter backgrounds that match any theme -->
 <!-- - They become Premium after Jan 8 -->
 <!-- - A NEW badge on Settings points them out until you open Appearance</ul> -->
+<!-- - <em>[Mobile]</em> Tap an assignment's name to change its score, exclude it, revert it, delete it, or save your changes -->
 <!-- - Tokyo Night, a new free dark theme -->
 <!-- - Show Background in More hides your grades so you can see the whole background<ul> -->
 <!-- - Click anywhere to bring them back</ul> -->
@@ -82,7 +83,8 @@
 <!-- - Stay signed in is checked by default -->
 <!-- - Sharper icon on iPhone and an adaptive icon on Android</ul> -->
 <!-- - <em>[Mobile]</em> The Overview button no longer fades or ignores taps while scrolling -->
-<!-- - <em>[Mobile]</em> The back gesture goes from a class to the Overview -->
+<!-- - <em>[Mobile]</em> The back gesture closes popups and goes from a class to the Overview -->
+<!-- - Changes you make on one device show up on your others right away -->
 <!-- - Card footers are visible in dark themes -->
 <!-- - Themes and backgrounds are shown as previews on desktop instead of dropdowns -->
 <!-- - Winter Logo Gradient is now called Logo Gradient -->
@@ -97,6 +99,9 @@
 <!-- - AP Computer Science taken over the summer didn't count toward GPA -->
 <!-- - A new class showing up in front of your others could reset your added assignments and custom weights -->
 <!-- - Changing the weights you entered for a class could be counted incorrectly -->
+<!-- - A page left open on another device could save over your newer changes -->
+<!-- - <em>[Mobile]</em> Adding an assignment left the page blurred and unresponsive -->
+<!-- - The View in your Account button on donation notifications opened the wrong Settings tab -->
 
 ## [Beta 8.6.2] - 2026-11-01
 ### Added
