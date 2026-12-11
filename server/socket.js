@@ -1,6 +1,5 @@
 const dbClient = require('./dbClient');
 const socketManager = require('./socketManager');
-const {effectiveSyncPeriod} = require('./dbHelpers');
 
 // In-memory, so it only holds within one server process; move to Redis if the server is ever clustered
 const runningUploads = new Set();
@@ -66,16 +65,7 @@ module.exports = {
                 if (resp?.success) {
                     socketManager.emitToRoom(_socketUsernameHelper(socket), 'success-settings-change', resp.data);
                 } else {
-                    // The page already shows the change, so send what's stored to put it back
-                    let user = (await dbClient.getUser(_socketUsernameHelper(socket), {appearance: 1, syncPeriod: 1, enableLogging: 1, donoData: 1})).data.value;
-                    let stored = {
-                        ...user?.appearance,
-                        enableLogging: user?.enableLogging,
-                        syncPeriod: user && effectiveSyncPeriod(user.donoData, user.syncPeriod)
-                    };
-                    let names = key === 'theme' ? ['mode', 'darkModeStart', 'darkModeFinish', 'seasonalEffects', 'blurEffects', 'background', 'lightTheme', 'darkTheme'] : [key];
-                    let settings = Object.fromEntries(names.filter(n => stored[n] !== undefined).map(n => [n, stored[n]]));
-                    socketManager.emitToRoom(_socketUsernameHelper(socket), 'fail-settings-change', {...resp?.data, settings});
+                    socketManager.emitToRoom(_socketUsernameHelper(socket), 'fail-settings-change', {message: resp?.data?.message, key});
                 }
             }
         });

@@ -9,7 +9,6 @@
         display: none !important;
     }
 
-    /* A card that needs the server stays open when the connection drops, covered until it's back. Close stays usable */
     html.offline :is(#feedbackCard, #updateGradesCard, #discordCard)::after {
         content: "You're offline";
         position: absolute;

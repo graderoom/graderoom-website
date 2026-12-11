@@ -414,7 +414,6 @@ module.exports = {
             await db.removeUser(username);
         }
     }, testEditsAt: async () => {
-        // Queued offline edits are checked against these, so each class's stamp has to stand alone
         let username = randomString(16).toLowerCase();
         await db.addUser("bellarmine", username, "Abcdef123", randomString(8) + "." + randomString(8) + "22@bcp.org", false);
         customAssert((await db.getEditsAt(username, "25-26", "S1", ["Art"])).data.value, {}, "No edit stamps yet");

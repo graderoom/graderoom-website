@@ -2556,20 +2556,15 @@ const _recordVisit = async (db, username) => {
     return {success: res.matchedCount === 1};
 };
 
-// When each class's added or edited assignments or weights were last written, so an edit queued offline can tell
-// whether it would overwrite one made since
-const editPath = (term, semester, className) => `editsAt.${term}.${semester}.${crypto.createHash("md5").update(String(className)).digest("hex")}`;
+const classHash = (className) => crypto.createHash("md5").update(String(className)).digest("hex");
 const validTerm = (term, semester) => /^[\w-]+$/.test(term) && /^[\w-]+$/.test(semester);
 
 const getEditsAt = (username, term, semester, classNames) => safe(_getEditsAt, lower(username), term, semester, classNames);
 const _getEditsAt = async (db, username, term, semester, classNames) => {
     if (!validTerm(term, semester)) return {success: true, data: {value: {}}};
     let user = await _users(db, username).findOne({username}, {projection: {[`editsAt.${term}.${semester}`]: 1}});
-    let value = {};
-    for (let className of classNames) {
-        let at = editPath(term, semester, className).split(".").slice(1).reduce((o, k) => o?.[k], user?.editsAt);
-        if (at) value[className] = at;
-    }
+    let stamps = user?.editsAt?.[term]?.[semester] ?? {};
+    let value = Object.fromEntries(classNames.filter(c => stamps[classHash(c)]).map(c => [c, stamps[classHash(c)]]));
     return {success: true, data: {value}};
 };
 
@@ -2577,7 +2572,7 @@ const stampEdit = (username, term, semester, className) => safe(_stampEdit, lowe
 const _stampEdit = async (db, username, term, semester, className) => {
     if (!validTerm(term, semester)) return {success: false};
     let now = Date.now();
-    await _users(db, username).updateOne({username}, {$set: {[editPath(term, semester, className)]: now}});
+    await _users(db, username).updateOne({username}, {$set: {[`editsAt.${term}.${semester}.${classHash(className)}`]: now}});
     return {success: true, data: {value: now}};
 };
 

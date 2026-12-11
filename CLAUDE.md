@@ -162,7 +162,7 @@ when the socket connects. `offline` hides every `.needs-online` element, shows `
 "You're offline" overlay (`pwa_head.ejs`) with Close still usable, and the Changelog keeps the versions already opened
 readable (others say they'll load on reconnect). Settings stays usable:
 `changeSetting()` with the socket down calls `revertSetting()`, which puts back `savedSettings` (the last values the
-server confirmed) through the same `handleSocketEvent("fail-settings-change")` path as a refused change. In auto and system mode
+server confirmed). A refused change does the same: `fail-settings-change` carries only the setting's `key` and message. In auto and system mode
 the page fetches both themes' stylesheets (and background CSS) on load so the saved copy can switch offline. Mark new server-dependent controls `needs-online`.
 Hypothetical assignments and weight edits still work offline and are saved later: their POST handlers apply locally when `unanswered(xhr)` (status 0: refused, no network, or past the 10s
 `$.ajaxSetup` timeout), which also calls `serverUnreachable()`, so an edit in the 5s before the socket notices

@@ -748,8 +748,6 @@ module.exports = function (app, passport) {
         }
     });
 
-    // An edit sent again after the server didn't answer carries editedAt, the class's last write as its page knew it.
-    // A newer one means the class changed elsewhere since, so the edit is refused rather than overwriting that
     const classOf = (data) => {
         try {
             return JSON.parse(data)[0]?.className;

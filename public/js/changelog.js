@@ -92,11 +92,9 @@
                     return;
                 }
                 cachedHTML[version] = response;
-                // A slow answer mustn't replace a version picked since
                 if (shownVersion === version) changelogContainer.html(response);
             }).fail((xhr) => {
                 if (shownVersion !== version) return;
-                // Versions already opened stay readable offline; this one never loaded
                 let offline = xhr.status === 0;
                 changelogContainer.html($("<div class='changelog-unavailable'>").append(
                     $("<span>").text(offline ? "You're offline" : "Couldn't load this version"),

@@ -70,9 +70,6 @@ $.get("/donationProgress", function (data) {
             return true;
         };
 
-        // Edits the server didn't answer are kept here, through a refresh, and sent again once it's back. Each of these
-        // POSTs carries a class's whole state, so only the latest per class is kept. Each keeps editedAt, the class's last
-        // write as this page knew it (editsAt, updated from X-Edited-At), and the server refuses it if the class changed since
         const PENDING_URLS = ["/updateAddedAssignments", "/updateEditedAssignments", "/updateWeights"];
         const pendingKey = "pendingEdits:" + username;
         const pendingEdits = () => JSON.parse(localStorage.getItem(pendingKey) || "{}");
@@ -97,7 +94,6 @@ $.get("/donationProgress", function (data) {
             const pending = Object.entries(pendingEdits());
             if (sending || !pending.length || window.__savedAt !== undefined) return;
             sending = true;
-            // One at a time, since a class's second edit has to carry the time its first one was saved
             const savedAt = {}, conflicts = new Set();
             for (const [key, {url, className, data, editedAt}] of pending) {
                 const cls = key.slice(key.indexOf("|"));
@@ -111,7 +107,6 @@ $.get("/donationProgress", function (data) {
                 alert(`Your offline changes to ${[...conflicts].join(", ")} weren't saved, because ${conflicts.size > 1 ? "those classes were" : "that class was"} changed somewhere else in the meantime.`
                     + (drawnWithout ? "" : " Refresh to see the current version."));
             }
-            // This page was drawn without them
             if (drawnWithout && Object.keys(savedAt).length && !Object.keys(pendingEdits()).length) {
                 window.onbeforeunload = null;
                 location.reload();
@@ -179,9 +174,12 @@ $.get("/donationProgress", function (data) {
 
             switch (event) {
                 case "fail-settings-change":
-                    console.error("Settings change failed:", data?.message ?? data);
-                    if (!keys?.length) break;
-                // falls through: the stored values come back, to undo what the page already shows
+                    if (!keys?.length) {
+                        console.error("Settings change failed:", data?.message ?? data);
+                        revertSetting(data?.key, data?.message);
+                        break;
+                    }
+                // falls through
                 case "success-settings-change":
                     if (event === "success-settings-change") Object.assign(savedSettings, settings);
                     for (let key of keys) {
@@ -599,14 +597,12 @@ $.get("/donationProgress", function (data) {
             }
         }
 
-        // What the server last confirmed, to put back a change it didn't save
         const THEME_SETTINGS = ["mode", "darkModeStart", "darkModeFinish", "seasonalEffects", "blurEffects", "background", "lightTheme", "darkTheme"];
         const savedSettings = {...appearance, blurEffects: !!appearance.blurEffects, enableLogging, syncPeriod: syncInterval};
 
-        // With no connection socket.io would hold a change until it reconnects, while the page already shows it
-        function revertSetting(name) {
-            const names = name === "theme" ? THEME_SETTINGS : [name];
-            handleSocketEvent("fail-settings-change", {message: "No connection, so that wasn't saved", settings: _.pick(savedSettings, names)});
+        function revertSetting(name, message = "No connection, so that wasn't saved") {
+            const settings = _.pick(savedSettings, name === "theme" ? THEME_SETTINGS : [name]);
+            if (!_.isEmpty(settings)) handleSocketEvent("fail-settings-change", {message, settings});
         }
 
         function syncMessage(text, danger = false) {
@@ -961,7 +957,6 @@ $.get("/donationProgress", function (data) {
         }
         clearCssColorCache();
 
-        // Auto and system mode can switch themes offline, so the saved copy needs both stylesheets
         if (mode === "auto" || mode === "system") {
             for (const themeName of [lightTheme, darkTheme]) {
                 fetch(themeStylesheetFor(themeName)).catch(() => {});
@@ -1190,7 +1185,6 @@ $.get("/donationProgress", function (data) {
             page.removeClass("no-scroll");
         }
 
-        // Both Weighted GPA toggles (overview and GPA Details) go through here, and go back if it doesn't save
         function setWeightedGPA(weighted) {
             appearance.weightedGPA = weighted;
             setupGPADisplays();
