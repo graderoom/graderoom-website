@@ -7,11 +7,6 @@
 
     const ONLINE_CARDS = ["#feedbackDisplay", "#changelogDisplay", "#updateGradesDisplay"];
 
-    addEventListener("connectionchange", () => {
-        if (!document.documentElement.classList.contains("offline")) return;
-        ONLINE_CARDS.map(id => id.substring(1)).filter(id => cardsDisplayed.includes(id)).forEach(closeForm);
-    });
-
     function showCard(id) {
         if (document.documentElement.classList.contains("offline") && ONLINE_CARDS.includes(id)) return;
         disableScrolling();

@@ -2667,7 +2667,7 @@ $.get("/donationProgress", function (data) {
                                                    </span>
                                                </i>
                                            </span>
-                                           <span class="popup needs-online">
+                                           <span class="popup">
                                                <i class="fa fa-check categorySaveRow${i} disabled">
                                                    <span class="popup-left">
                                                        Save Changes
@@ -2710,7 +2710,7 @@ $.get("/donationProgress", function (data) {
                                                 </span>
                                             </i>
                                         </span>
-                                        <span class="popup needs-online">
+                                        <span class="popup">
                                             <i
                                                     class="fa fa-check saveCategory${i} disabled"
                                                     onclick="{saveCategory(${i}, ${j});}"><span
@@ -2853,7 +2853,7 @@ $.get("/donationProgress", function (data) {
                                                    </span>
                                                </i>
                                            </span>
-                                           <span class="popup needs-online">
+                                           <span class="popup">
                                                <i class="fa fa-check saveRow${i} disabled">
                                                    <span class="popup-left">
                                                        Save Changes

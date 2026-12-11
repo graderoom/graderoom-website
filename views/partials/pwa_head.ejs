@@ -9,6 +9,26 @@
         display: none !important;
     }
 
+    /* A card that needs the server stays open when the connection drops, covered until it's back. Close stays usable */
+    html.offline :is(#feedbackCard, #updateGradesCard)::after {
+        content: "You're offline";
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: inherit;
+        font-weight: 600;
+        color: var(--clr-text);
+        background-color: color-mix(in srgb, var(--clr-surface) 85%, transparent);
+    }
+
+    html.offline :is(#feedbackCard, #updateGradesCard) > btn {
+        position: relative;
+        z-index: 2;
+    }
+
     html:not(.offline) #offlineBanner {
         display: none;
     }

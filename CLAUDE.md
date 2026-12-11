@@ -158,7 +158,8 @@ Only requests from that page's client (`resultingClientId`) are kept, in `assets
 (`serverUnreachable()`, cleared by a 3s `HEAD /sw.js` probe), since a network doesn't mean the server is reachable. It
 fires `connectionchange` on `window` when that flips; listen for that, not `online`/`offline`. A saved copy reloads
 when the socket connects. `offline` hides every `.needs-online` element, shows `#offlineBanner`, and makes
-`showCard()` refuse the cards in `ONLINE_CARDS` (`navbar.js`), closing any already open. Settings stays usable:
+`showCard()` refuse the cards in `ONLINE_CARDS` (`navbar.js`). One already open stays open: Feedback and Sync get a
+"You're offline" overlay (`pwa_head.ejs`) with Close still usable, and the loaded Changelog stays readable. Settings stays usable:
 `changeSetting()` with the socket down calls `revertSetting()`, which puts back `savedSettings` (the last values the
 server confirmed) through the same `handleSocketEvent("fail-settings-change")` path as a refused change. In auto and system mode
 the page fetches both themes' stylesheets (and background CSS) on load so the saved copy can switch offline. Mark new server-dependent controls `needs-online`.
@@ -172,7 +173,7 @@ without them, it reloads once they land. So a queued edit can't overwrite one ma
 each class on every write (`editsAt.<term>.<semester>.<md5 of class name>`, `stampEdit()` in `dbClient.js`, sent back
 as `X-Edited-At` and rendered as `editsAt`). A queued edit keeps the stamp its page knew and sends it as `editedAt`;
 if the class's stamp has changed, the route answers 409, and the page drops the edit and says so.
-The save checkmarks, which only send edits to the server, are `needs-online`.
+The save checkmarks post to the same routes, so they're queued the same way.
 A live page never reloads on reconnect. `info-initialstatus` (sent on every socket connect, `sockets.js`) carries
 `lastSynced`; if it's newer than the page's last `alerts.lastUpdated`, `#newGradesBanner` offers a refresh, so a
 sync missed during an outage doesn't cost edits made meanwhile (the leave-page prompt still guards those). On phones,
