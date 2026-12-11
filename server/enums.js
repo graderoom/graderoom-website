@@ -43,11 +43,16 @@ module.exports.SchoolAbbr = {
 const _noGpaLetters = ["NC", "CR", "P", "W", false];
 const _noGpaLetterStrings = _noGpaLetters.filter(l => typeof l === "string");
 const _themeNames = {
-    dark: ["dark", "oled-dark", "midnight-blue", "forest", "terminal", "nord", "dracula", "monokai", "gruvbox", "cyberpunk"],
-    light: ["light", "rose", "solarized-light", "catppuccin-latte", "sunset", "one-light", "github-light", "ayu-light"],
+    dark: ["dark", "oled-dark", "tokyo-night", "midnight-blue", "forest", "terminal", "nord", "dracula", "monokai", "gruvbox", "cyberpunk", "evergreen"],
+    light: ["light", "rose", "solarized-light", "catppuccin-latte", "sunset", "one-light", "github-light", "ayu-light", "candy-cane"],
     plus: ["midnight-blue", "forest", "rose", "solarized-light", "terminal"],
-    premium: ["nord", "dracula", "monokai", "gruvbox", "cyberpunk", "catppuccin-latte", "sunset", "one-light", "github-light", "ayu-light"]
+    premium: ["nord", "dracula", "monokai", "gruvbox", "cyberpunk", "catppuccin-latte", "sunset", "one-light", "github-light", "ayu-light", "evergreen", "candy-cane"]
 };
+// Free for everyone until promoUntil, Premium after. premium and paid are getters so every check follows the date
+const _promoThemes = ["evergreen", "candy-cane"];
+const _promoBackgrounds = ["christmas", "winter"];
+const _promoUntil = new Date(2027, 0, 9).getTime();
+const _promoOn = () => Date.now() < _promoUntil;
 const _themeCss = Object.fromEntries([..._themeNames.dark, ..._themeNames.light].map(theme => [theme, `/public/css/themes/${theme}/index.css`]));
 const _themeLabels = {
     "light": "Graderoom Light",
@@ -67,20 +72,25 @@ const _themeLabels = {
     "sunset": "Sunset",
     "one-light": "One Light",
     "github-light": "GitHub Light",
-    "ayu-light": "Ayu Light"
+    "ayu-light": "Ayu Light",
+    "tokyo-night": "Tokyo Night",
+    "evergreen": "Evergreen",
+    "candy-cane": "Candy Cane"
 };
 const _backgroundNames = {
     free: ["default", "winter-logo"],
     plus: ["aurora", "blueprint"],
-    premium: ["nebula", "hologlass"]
+    premium: ["nebula", "hologlass", "christmas", "winter"]
 };
 const _backgroundLabels = {
     "default": "Default Background",
-    "winter-logo": "Winter Logo Gradient",
+    "winter-logo": "Logo Gradient",
     "aurora": "Aurora",
     "blueprint": "Blueprint",
     "nebula": "Nebula",
-    "hologlass": "Hologlass"
+    "hologlass": "Hologlass",
+    "christmas": "Christmas",
+    "winter": "Winter"
 };
 
 module.exports.Constants = {
@@ -93,8 +103,16 @@ module.exports.Constants = {
             dark: _themeNames.dark,
             light: _themeNames.light,
             plus: _themeNames.plus,
-            premium: _themeNames.premium,
-            paid: [..._themeNames.plus, ..._themeNames.premium],
+            get premium() {
+                return _promoOn() ? _themeNames.premium.filter(t => !_promoThemes.includes(t)) : _themeNames.premium;
+            },
+            get paid() {
+                return [..._themeNames.plus, ...this.premium];
+            },
+            get promo() {
+                return _promoOn() ? _promoThemes : [];
+            },
+            promoUntil: _promoUntil,
             fixed: [..._themeNames.dark, ..._themeNames.light],
             modes: ["light", "dark", "auto", "system"],
             all: ["auto", "system", ..._themeNames.dark, ..._themeNames.light]
@@ -105,8 +123,16 @@ module.exports.Constants = {
             names: {
                 free: _backgroundNames.free,
                 plus: _backgroundNames.plus,
-                premium: _backgroundNames.premium,
-                paid: [..._backgroundNames.plus, ..._backgroundNames.premium],
+                get premium() {
+                    return _promoOn() ? _backgroundNames.premium.filter(b => !_promoBackgrounds.includes(b)) : _backgroundNames.premium;
+                },
+                get paid() {
+                    return [..._backgroundNames.plus, ...this.premium];
+                },
+                get promo() {
+                    return _promoOn() ? _promoBackgrounds : [];
+                },
+                seasonal: _promoBackgrounds,
                 all: [..._backgroundNames.free, ..._backgroundNames.plus, ..._backgroundNames.premium]
             },
             labels: _backgroundLabels

@@ -1,0 +1,9 @@
+#theme-background {
+    --bg-blueprint-base: #FBF6F3;
+    --bg-blueprint-base-2: #FFFDFB;
+    --bg-blueprint-major: rgba(200, 48, 60, 0.18);
+    --bg-blueprint-minor: rgba(200, 48, 60, 0.11);
+    --bg-blueprint-glow: rgba(214, 160, 60, 0.22);
+    --bg-blueprint-line: rgba(31, 122, 77, 0.24);
+    --bg-blueprint-line-opacity: 0.24;
+}

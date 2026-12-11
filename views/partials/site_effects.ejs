@@ -210,7 +210,7 @@
         const bg = $("#theme-background");
         bg.find(`.${layerClass}`).remove();
 
-        if (!paidBackgrounds.includes(background)) {
+        if (!paidBackgrounds.includes(background) || background === "christmas" || background === "winter") {
             return;
         }
         if (background === "aurora" || background === "nebula" || background === "hologlass") {

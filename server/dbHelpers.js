@@ -855,6 +855,10 @@ exports.wrappedLongestStreak = function (days) {
 
 exports.wrappedMinDays = 3;
 
+// Shown on Settings and the Appearance tab until the user opens Appearance once (seenBadges on their doc), while the
+// themes it points to are on promo
+exports.newBadge = "holiday-themes-2026";
+
 // Before 91e4b8b, loggedIn held only the last login or sync
 exports.loginsTrackedFrom = Date.UTC(2020, 3, 2, 19, 10);
 

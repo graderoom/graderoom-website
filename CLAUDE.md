@@ -256,13 +256,23 @@ Users have tiers (free, donor, plus, premium) that affect:
   whole room.
 - `syncPeriod` must be in the `deserializeUser` projection in `passport.js` to reach a render.
 - Theme access:
-  - **Free:** dark, light, oled-dark
+  - **Free:** dark, light, oled-dark, tokyo-night
   - **Plus:** midnight-blue, forest, rose, solarized-light, terminal
-  - **Premium:** nord, dracula, monokai, gruvbox, cyberpunk, catppuccin-latte, sunset, one-light, github-light, ayu-light
+  - **Premium:** nord, dracula, monokai, gruvbox, cyberpunk, catppuccin-latte, sunset, one-light, github-light, ayu-light,
+    evergreen, candy-cane
+  - **Promo:** themes in `_promoThemes` (`enums.js`) are free for everyone until `_promoUntil`. `names.premium`, `names.paid`
+    and `names.promo` are getters, so every tier check, the picker ("free through ...") and the render fallback follow
+    the date on their own; after it a non-Premium user on one falls back to Graderoom Light/Dark
 - Background access:
-  - **Free:** default, winter-logo
+  - **Free:** default, winter-logo (labeled Logo Gradient)
   - **Plus:** aurora, blueprint
-  - **Premium:** nebula, hologlass
+  - **Premium:** nebula, hologlass, christmas, winter
+  - **Promo:** `_promoBackgrounds` work like the promo themes. Christmas and winter mix fixed colors into the theme's
+    `--clr-*` variables, so they have no per-theme file and `/theme/background.css` sends empty CSS for them. The
+    logged-out page's daily rotation only includes the `seasonal` backgrounds while their promo runs
+- A NEW pill (`newBadge` in `dbHelpers.js`) shows on Settings and the Appearance tab while the promo runs, until the
+  user opens Appearance once (`openTab(1)` posts `/seenBadge`, saved to `seenBadges` on their doc, which is in the
+  `deserializeUser` projection). For the next one, change the id.
 
 Each theme has background-specific CSS overrides in `public/css/themes/<theme>/backgrounds/<background>.css`.
 

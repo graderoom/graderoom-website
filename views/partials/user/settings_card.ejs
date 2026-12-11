@@ -17,7 +17,7 @@
                 <btn id="btn-0" class="tablinks donate-nav-item" onclick="openTab(0)"><span class="donate"><span
                                 class="inner-donate">Donate</span></span>
                 </btn>
-                <btn id="btn-1" class="tablinks active" onclick="openTab(1)">Appearance</btn>
+                <btn id="btn-1" class="tablinks active" onclick="openTab(1)">Appearance<% if (typeof _newBadge !== "undefined" && _newBadge) { %> <span class="new label-background new-badge" data-badge="<%= _newBadge %>"><span class="new-label">NEW</span></span><% } %></btn>
                 <btn id="btn-2" class="tablinks" onclick="openTab(2)">Grades</btn>
                 <btn id="btn-3" class="tablinks" onclick="openTab(3)">Account</btn>
                 <btn id="btn-4" class="tablinks" onclick="openTab(4)">Help</btn>
@@ -394,7 +394,7 @@
                                             <% if (!isLocked) { %>
                                             <option value="<%= backgroundValue %>" <% if (background === backgroundValue) { %>selected
                                                     <% } %>>
-                                                <%= _themeConstants.backgrounds.labels[backgroundValue] %>
+                                                <%= _themeConstants.backgrounds.labels[backgroundValue] %><% if (!premium && _themeConstants.backgrounds.names.promo.includes(backgroundValue)) { %> (free through <%= new Date(_themeConstants.names.promoUntil - 1).toLocaleDateString("en-US", {month: "short", day: "numeric"}) %>)<% } %>
                                             </option>
                                             <% } %>
                                         <% } %>
@@ -423,7 +423,7 @@
                                             <% if (!isLocked) { %>
                                             <option value="<%= themeValue %>"
                                                     <% if (selectedLightTheme === themeValue) { %>selected<% } %>>
-                                                <%= themeLabels[themeValue] %>
+                                                <%= themeLabels[themeValue] %><% if (!premium && _themeConstants.names.promo.includes(themeValue)) { %> (free through <%= new Date(_themeConstants.names.promoUntil - 1).toLocaleDateString("en-US", {month: "short", day: "numeric"}) %>)<% } %>
                                             </option>
                                             <% } %>
                                         <% } %>
@@ -452,7 +452,7 @@
                                             <% if (!isLocked) { %>
                                             <option value="<%= themeValue %>"
                                                     <% if (selectedDarkTheme === themeValue) { %>selected<% } %>>
-                                                <%= themeLabels[themeValue] %>
+                                                <%= themeLabels[themeValue] %><% if (!premium && _themeConstants.names.promo.includes(themeValue)) { %> (free through <%= new Date(_themeConstants.names.promoUntil - 1).toLocaleDateString("en-US", {month: "short", day: "numeric"}) %>)<% } %>
                                             </option>
                                             <% } %>
                                         <% } %>

@@ -171,6 +171,30 @@ module.exports = {
         }]);
         customAssert(res.success, true, "A non-numeric points_gotten doesn't reject the sync");
         customAssert(res.data.value[0].grades.map(g => g.points_gotten), [false, false, false, 9], "Non-numeric points_gotten become ungraded");
+    }, testPromoThemes: async () => {
+        let {Constants} = require("./enums");
+        let username = randomString(16).toLowerCase();
+        await db.addUser("bellarmine", username, "123ThisIsAPassword", `${randomString(8)}.${randomString(8)}22@bcp.org`.toLowerCase(), false);
+        customAssert((await db.setTheme(username, "dark", undefined, undefined, undefined, undefined, undefined, undefined, "evergreen")).success, true, "A promo theme is free before the promo ends");
+        customAssert((await db.setTheme(username, "light", undefined, undefined, undefined, undefined, undefined, "candy-cane")).success, true, "Both promo themes are free");
+        customAssert((await db.setTheme(username, "dark", undefined, undefined, undefined, undefined, undefined, undefined, "tokyo-night")).success, true, "Tokyo Night is free");
+        customAssert((await db.setTheme(username, "dark", undefined, undefined, undefined, undefined, "christmas")).success, true, "A promo background is free before the promo ends");
+        let now = Date.now;
+        Date.now = () => Constants.themes.names.promoUntil;
+        customAssert((await db.setTheme(username, "dark", undefined, undefined, undefined, undefined, undefined, undefined, "evergreen")).success, false, "A promo theme needs Premium after the promo");
+        customAssert(Constants.themes.names.premium.includes("candy-cane") && Constants.themes.names.promo.length === 0, true, "Promo themes are Premium after the promo");
+        customAssert((await db.setTheme(username, "dark", undefined, undefined, undefined, undefined, undefined, undefined, "tokyo-night")).success, true, "Tokyo Night stays free");
+        customAssert((await db.setTheme(username, "dark", undefined, undefined, undefined, undefined, "winter")).success, false, "A promo background needs Premium after the promo");
+        Date.now = now;
+        await db.removeUser(username);
+    }, testSeenBadge: async () => {
+        let username = randomString(16).toLowerCase();
+        await db.addUser("bellarmine", username, "123ThisIsAPassword", `${randomString(8)}.${randomString(8)}22@bcp.org`.toLowerCase(), false);
+        customAssert((await db.getUser(username, {seenBadges: 1})).data.value.seenBadges, undefined, "A new user has seen no badges");
+        await db.markBadgeSeen(username, "test-badge");
+        await db.markBadgeSeen(username, "test-badge");
+        customAssert((await db.getUser(username, {seenBadges: 1})).data.value.seenBadges, ["test-badge"], "A seen badge is saved once");
+        await db.removeUser(username);
     }, testComputeWrapped: async () => {
         let at = (m, d, h = 12) => new Date(2026, m, d, h).getTime();
         let grade = (gotten, possible, exclude = false) => ({points_gotten: gotten, points_possible: possible, exclude});

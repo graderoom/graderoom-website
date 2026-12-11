@@ -1,0 +1,19 @@
+#theme-background {
+    --bg-hologlass-base: #08130D;
+    --bg-hologlass-base-2: #0F1F17;
+    --bg-hologlass-glow-1: rgba(217, 169, 63, 0.34);
+    --bg-hologlass-glow-2: rgba(224, 90, 79, 0.28);
+    --bg-hologlass-glow-3: rgba(143, 211, 193, 0.20);
+    --bg-hologlass-pane-1: rgba(255, 255, 255, 0.12);
+    --bg-hologlass-pane-2: rgba(217, 169, 63, 0.14);
+    --bg-hologlass-pane-3: rgba(224, 90, 79, 0.12);
+    --bg-hologlass-edge: rgba(255, 255, 255, 0.16);
+    --bg-hologlass-sheen-1: rgba(255, 255, 255, 0.20);
+    --bg-hologlass-sheen-2: rgba(217, 169, 63, 0.18);
+    --bg-hologlass-sheen-3: rgba(224, 90, 79, 0.16);
+    --bg-hologlass-sheen-opacity: 0.42;
+    --bg-hologlass-vignette-opacity: 0.34;
+    --bg-hologlass-vignette-soft: rgba(0, 0, 0, 0.14);
+    --bg-hologlass-wash-1: rgba(255, 255, 255, 0.10);
+    --bg-hologlass-wash-2: rgba(217, 169, 63, 0.10);
+}

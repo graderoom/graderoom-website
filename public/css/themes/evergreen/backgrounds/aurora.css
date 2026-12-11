@@ -1,0 +1,13 @@
+#theme-background {
+    --bg-aurora-base-1: #0F1F17;
+    --bg-aurora-base-2: #17291F;
+    --bg-aurora-base-3: #0A1610;
+    --bg-aurora-glow-1: rgba(217, 169, 63, 0.32);
+    --bg-aurora-glow-2: rgba(224, 90, 79, 0.22);
+    --bg-aurora-ribbon-1: transparent;
+    --bg-aurora-ribbon-2: rgba(143, 211, 193, 0.30);
+    --bg-aurora-ribbon-3: rgba(224, 90, 79, 0.24);
+    --bg-aurora-grid-color: rgba(243, 238, 223, 0.20);
+    --bg-aurora-ribbon-opacity: 0.56;
+    --bg-aurora-grid-opacity: 0.18;
+}

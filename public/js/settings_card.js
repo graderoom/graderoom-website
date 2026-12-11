@@ -379,6 +379,12 @@
         $(settingsBtns[tabIndex]).addClass('active');
         currentSettingsTab = tabIndex;
 
+        let badge = $('.new-badge').first().data('badge');
+        if (tabIndex === 1 && badge) {
+            $('.new-badge').remove();
+            $.post('/seenBadge', {badge: badge});
+        }
+
         if (currentSettingsTab === 4) {
             setupDiscord(true);
         }

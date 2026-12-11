@@ -2644,6 +2644,12 @@ const _buildWrapped = async (db) => {
     return {success: true, data: {log: `Built Recap for ${semesters.map(s => s.term + s.semester).join(", ")}`}};
 };
 
+const markBadgeSeen = (username, badge) => safe(_markBadgeSeen, lower(username), badge);
+const _markBadgeSeen = async (db, username, badge) => {
+    let res = await _users(db, username).updateOne({username}, {$addToSet: {seenBadges: badge}});
+    return {success: res.matchedCount === 1, data: {}};
+};
+
 const encryptAndStoreSchoolPassword = (username, schoolPassword, password) => safe(_encryptAndStoreSchoolPassword, lower(username), schoolPassword, password);
 const _encryptAndStoreSchoolPassword = async (db, username, schoolPassword, password) => {
     let res = await login(username, password);
@@ -6286,6 +6292,7 @@ module.exports = {
     setLoggedIn: setLoggedIn,
     recordVisit: recordVisit,
     getWrapped: getWrapped,
+    markBadgeSeen: markBadgeSeen,
     startWrappedBuild: startWrappedBuild,
     buildWrapped: buildWrapped,
     encryptAndStoreSchoolPassword: encryptAndStoreSchoolPassword,

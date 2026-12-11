@@ -1,0 +1,17 @@
+#theme-background {
+    --bg-nebula-base: #1A1B26;
+    --bg-nebula-base-2: #24283B;
+    --bg-nebula-core-1: rgba(122, 162, 247, 0.46);
+    --bg-nebula-core-2: rgba(125, 207, 255, 0.42);
+    --bg-nebula-core-3: rgba(187, 154, 247, 0.28);
+    --bg-nebula-veil-1: rgba(122, 162, 247, 0.24);
+    --bg-nebula-veil-2: rgba(125, 207, 255, 0.22);
+    --bg-nebula-veil-3: rgba(187, 154, 247, 0.16);
+    --bg-nebula-cloud-1: rgba(122, 162, 247, 0.46);
+    --bg-nebula-cloud-2: rgba(125, 207, 255, 0.42);
+    --bg-nebula-cloud-3: rgba(187, 154, 247, 0.30);
+    --bg-nebula-filament: rgba(248, 248, 242, 0.22);
+    --bg-nebula-dust: rgba(248, 248, 242, 0.70);
+    --bg-nebula-cloud-opacity: 0.58;
+    --bg-nebula-vignette-opacity: 0.40;
+}

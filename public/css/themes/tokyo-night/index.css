@@ -1,0 +1,71 @@
+:root {
+    /* Core backgrounds */
+    --clr-bg: #1A1B26;
+    --clr-surface: #24283B;
+    --clr-surface-alt: #2F3549;
+    --clr-surface-deep: #16161E;
+    --clr-input: #2F3549;
+    --clr-disabled: #414868;
+
+    /* Text */
+    --clr-text: #C0CAF5;
+    --clr-text-2: #A9B1D6;
+    --clr-text-3: #787C99;
+    --clr-text-4: #565F89;
+    --clr-placeholder: #6B7089;
+    --clr-text-excluded: #414868;
+    --clr-text-no-change: rgba(192, 202, 245, 0.5);
+
+    /* Borders and shadows */
+    --clr-border: #16161E;
+    --clr-border-subtle: #2F3549;
+    --clr-shadow: #0F0F14;
+    --clr-shadow-soft: rgba(0, 0, 0, 0.35);
+
+    /* Buttons and links */
+    --clr-btn: #7AA2F7;
+    --clr-btn-text: #16161E;
+    --clr-btn-approve: #9ECE6A;
+    --clr-btn-deny: #F7768E;
+    --clr-donate-nav-bg: #2D3F76;
+    --clr-card-link: #16161E;
+    --clr-card-footer-link: #7AA2F7;
+    --deco-card-link: underline;
+
+    /* Inputs */
+    --clr-select-arrow: #A9B1D6;
+    --clr-select-track: #414868;
+
+    /* Status colors */
+    --clr-success: #9ECE6A;
+    --clr-error: #F7768E;
+    --clr-warning: #E0AF68;
+    --clr-loading: #7DCFFF;
+    --clr-donate: #E0AF68;
+
+    /* Components */
+    --clr-overlay: rgba(15, 15, 20, 0.62);
+    --clr-toolTab-hover: rgba(122, 162, 247, 0.12);
+    --clr-class-link-active-text: #C0CAF5;
+    --clr-class-link-active-bg: #1A1B26;
+    --clr-class-color-label-bg: var(--clr-class-link-active-bg);
+
+    /* Form images */
+    --img-user: url(/public/resources/dark_mode/user.png);
+    --img-email: url(/public/resources/dark_mode/email.png);
+    --img-lock: url(/public/resources/dark_mode/lock.png);
+    --img-key: url(/public/resources/dark_mode/key.png);
+    --img-graduation: url(/public/resources/dark_mode/graduation.png);
+    --img-school: url(/public/resources/dark_mode/school.png);
+
+    /* About */
+    --clr-about-overlay: rgba(0, 0, 0, 0.8);
+    --clr-about-text: #CCCCCC;
+    --clr-about-shadow: rgba(200, 200, 200, 0.2);
+}
+
+.logo-light { display: none !important; }
+
+.navbar-toggler-icon {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28192, 202, 245, 0.55%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+}

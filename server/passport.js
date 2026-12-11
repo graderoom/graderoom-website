@@ -31,6 +31,7 @@ module.exports = function (passport) {
             betaFeatures: 1,
             enableLogging: 1,
             syncPeriod: 1,
+            seenBadges: 1,
             'discord.discordID': 1,
             'discord.discordName': 1,
             'discord.avatar': 1,

@@ -1634,6 +1634,19 @@ div.label-background {
     margin-top: -0.4rem;
 }
 
+.new.label-background {
+    margin-left: 0.3rem;
+    vertical-align: 0.1rem;
+    background-color: var(--clr-btn);
+}
+
+.new-label {
+    font-size: 0.7rem;
+    font-weight: bold;
+    font-family: JetBrains Mono, monospace;
+    color: var(--clr-btn-text);
+}
+
 div.premium.label-background {
     display: flex;
     position: absolute;

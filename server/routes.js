@@ -3,7 +3,7 @@ const dbClient = require("./dbClient.js");
 const emailSender = require("./emailSender.js");
 const _ = require("lodash");
 
-const {changelog, changelogLegend, latestVersion, donoAttributes, discordDisplay, fetchDiscordUser, effectiveSyncPeriod, minSyncPeriod, syncPeriodOptions, sessionRememberPeriod, resetLink, visitsTrackedFrom, wrappedSemesters, wrappedMinDays} = require("./dbHelpers");
+const {changelog, changelogLegend, latestVersion, donoAttributes, discordDisplay, fetchDiscordUser, effectiveSyncPeriod, minSyncPeriod, syncPeriodOptions, sessionRememberPeriod, resetLink, visitsTrackedFrom, wrappedSemesters, wrappedMinDays, newBadge} = require("./dbHelpers");
 const {Schools, PrettySchools, SchoolAbbr, Constants} = require("./enums");
 const {checkReturnTo, isLoggedIn, isAdmin, isInternalApiAuthenticated, inRecentTerm, deviceOf} = require("./middleware");
 
@@ -72,6 +72,7 @@ async function buildUserPayload(req, term, semester, gradeSync, history) {
         history: hasTerm ? history : false,
         school: user.school,
         wrapped: wrappedOpen(user, grades),
+        _newBadge: Constants.themes.names.promo.length && !user.seenBadges?.includes(newBadge) ? newBadge : null,
         username: user.username,
         schoolUsername: user.schoolUsername,
         isAdmin: user.isAdmin,
@@ -115,7 +116,8 @@ async function buildUserPayload(req, term, semester, gradeSync, history) {
 const allowedBackgrounds = Constants.themes.backgrounds.names.all;
 
 function getDailyLoggedOutBackground() {
-    const backgrounds = allowedBackgrounds.filter(b => b !== "default");
+    const {seasonal, promo} = Constants.themes.backgrounds.names;
+    const backgrounds = allowedBackgrounds.filter(b => b !== "default" && (!seasonal.includes(b) || promo.includes(b)));
     const today = new Date();
     const dayIndex = Math.floor(today.getTime() / (24 * 60 * 60 * 1000));
     return backgrounds[dayIndex % backgrounds.length] ?? "default";
@@ -268,7 +270,8 @@ module.exports = function (app, passport) {
             return res.type("text/css").send("");
         }
 
-        res.sendFile(`/public/css/themes/${theme}/backgrounds/${background}.css`, {root: "./"});
+        // Christmas and winter draw from the theme's own colors, so most themes have no file for them
+        res.sendFile(`/public/css/themes/${theme}/backgrounds/${background}.css`, {root: "./"}, err => err && !res.headersSent && res.type("text/css").send(""));
     });
 
     app.post("/assignmentAverage", [isLoggedIn], async (req, res) => {
@@ -1137,6 +1140,13 @@ module.exports = function (app, passport) {
         } else {
             renderWithConstants(res, "admin/classes.ejs", renderData);
         }
+    });
+
+    app.post("/seenBadge", [isLoggedIn], async (req, res) => {
+        if (req.body.badge === newBadge) {
+            await dbClient.markBadgeSeen(req.user.username, newBadge);
+        }
+        res.sendStatus(204);
     });
 
     app.get("/wrapped", [isLoggedIn], async (req, res) => {
