@@ -169,8 +169,8 @@ Hypothetical assignments and weight edits still work offline and are saved later
 still shows (`addedAssignmentsSaved()` for added assignments). An error status still changes nothing. Each of
 those POSTs (`PENDING_URLS`) carries a class's whole state, so an `ajaxComplete` handler keeps the latest unanswered
 one per class in localStorage (`pendingEdits:<username>`, so a refresh or restart doesn't lose it) and `sendPending()`
-resends them, one at a time, on every socket connect and whenever `connectionchange` goes online. If the page was drawn
-without them, it reloads once they land. So no edit overwrites one made elsewhere since, the server stamps each class
+resends them, one at a time, on every socket connect and whenever `connectionchange` goes online. Each page load,
+the saved copy included, applies them to its data before drawing, so they show through a refresh. So no edit overwrites one made elsewhere since, the server stamps each class
 on every write (`editsAt.<term>.<semester>.<md5 of class name>`, `stampEdit()` in `dbClient.js`, sent back as
 `X-Edited-At` and rendered as `editsAt`). Every edit sends the stamp its page knew as `editedAt` (an `$.ajaxPrefilter`;
 a queued one keeps the stamp from when it was made); if the class's stamp has changed and the stored assignments differ

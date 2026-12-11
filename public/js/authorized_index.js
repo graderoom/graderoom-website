@@ -128,27 +128,19 @@ $.get("/donationProgress", function (data) {
             editsAt[change.className] = change.editedAt;
             refreshWithoutReload(classIndex);
         });
-        let drawnWithout = Object.keys(pendingEdits()).length > 0;
         let sending = false;
         const sendPending = async () => {
             const pending = Object.entries(pendingEdits());
             if (sending || !pending.length || window.__savedAt !== undefined) return;
             sending = true;
             const savedAt = {};
-            let conflict = false;
             for (const [key, {url, data, editedAt}] of pending) {
                 const cls = key.slice(key.indexOf("|"));
                 const xhr = $.ajax({type: "POST", url, data: data + "&editedAt=" + encodeURIComponent(savedAt[cls] ?? editedAt)});
                 await xhr.catch(() => {});
                 if (xhr.status === 200) savedAt[cls] = xhr.getResponseHeader("X-Edited-At") ?? "";
-                if (xhr.status === 409) conflict = true;
             }
             sending = false;
-            if (drawnWithout && !conflict && Object.keys(savedAt).length && !Object.keys(pendingEdits()).length) {
-                window.onbeforeunload = null;
-                location.reload();
-            }
-            if (!Object.keys(pendingEdits()).length) drawnWithout = false;
         };
         const hideSyncLoading = () => $(".messageTxt").each(function () {
             $(this).parent().toggleClass("needs-online", $(this).text() === "Loading Sync Status...");
@@ -881,6 +873,19 @@ $.get("/donationProgress", function (data) {
             addedWeights = academicIndices.map(n => addedWeights[n]);
             addedAssignments = academicIndices.map(n => addedAssignments[n]);
             editedAssignments = academicIndices.map(n => editedAssignments[n]);
+        }
+
+        for (const {url, className, data: body} of Object.values(pendingEdits())) {
+            const params = new URLSearchParams(body);
+            const classIndex = data.findIndex(c => c.class_name === className);
+            if (classIndex === -1 || params.get("term") !== term || params.get("semester") !== semester) continue;
+            if (url === "/updateWeights") {
+                weights[classIndex].weights = JSON.parse(params.get("newWeights"));
+                weights[classIndex].hasWeights = JSON.parse(params.get("hasWeights"));
+                addedWeights[classIndex].weights = JSON.parse(params.get("addedWeights"));
+            } else {
+                (url === "/updateAddedAssignments" ? addedAssignments : editedAssignments)[classIndex] = JSON.parse(params.get("data"))[0];
+            }
         }
 
         let _editedAssignments = JSON.parse(JSON.stringify(editedAssignments)); // Copy to apply edits to
