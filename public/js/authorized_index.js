@@ -4174,7 +4174,10 @@ $.get("/donationProgress", function (data) {
         }
 
         window.addEventListener("popstate", () => {
-            if (poppingSelf) return poppingSelf = false;
+            if (poppingSelf) {
+                poppingSelf = false;
+                return;
+            }
             if (!mobile) return;
             let addContainer = $($(".add-assignment-container")[currentPage]);
             if (cardsDisplayed.length) {

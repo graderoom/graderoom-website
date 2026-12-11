@@ -146,11 +146,12 @@
         if (!editing) return;
         let scores = row.find(".dynamic-input");
         let tool = (icon) => row.find(`.toolTab .${icon}`);
+        let tools = [["Reset", "fa-undo"], ["Trash", "fa-trash"], ["Save", "fa-check"]];
         let sync = () => {
             $("#assignmentInfoGotten").val(scores[0].value);
             $("#assignmentInfoPossible").val(scores[1].value);
             $("#assignmentInfoExclude span").text(row.find(".excludeToggle label").text());
-            for (let [id, icon] of [["Reset", "fa-undo"], ["Trash", "fa-trash"], ["Save", "fa-check"]]) {
+            for (let [id, icon] of tools) {
                 $(`#assignmentInfo${id}`).toggleClass("disabled", tool(icon).hasClass("disabled"));
             }
         };
@@ -162,7 +163,7 @@
             $(input).trigger("blur");
         });
         $("#assignmentInfoExclude").off("click").on("click", () => row.find(".excludeToggle .fa-ban").trigger("click"));
-        for (let [id, icon] of [["Reset", "fa-undo"], ["Save", "fa-check"], ["Trash", "fa-trash"]]) {
+        for (let [id, icon] of tools) {
             $(`#assignmentInfo${id}`).off("click").on("click", function () {
                 if ($(this).hasClass("disabled")) return;
                 tool(icon).trigger("click");
