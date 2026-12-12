@@ -22,6 +22,13 @@ const onLimitReached = async function (req) {
     }
 };
 
+const limitHandler = async (req, res, next, options) => {
+    if (req.rateLimit.used === req.rateLimit.limit + 1) {
+        await onLimitReached(req);
+    }
+    res.status(options.statusCode).send(options.message);
+};
+
 const keyGenerator = function (req) {
     if (req.user) return req.user.username;
     return req.headers['x-forwarded-for'] || req.ip;
@@ -29,53 +36,37 @@ const keyGenerator = function (req) {
 
 const regularRateLimit = setRateLimit({
     windowMs: 60 * 1000,
-    max: 30,
+    max: 60,
     message: "Too many requests. Please try again later.",
     headers: true,
-    handler: async (req) => {
-        if (req.rateLimit.used === req.rateLimit.limit + 1) {
-            await onLimitReached(req);
-        }
-    },
+    handler: limitHandler,
     keyGenerator: keyGenerator,
 });
 
 const donorRateLimit = setRateLimit({
     windowMs: 60 * 1000,
-    max: 40,
+    max: 80,
     message: "Too many requests. Please try again later.",
     headers: true,
-    handler: async (req) => {
-        if (req.rateLimit.used === req.rateLimit.limit + 1) {
-            await onLimitReached(req);
-        }
-    },
+    handler: limitHandler,
     keyGenerator: keyGenerator,
 });
 
 const plusRateLimit = setRateLimit({
     windowMs: 60 * 1000,
-    max: 60,
+    max: 120,
     message: "Too many requests. Please try again later.",
     headers: true,
-    handler: async (req) => {
-        if (req.rateLimit.used === req.rateLimit.limit + 1) {
-            await onLimitReached(req);
-        }
-    },
+    handler: limitHandler,
     keyGenerator: keyGenerator,
 });
 
 const premiumRateLimit = setRateLimit({
     windowMs: 60 * 1000,
-    max: 100,
+    max: 200,
     message: "Too many requests. Please try again later.",
     headers: true,
-    handler: async (req) => {
-        if (req.rateLimit.used === req.rateLimit.limit + 1) {
-            await onLimitReached(req);
-        }
-    },
+    handler: limitHandler,
     keyGenerator: keyGenerator,
 });
 

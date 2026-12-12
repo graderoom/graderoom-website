@@ -253,7 +253,8 @@ Additional CSS: `blur.css`, `responsive_blur.css`, `theme_backgrounds.css`, `fad
 ### User Tiers & Rate Limiting
 
 Users have tiers (free, donor, plus, premium) that affect:
-- Rate limits (30/40/60/100 req/min)
+- Rate limits (60/80/120/200 req/min). `/public/` files, `/sw.js` and `/apple-touch-icon.png` don't count; routes that
+  load the user from the session do
 - The minimum sync interval is 15 min for every tier (`minSyncPeriod()`), the only thing the server
   gates on (`nextSyncAllowed()` / `nextSyncWhen()` in `dbHelpers.js`). It used to be 4h/2h/1h/15min
   by tier; since unchanged checks stopped uploading, ~97% of uploads came 4h+ apart anyway.
