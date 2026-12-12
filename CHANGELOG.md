@@ -52,14 +52,6 @@
 ## [Known Issues] - <em>Send bug reports in More > Send Feedback</em><br><em>Only issues in the stable version will be listed here</em>
 - None
 
-## [Beta 9.0.1] - 2026-12-11
-### Improved
-- The beta app is named Graderoom Beta when installed, so you can tell it apart from Graderoom
-
-### Fixed
-- The Graderoom Stats shortcut in the Android app showing a gray square instead of its icon
-- The maintenance break page not fitting on phones
-
 ## [Stable 9.0.0] - 2026-12-11 - Holiday Update!
 ### Added
 - <span class="changelog-inline-setoff">Offline mode</span><ul>
@@ -106,6 +98,7 @@
 - Rate limits are doubled on every plan
 - Signing in and requesting a password reset are limited to 10 tries every 15 minutes
 - A password reset email is sent at most once every 5 minutes
+- The beta app is named Graderoom Beta when installed, so you can tell it apart from Graderoom
 
 ### Fixed
 - The overall grade after each assignment showed NaN in point-based classes with a 0/0 assignment
@@ -127,6 +120,8 @@
 - The View in your Account button on donation notifications opened the wrong Settings tab
 - Going over the rate limit made pages hang instead of refusing the request
 - Checking for updates in the installed app counted toward the rate limit
+- The Graderoom Stats shortcut in the Android app showed a gray square instead of its icon
+- The maintenance break page didn't fit on phones
 
 ## [Beta 8.7.0] - 2026-12-11
 ### Added
