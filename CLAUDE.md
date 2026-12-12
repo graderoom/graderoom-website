@@ -179,12 +179,10 @@ shows `#editConflictBanner`. After a save the route also emits `edits-changed` t
 is skipped by its `X-Page-Id`). Other pages on that term apply added or edited assignments and the new stamp in place,
 unless they have unsaved edits in that class or it was a weights change, which get the banner instead.
 The save checkmarks post to the same routes, so they're queued the same way. Below 1100px the info
-column is hidden, and with it the assignment popup. With a mouse (`hover: hover` and `pointer: fine`) the row
-tools still show on hover, over the row's right end; otherwise they're hidden and a long-press on the row opens `#rowMenu`
+column, the assignment popup and the row tools are hidden. A long-press or right-click on a row opens `#rowMenu`
 (`authorized_index.js`): Exclude, Revert, Delete and Save, which click the row's own hidden controls (scores are edited
-in the row itself). Below 1100px a row's name cell gets an amber bar while its Save check is enabled (unsaved
-changes) and a `--clr-text-2` bar while only Revert is (saved changes). Some Android browsers report `hover: hover`, so
-touch rules also key on `pointer: coarse`.
+in the row itself). A row's name cell gets an amber bar while its Save check is enabled (unsaved changes) and a
+`--clr-text-2` bar while only Revert is (saved changes).
 A live page never reloads on reconnect. `info-initialstatus` (sent on every socket connect, `sockets.js`) carries
 `lastSynced`; if it's newer than the page's last `alerts.lastUpdated`, `#newGradesBanner` offers a refresh, so a
 sync missed during an outage doesn't cost edits made meanwhile (the leave-page prompt still guards those). It also
@@ -307,7 +305,7 @@ Users have tiers (free, donor, plus, premium) that affect:
   do nothing (`aria-disabled`, not `disabled`: base.css gives disabled buttons an `!important` background). Theme tile
   colors come from each theme's `index.css` at startup (`Constants.themes.swatches`). Background tiles are
   `.bg-preview` elements drawn by `theme_backgrounds.css` itself (its rules target `:is(#theme-background,
-  .bg-preview)`, held still), tinted by `/theme/background-previews.css?theme=`, which serves all of a theme's
+  .bg-preview)`, held still), tinted by `/theme/background-previews.css?theme=` (tier-checked like `/theme/background.css`), which serves all of a theme's
   background variable files at once (each only sets its own `--bg-<name>-*`). So a new theme or background needs
   nothing extra. The hidden `<select>` stays the source of truth: `pickTheme()` sets it and fires its `change`.
   Phones keep the dropdowns

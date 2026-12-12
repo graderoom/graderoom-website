@@ -4688,6 +4688,10 @@ $.get("/donationProgress", function (data) {
             return true;
         };
         let pressTimer, pressed = false;
+        $(document).on("contextmenu", "tr", function (e) {
+            if (openRowMenu($(this), e.clientX, e.clientY)) e.preventDefault();
+        });
+        $(document).on("keydown", (e) => e.key === "Escape" && closeRowMenu());
         document.addEventListener("touchstart", () => pressed = false, {capture: true, passive: true});
         $(document).on("touchstart", "tr", function (e) {
             if ($(e.target).is("input, select")) return;

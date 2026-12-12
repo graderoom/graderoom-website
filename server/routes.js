@@ -222,11 +222,26 @@ module.exports = function (app, passport) {
         res.sendFile("/public/sw.js", {root: "./"});
     });
 
+    const themeStatus = (req, theme) => {
+        if (!Constants.themes.names.fixed.includes(theme)) {
+            return 404;
+        }
+        if (!Constants.themes.names.paid.includes(theme)) {
+            return 200;
+        }
+        const attrs = donoAttributes(req.user?.donoData || []);
+        if (!req.user || (Constants.themes.names.premium.includes(theme) ? !attrs.premium : !attrs.plus)) {
+            return 403;
+        }
+        return 200;
+    };
+
     // Each file only sets its own background's --bg-<name>-* variables, so one theme's files can all apply at once
     app.get("/theme/background-previews.css", (req, res) => {
-        const theme = Constants.themes.names.fixed.includes(req.query.theme) ? req.query.theme : null;
-        if (!theme) {
-            return res.sendStatus(404);
+        const theme = req.query.theme;
+        const status = themeStatus(req, theme);
+        if (status !== 200) {
+            return res.sendStatus(status);
         }
         const fs = require("fs");
         const css = allowedBackgrounds.map(background => `public/css/themes/${theme}/backgrounds/${background}.css`)
@@ -235,22 +250,10 @@ module.exports = function (app, passport) {
     });
 
     app.get("/theme/background.css", async (req, res) => {
-        const allowedThemes = Constants.themes.names.fixed;
-        const theme = allowedThemes.includes(req.query.theme) ? req.query.theme : null;
-        if (!theme) {
-            return res.sendStatus(404);
-        }
-        if (Constants.themes.names.paid.includes(theme)) {
-            if (!req.user) {
-                return res.sendStatus(403);
-            }
-            const attrs = donoAttributes(req.user.donoData);
-            if (Constants.themes.names.premium.includes(theme) && !attrs.premium) {
-                return res.sendStatus(403);
-            }
-            if (Constants.themes.names.plus.includes(theme) && !attrs.plus) {
-                return res.sendStatus(403);
-            }
+        const theme = req.query.theme;
+        const status = themeStatus(req, theme);
+        if (status !== 200) {
+            return res.sendStatus(status);
         }
 
         const appearance = req.user?.appearance;

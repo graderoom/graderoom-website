@@ -553,35 +553,18 @@
         bottom: 7.5rem;
     }
 
+    .toolTab {
+        display: none;
+    }
+
+    .excludeToggle div:nth-child(2) {
+        display: none !important;
+    }
+
     @media (hover: none), (pointer: coarse) {
-        .toolTab {
-            display: none;
-        }
-
-        .excludeToggle div:nth-child(2) {
-            display: none !important;
-        }
-
         .class-table tbody td:not(:has(input)) {
             -webkit-touch-callout: none;
             user-select: none;
-        }
-    }
-
-    @media (hover: hover) and (pointer: fine) {
-        .class-table tr {
-            position: relative;
-        }
-
-        .toolTab {
-            top: 0;
-            right: 0;
-            bottom: 0;
-            display: flex;
-            align-items: center;
-            max-width: none;
-            overflow: visible;
-            border-radius: 1rem 0 0 1rem !important;
         }
     }
 }
