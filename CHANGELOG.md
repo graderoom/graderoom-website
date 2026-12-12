@@ -71,7 +71,7 @@
 <!-- - Christmas and Winter backgrounds that match any theme -->
 <!-- - They become Premium after Jan 8 -->
 <!-- - A NEW badge on Settings points them out until you open Appearance</ul> -->
-<!-- - <em>[Mobile]</em> Tap an assignment's name to change its score, exclude it, revert it, delete it, or save your changes -->
+<!-- - <em>[Mobile]</em> Tap an assignment's name to exclude it, revert it, delete it, or save your changes -->
 <!-- - Tokyo Night, a new free dark theme -->
 <!-- - Show Background in More hides your grades so you can see the whole background<ul> -->
 <!-- - Click anywhere to bring them back</ul> -->
@@ -84,6 +84,7 @@
 <!-- - Sharper icon on iPhone and an adaptive icon on Android</ul> -->
 <!-- - <em>[Mobile]</em> The Overview button no longer fades or ignores taps while scrolling -->
 <!-- - <em>[Mobile]</em> The back gesture closes popups and goes from a class to the Overview -->
+<!-- - <em>[Mobile]</em> Cards and class pages have less padding so more fits on the screen -->
 <!-- - Changes you make on one device show up on your others right away -->
 <!-- - Card footers are visible in dark themes -->
 <!-- - Themes and backgrounds are shown as previews on desktop instead of dropdowns -->
@@ -127,7 +128,7 @@
 - Christmas and Winter backgrounds that match any theme
 - They become Premium after Jan 8
 - A NEW badge on Settings points them out until you open Appearance</ul>
-- <em>[Mobile]</em> Tap an assignment's name to change its score, exclude it, revert it, delete it, or save your changes
+- <em>[Mobile]</em> Tap an assignment's name to exclude it, revert it, delete it, or save your changes
 - Tokyo Night, a new free dark theme
 
 ### Improved
@@ -144,6 +145,7 @@
 - Winter Logo Gradient is now called Logo Gradient
 - Show Background brings your grades back with a click anywhere
 - <em>[Mobile]</em> The menu closes when you tap anything in it
+- <em>[Mobile]</em> Cards and class pages have less padding so more fits on the screen
 
 ### Fixed
 - The overall grade after each assignment showed NaN in point-based classes with a 0/0 assignment
