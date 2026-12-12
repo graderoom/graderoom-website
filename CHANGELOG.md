@@ -52,7 +52,7 @@
 ## [Known Issues] - <em>Send bug reports in More > Send Feedback</em><br><em>Only issues in the stable version will be listed here</em>
 - None
 
-<!-- ## [Stable 8.8.0] - 2026-12-11 -->
+<!-- ## [Stable 9.0.0] - 2026-12-11 - Happy holidays from Graderoom! -->
 <!-- ### Added -->
 <!-- - <span class="changelog-inline-setoff">Offline mode</span><ul> -->
 <!-- - Grades from your last visit load without a connection -->
@@ -84,6 +84,7 @@
 <!-- - Sharper icon on iPhone and an adaptive icon on Android</ul> -->
 <!-- - <em>[Mobile]</em> The Overview button no longer fades or ignores taps while scrolling -->
 <!-- - <em>[Mobile]</em> The back gesture closes popups and goes from a class to the Overview -->
+<!-- - <em>[Mobile]</em> The menu closes when you tap anything in it -->
 <!-- - <em>[Mobile]</em> Cards and class pages have less padding so more fits on the screen -->
 <!-- - <em>[Mobile]</em> The term switcher and notifications are hidden while you look at a class -->
 <!-- - Assignments you've changed are marked on phones and in narrow windows, with unsaved ones in a different color -->
@@ -101,6 +102,7 @@
 <!-- - The change next to a class's overall grade was wrong in weighted classes -->
 <!-- - The logged-out notice showed while offline or still signed in -->
 <!-- - AP Computer Science taken over the summer didn't count toward GPA -->
+<!-- - A sync failed when PowerSchool showed a score that isn't a number -->
 <!-- - A new class showing up in front of your others could reset your added assignments and custom weights -->
 <!-- - Changing the weights you entered for a class could be counted incorrectly -->
 <!-- - A page left open on another device could save over your newer changes -->
