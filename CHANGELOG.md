@@ -52,7 +52,7 @@
 ## [Known Issues] - <em>Send bug reports in More > Send Feedback</em><br><em>Only issues in the stable version will be listed here</em>
 - None
 
-<!-- ## [Stable 9.0.0] - 2026-12-11 - Happy holidays from Graderoom! -->
+<!-- ## [Stable 9.0.0] - 2026-12-11 - Holiday Update! -->
 <!-- ### Added -->
 <!-- - <span class="changelog-inline-setoff">Offline mode</span><ul> -->
 <!-- - Grades from your last visit load without a connection -->
