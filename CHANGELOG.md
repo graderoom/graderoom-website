@@ -52,16 +52,6 @@
 ## [Known Issues] - <em>Send bug reports in More > Send Feedback</em><br><em>Only issues in the stable version will be listed here</em>
 - None
 
-## [Stable 9.0.1] - 2026-12-11
-### Improved
-- Rate limits are doubled on every plan
-- Signing in and requesting a password reset are limited to 10 tries every 15 minutes
-- A password reset email is sent at most once every 5 minutes
-
-### Fixed
-- Going over the rate limit made pages hang instead of refusing the request
-- Checking for updates in the installed app counted toward the rate limit
-
 ## [Stable 9.0.0] - 2026-12-11 - Holiday Update!
 ### Added
 - <span class="changelog-inline-setoff">Offline mode</span><ul>
@@ -105,6 +95,9 @@
 - Winter Logo Gradient is now called Logo Gradient
 - The Nebula and Hologlass backgrounds are smoother and easier on your battery
 - Clicking Settings in the navbar, or pressing S, opens the tab you were last on
+- Rate limits are doubled on every plan
+- Signing in and requesting a password reset are limited to 10 tries every 15 minutes
+- A password reset email is sent at most once every 5 minutes
 
 ### Fixed
 - The overall grade after each assignment showed NaN in point-based classes with a 0/0 assignment
@@ -124,6 +117,8 @@
 - <em>[Mobile]</em> Holiday lights showed up after scrolling on iPads
 - <em>[Mobile]</em> Tapping an assignment showed its Exclude button
 - The View in your Account button on donation notifications opened the wrong Settings tab
+- Going over the rate limit made pages hang instead of refusing the request
+- Checking for updates in the installed app counted toward the rate limit
 
 ## [Beta 8.7.0] - 2026-12-11
 ### Added
