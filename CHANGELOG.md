@@ -52,6 +52,10 @@
 ## [Known Issues] - <em>Send bug reports in More > Send Feedback</em><br><em>Only issues in the stable version will be listed here</em>
 - None
 
+## [Beta 9.0.1] - 2026-12-11
+### Fixed
+- The Graderoom Stats shortcut in the Android app showing a gray square instead of its icon
+
 ## [Stable 9.0.0] - 2026-12-11 - Holiday Update!
 ### Added
 - <span class="changelog-inline-setoff">Offline mode</span><ul>
