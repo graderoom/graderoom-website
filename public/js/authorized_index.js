@@ -4667,6 +4667,48 @@ $.get("/donationProgress", function (data) {
             if (row.find("td.assignment-info").is(":hidden") && !$(e.target).closest(".fa-ban").length) row.find("div.assignment-info").trigger("click");
         });
 
+        const rowMenu = $(`<div id="rowMenu"></div>`).hide().appendTo("body");
+        const closeRowMenu = () => rowMenu.hide();
+        const openRowMenu = (row, x, y) => {
+            if (!row.children(".toolTab").is(":hidden")) return false;
+            let name = row.find(".excludeToggle > div").first();
+            rowMenu.empty().append($(`<div class="row-menu-title"></div>`).text(name.find("input").val() ?? name.text().trim()));
+            for (let [icon, label] of [["fa-ban"], ["fa-undo", "Revert to Actual"], ["fa-trash", "Delete Assignment"], ["fa-check", "Save Changes"]]) {
+                let tool = icon === "fa-ban" ? row.find(".excludeToggle .fa-ban") : row.find(`.toolTab .${icon}`);
+                $(`<btn><i class="fa ${icon}"></i></btn>`).append(document.createTextNode(label ?? row.find(".excludeToggle label").text()))
+                    .toggleClass("disabled", tool.hasClass("disabled"))
+                    .on("click", () => {
+                        closeRowMenu();
+                        tool.trigger("click");
+                    })
+                    .appendTo(rowMenu);
+            }
+            rowMenu.show().css({
+                left: Math.max(8, Math.min(x, innerWidth - rowMenu.outerWidth() - 8)),
+                top: Math.max(8, Math.min(y, innerHeight - rowMenu.outerHeight() - 8))
+            });
+            return true;
+        };
+        let pressTimer, pressed = false;
+        $(document).on("touchstart", "tr", function (e) {
+            pressed = false;
+            if ($(e.target).is("input, select")) return;
+            let touch = e.originalEvent.touches[0], row = $(this);
+            clearTimeout(pressTimer);
+            pressTimer = setTimeout(() => pressed = openRowMenu(row, touch.clientX, touch.clientY), 500);
+        });
+        $(document).on("touchmove touchend touchcancel", () => clearTimeout(pressTimer));
+        document.addEventListener("click", (e) => {
+            if (!pressed) return;
+            pressed = false;
+            e.preventDefault();
+            e.stopPropagation();
+        }, true);
+        $(document).on("pointerdown", (e) => {
+            if (!$(e.target).closest("#rowMenu").length) closeRowMenu();
+        });
+        addEventListener("scroll", closeRowMenu, {passive: true});
+
         $("#mobile-overview-grid th, #mobile-overview-grid td").on("click", function (e) {
             let target = $(e.target);
             if (!target.is(".block")) {

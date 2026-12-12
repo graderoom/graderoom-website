@@ -14,10 +14,6 @@
         display: table-cell;
     }
 
-    .toolTab {
-        display: none;
-    }
-
     #color-scheme-picker button {
         font-size: 0.7rem;
         width: 70%;
@@ -98,10 +94,6 @@
 
     .excludeToggle {
         justify-content: flex-start;
-    }
-
-    .excludeToggle div:nth-child(2) {
-        display: none;
     }
 
     .excludeToggle {
@@ -537,6 +529,34 @@
 
     .chart-container, #classLinks {
         display: none;
+    }
+
+    @media (hover: none) {
+        .toolTab, .excludeToggle div:nth-child(2) {
+            display: none;
+        }
+
+        .class-table tbody td:not(:has(input)) {
+            -webkit-touch-callout: none;
+            user-select: none;
+        }
+    }
+
+    @media (hover: hover) {
+        .class-table tr {
+            position: relative;
+        }
+
+        .toolTab {
+            top: 0;
+            right: 0;
+            bottom: 0;
+            display: flex;
+            align-items: center;
+            max-width: none;
+            overflow: visible;
+            border-radius: 1rem 0 0 1rem !important;
+        }
     }
 }
 

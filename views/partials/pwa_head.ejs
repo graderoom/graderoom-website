@@ -23,6 +23,10 @@
         background-color: color-mix(in srgb, var(--clr-surface) 85%, transparent);
     }
 
+    html.connecting :is(#feedbackCard, #updateGradesCard, #discordCard)::after {
+        content: "Connecting...";
+    }
+
     html.offline :is(#feedbackCard, #updateGradesCard, #discordCard) > btn {
         position: relative;
         z-index: 2;
@@ -60,7 +64,7 @@
         background-color: var(--clr-warning, #E0A030);
     }
 
-    #newGradesBanner {
+    #newGradesBanner, html.connecting #offlineBanner {
         border-color: var(--clr-btn);
     }
 
@@ -76,16 +80,20 @@
         max-width: calc(100vw - 2rem);
     }
 
-    #newGradesBanner::before {
+    #newGradesBanner::before, html.connecting #offlineBanner::before {
         background-color: var(--clr-btn);
     }
 </style>
 <script>
     (function () {
         const saved = window.__savedAt !== undefined;
-        let socketDown = false, unreachable = false;
+        let socketDown = false, unreachable = false, connecting = saved;
+        let banner, bannerText = {};
         const markOffline = () => {
             const offline = saved || !navigator.onLine || socketDown || unreachable;
+            if (!navigator.onLine) connecting = false;
+            document.documentElement.classList.toggle("connecting", offline && connecting);
+            if (banner) banner.textContent = connecting ? bannerText.connecting : bannerText.offline;
             if (document.documentElement.classList.contains("offline") === offline) return;
             document.documentElement.classList.toggle("offline", offline);
             dispatchEvent(new Event("connectionchange"));
@@ -98,6 +106,7 @@
             if (up && saved) return reloadSaved();
             socketDown = !up;
             if (up) unreachable = false;
+            else connecting = false;
             markOffline();
         };
         // sw.js never caches /sw.js, so this reaches the server
@@ -108,6 +117,7 @@
         window.serverUnreachable = () => {
             if (unreachable) return;
             unreachable = true;
+            connecting = false;
             markOffline();
             probe();
         };
@@ -124,17 +134,19 @@
             sync();
             const pageStyle = document.getElementById("pageStyle");
             if (pageStyle) pageStyle.addEventListener("load", sync);
-            const banner = document.createElement("div");
+            banner = document.createElement("div");
             banner.id = "offlineBanner";
             if (saved) {
                 const when = new Date(window.__savedAt);
-                banner.textContent = "Offline: showing your grades as of " + (isNaN(when) ? "your last visit"
-                    : when.toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"})) + ". Changes save when you reconnect";
+                const asOf = "showing your grades as of " + (isNaN(when) ? "your last visit"
+                    : when.toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}));
+                bannerText = {connecting: "Connecting: " + asOf, offline: "Offline: " + asOf + ". Changes save when you reconnect"};
                 addEventListener("online", reloadSaved);
             } else {
-                banner.textContent = "Offline: changes save when you reconnect";
+                bannerText = {offline: "Offline: changes save when you reconnect"};
             }
             document.body.appendChild(banner);
+            markOffline();
         });
         if ("serviceWorker" in navigator) {
             navigator.serviceWorker.register("/sw.js");

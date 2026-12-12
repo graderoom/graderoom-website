@@ -1087,18 +1087,51 @@ div.assignment-info > span > span:last-child {
     text-align: center;
 }
 
-#assignmentInfoEdit {
-    margin: 0 auto 1rem;
-    padding: 0.5rem;
+#rowMenu {
+    position: fixed;
+    z-index: 1001;
+    min-width: 12rem;
+    max-width: calc(100vw - 1rem);
+    padding: 0.25rem;
+    border-radius: 0.5rem;
+    background-color: var(--clr-surface-alt);
+    border: 1px solid var(--clr-border);
+    box-shadow: 0 2px 12px var(--clr-shadow);
 }
 
-#assignmentInfoEdit .popup.disabled {
+.row-menu-title {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.8rem;
+    font-weight: bold;
+    color: var(--clr-text-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    border-bottom: 1px solid var(--clr-border);
+}
+
+#rowMenu btn {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 0.75rem;
+    border-radius: 0.4rem;
+    cursor: pointer;
+    color: var(--clr-text);
+}
+
+#rowMenu btn i {
+    width: 1rem;
+    text-align: center;
+}
+
+#rowMenu btn:hover {
+    background-color: var(--clr-input);
+}
+
+#rowMenu btn.disabled {
     opacity: 0.4;
     pointer-events: none;
-}
-
-#assignmentInfoEdit .popup.active {
-    color: var(--clr-error);
 }
 
 #infoAverage > div {

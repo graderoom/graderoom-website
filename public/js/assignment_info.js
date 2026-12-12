@@ -44,7 +44,6 @@
 
         assignmentInfoLoading.show();
 
-        setupAssignmentEdit(button);
         showCard("#assignmentInfoCardDisplay");
 
         if (`${assignmentPSAID}` in assignmentAverages[classIndex]) {
@@ -131,35 +130,7 @@
 
         $("#assignmentInfoBody > div:not(#infoAverage)").css("background-color", withAlpha(colors[classIndex], 10));
 
-        setupAssignmentEdit(button);
         showCard("#assignmentInfoCardDisplay");
 
         assignmentInfoLoading.hide();
-    }
-
-    function setupAssignmentEdit(button) {
-        let row = $(button).closest("tr");
-        let editing = row.find(".toolTab").is(":hidden");
-        $(document).off("refreshed.assignmentInfo");
-        $("#assignmentInfoEdit").toggle(editing);
-        if (!editing) return;
-        let tool = (icon) => row.find(`.toolTab .${icon}`);
-        let tools = [["Reset", "fa-undo"], ["Trash", "fa-trash"], ["Save", "fa-check"]];
-        let sync = () => {
-            let label = row.find(".excludeToggle label").text();
-            $("#assignmentInfoExclude").toggleClass("active", label === "Unexclude").find(".popup-top").text(label);
-            for (let [id, icon] of tools) {
-                $(`#assignmentInfo${id}`).toggleClass("disabled", tool(icon).hasClass("disabled"));
-            }
-        };
-        sync();
-        $(document).on("refreshed.assignmentInfo", sync);
-        $("#assignmentInfoExclude").off("click").on("click", () => row.find(".excludeToggle .fa-ban").trigger("click"));
-        for (let [id, icon] of tools) {
-            $(`#assignmentInfo${id}`).off("click").on("click", function () {
-                if ($(this).hasClass("disabled")) return;
-                tool(icon).trigger("click");
-                if (id === "Trash") closeForm("assignmentInfoCardDisplay");
-            });
-        }
     }
