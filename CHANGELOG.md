@@ -53,6 +53,9 @@
 - None
 
 ## [Beta 9.0.1] - 2026-12-11
+### Improved
+- The beta app is named Graderoom Beta when installed, so you can tell it apart from Graderoom
+
 ### Fixed
 - The Graderoom Stats shortcut in the Android app showing a gray square instead of its icon
 

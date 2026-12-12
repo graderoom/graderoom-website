@@ -102,6 +102,11 @@ mongo.config(mongoUrl, productionEnv, isBetaServer).then(() => {
         app.use("/public/css/themes/:theme/backgrounds/*", (req, res) => {
             return res.sendStatus(403);
         });
+        if (isBetaServer) {
+            const manifest = require("../public/resources/manifest.json");
+            const betaManifest = {...manifest, name: "Graderoom Beta", short_name: "Graderoom Beta"};
+            app.get("/public/resources/manifest.json", (req, res) => res.json(betaManifest));
+        }
         app.use("/public/", express.static("./public"), (req, res) => res.sendStatus(404));
 
         // routes ======================================================================

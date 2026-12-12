@@ -146,7 +146,8 @@ No build pipeline. EJS templates in `views/` with inline JavaScript. Static asse
   `showCard()` alone, which reopens `currentSettingsTab`; the tab menu opens on hover.
 
 **PWA:** `views/partials/pwa_head.ejs` (manifest, iOS tags, a `theme-color` that follows `--clr-bg`, and the
-service worker registration) goes in the head of the grades, login, calculator and charts pages. `public/sw.js`
+service worker registration) goes in the head of the grades, login, calculator and charts pages. On beta,
+`graderoom.js` serves the manifest with the name Graderoom Beta, and the iOS title follows `_beta`. `public/sw.js`
 is served at `/sw.js` and is network first for everything, so nothing is stale online. It saves the grades page
 when the server marks it `X-Offline-Grades` (latest term only) plus every `/public/`, socket.io client, theme
 background and CDN file it loads, and serves those only when the network fails, with a banner and the save time.

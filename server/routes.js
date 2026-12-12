@@ -162,7 +162,7 @@ function wrappedOpen(user, grades) {
 }
 
 function renderWithConstants(res, view, data = {}) {
-    const renderData = Object.assign({_themeConstants: Constants.themes, testExtensionID: process.env.TEST_EXTENSION_ID || '', buildLabel: buildLabel(), buildId: server.buildId, _mobile: deviceOf(res.req).mobile}, data);
+    const renderData = Object.assign({_themeConstants: Constants.themes, testExtensionID: process.env.TEST_EXTENSION_ID || '', buildLabel: buildLabel(), buildId: server.buildId, _beta: server.beta, _mobile: deviceOf(res.req).mobile}, data);
     if (renderData._appearance) {
         renderData._appearance = appearanceForRender(renderData._appearance, {plus: renderData.plus === true, premium: renderData.premium === true});
     }
