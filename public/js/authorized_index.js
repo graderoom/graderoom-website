@@ -4691,7 +4691,10 @@ $.get("/donationProgress", function (data) {
             if ($(e.target).is("input, select")) return;
             let touch = e.originalEvent.touches[0], row = $(this);
             clearTimeout(pressTimer);
-            pressTimer = setTimeout(() => pressed = openRowMenu(row, touch.clientX, touch.clientY), 500);
+            pressTimer = setTimeout(() => {
+                pressed = openRowMenu(row, touch.clientX, touch.clientY);
+                if (pressed) navigator.vibrate?.(10);
+            }, 500);
         });
         $(document).on("touchmove touchend touchcancel", () => clearTimeout(pressTimer));
         document.addEventListener("click", (e) => {
