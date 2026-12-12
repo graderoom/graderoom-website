@@ -4821,6 +4821,10 @@ const _resetPasswordRequest = async (db, schoolUsername) => {
     if (!username) {
         return {success: false}
     }
+    let last = await _users(db, username.username).findOne({schoolUsername: schoolUsername}, {projection: {passwordResetTokenExpire: 1}});
+    if (last?.passwordResetTokenExpire - 1000 * 60 * 60 * 24 > Date.now() - 1000 * 60 * 5) {
+        return {success: false};
+    }
     let res = await _users(db, username.username).findOneAndUpdate({schoolUsername: schoolUsername}, {
         $set: {
             passwordResetToken: token, passwordResetTokenExpire: Date.now() + 1000 * 60 * 60 * 24

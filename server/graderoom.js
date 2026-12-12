@@ -1,5 +1,6 @@
 const express = require("express");
 const app = express();
+app.set("trust proxy", 1); // nginx
 const http = require("http");
 const productionEnv = process.env.NODE_ENV === "production";
 if (!productionEnv) {
@@ -127,7 +128,7 @@ mongo.config(mongoUrl, productionEnv, isBetaServer).then(() => {
         });
         require("./sockets").sockets(io);
         require("./socketManager").setIo(io);
-        httpServer.listen(httpPort, () => {
+        httpServer.listen(httpPort, productionEnv ? "127.0.0.1" : undefined, () => {
             if (process.platform === "win32") { // If on windows print ip for testing mobile app locally (mac ppl can comment this out when test)
                 "use strict";
 

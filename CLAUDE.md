@@ -253,8 +253,10 @@ Additional CSS: `blur.css`, `responsive_blur.css`, `theme_backgrounds.css`, `fad
 ### User Tiers & Rate Limiting
 
 Users have tiers (free, donor, plus, premium) that affect:
-- Rate limits (60/80/120/200 req/min). `/public/` files, `/sw.js` and `/apple-touch-icon.png` don't count; routes that
-  load the user from the session do
+- Rate limits (60/80/120/200 req/min), keyed by username, or by `req.ip` when logged out (`trust proxy` is 1 for nginx,
+  and in production Node listens on 127.0.0.1 so only nginx reaches it). `/public/` files, `/sw.js` and `/apple-touch-icon.png` don't count; routes
+  that load the user from the session do. `/login` and `/forgot_password` also get `authRateLimit` (10 per 15 min per
+  IP), and a reset email goes out at most once per account every 5 minutes
 - The minimum sync interval is 15 min for every tier (`minSyncPeriod()`), the only thing the server
   gates on (`nextSyncAllowed()` / `nextSyncWhen()` in `dbHelpers.js`). It used to be 4h/2h/1h/15min
   by tier; since unchanged checks stopped uploading, ~97% of uploads came 4h+ apart anyway.

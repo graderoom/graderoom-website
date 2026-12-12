@@ -6,7 +6,7 @@ const socketManager = require("./socketManager");
 
 const {changelog, changelogLegend, latestVersion, donoAttributes, discordDisplay, fetchDiscordUser, effectiveSyncPeriod, minSyncPeriod, syncPeriodOptions, sessionRememberPeriod, resetLink, visitsTrackedFrom, wrappedSemesters, wrappedMinDays, newBadge} = require("./dbHelpers");
 const {Schools, PrettySchools, SchoolAbbr, Constants} = require("./enums");
-const {checkReturnTo, isLoggedIn, isAdmin, isInternalApiAuthenticated, inRecentTerm, deviceOf} = require("./middleware");
+const {checkReturnTo, isLoggedIn, isAdmin, isInternalApiAuthenticated, inRecentTerm, deviceOf, authRateLimit} = require("./middleware");
 
 
 // Only need commit hash on beta
@@ -796,7 +796,7 @@ module.exports = function (app, passport) {
     });
 
     // process the login form
-    app.post("/login", passport.authenticate("local-login", {
+    app.post("/login", authRateLimit, passport.authenticate("local-login", {
         failureRedirect: "/",
         failureFlash: true
     }), (req, res) => {
@@ -1371,7 +1371,7 @@ module.exports = function (app, passport) {
         });
     });
 
-    app.post("/forgot_password", async (req, res) => {
+    app.post("/forgot_password", authRateLimit, async (req, res) => {
         let email = req.body.email;
         let {user, token} = (await dbClient.resetPasswordRequest(email)).data;
 

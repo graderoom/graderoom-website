@@ -31,7 +31,7 @@ const limitHandler = async (req, res, next, options) => {
 
 const keyGenerator = function (req) {
     if (req.user) return req.user.username;
-    return req.headers['x-forwarded-for'] || req.ip;
+    return req.ip;
 }
 
 const regularRateLimit = setRateLimit({
@@ -90,7 +90,19 @@ const deviceOf = function (req) {
     return {os: os, mobile: mobile, key: mobile ? `${os}-mobile` : os};
 };
 
+const authRateLimit = setRateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    keyGenerator: (req) => req.ip,
+    handler: (req, res) => {
+        let login = req.path === "/login";
+        req.flash(login ? "loginMessage" : "forgotPasswordMsg", "Too many attempts. Please try again in a few minutes.");
+        res.redirect(login ? "/" : req.path);
+    },
+});
+
 module.exports = {
+    authRateLimit,
     deviceOf: deviceOf,
     checkReturnTo: function (req, res, next) {
         let returnTo = url.parse(req.headers.referer || "/", true).query.returnTo;

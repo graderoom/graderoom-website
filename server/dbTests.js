@@ -308,6 +308,8 @@ module.exports = {
         customAssert((await db.checkPasswordResetToken(token)).data.valid, true, "A real reset token is valid");
         customAssert((await db.checkPasswordResetToken({$exists: true})).data.valid, false, "A reset token must be a string");
         customAssert((await db.checkPasswordResetToken({$regex: "^" + token[0]})).data.valid, false, "A reset token can't be a pattern");
+        customAssert((await db.resetPasswordRequest(schoolUsername)).success, false, "A second reset request within 5 minutes sends nothing");
+        customAssert((await db.checkPasswordResetToken(token)).data.valid, true, "The first reset token still works after a refused request");
         await db.removeUser(username);
     }, testRemoveDonationKeepsPalette: async () => {
         // Removing one donation must not clear a custom palette while the user is still Plus
