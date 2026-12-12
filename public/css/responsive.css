@@ -527,13 +527,17 @@
         display: table-cell;
     }
 
-    .chart-container, #classLinks {
+    .chart-container, #classLinks, .class-page :is(#termSwitcher, #notificationPanel) {
         display: none;
     }
 
-    @media (hover: none) {
-        .toolTab, .excludeToggle div:nth-child(2) {
+    @media (hover: none), (pointer: coarse) {
+        .toolTab {
             display: none;
+        }
+
+        .excludeToggle div:nth-child(2) {
+            display: none !important;
         }
 
         .class-table tbody td:not(:has(input)) {
@@ -542,7 +546,7 @@
         }
     }
 
-    @media (hover: hover) {
+    @media (hover: hover) and (pointer: fine) {
         .class-table tr {
             position: relative;
         }

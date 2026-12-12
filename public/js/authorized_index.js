@@ -4153,6 +4153,7 @@ $.get("/donationProgress", function (data) {
                 document.getElementById("section" + i).classList.remove("show");
             }
             document.getElementById("section" + id).classList.add("show");
+            document.body.classList.toggle("class-page", id !== -1);
 
             if (id !== -1 && mobile) {
                 $(".backToHome").show();
@@ -4662,15 +4663,10 @@ $.get("/donationProgress", function (data) {
             setTimeout(unblockClicks, 0); // Forces this to execute after the click is blocked
         });
 
-        $(document).on("click", ".excludeToggle", function (e) {
-            let row = $(this).closest("tr");
-            if (row.find("td.assignment-info").is(":hidden") && !$(e.target).closest(".fa-ban").length) row.find("div.assignment-info").trigger("click");
-        });
-
         const rowMenu = $(`<div id="rowMenu"></div>`).hide().appendTo("body");
         const closeRowMenu = () => rowMenu.hide();
         const openRowMenu = (row, x, y) => {
-            if (!row.children(".toolTab").is(":hidden")) return false;
+            if (!row.children(".toolTab").length || !matchMedia("(max-width: 1100px)").matches) return false;
             let name = row.find(".excludeToggle > div").first();
             rowMenu.empty().append($(`<div class="row-menu-title"></div>`).text(name.find("input").val() ?? name.text().trim()));
             for (let [icon, label] of [["fa-ban"], ["fa-undo", "Revert to Actual"], ["fa-trash", "Delete Assignment"], ["fa-check", "Save Changes"]]) {
