@@ -14,7 +14,7 @@
     let numLights;
     let showTop = <%= page === "login" || page === "signup" %>;
     function setupLights() {
-        if (!appearance.seasonalEffects) return;
+        if (!appearance.seasonalEffects || onMobile) return;
         showingLights = true;
         $('#lights-disabled-message').fadeOut('fast');
         init = performance.now();

@@ -561,7 +561,7 @@ input[name=classSearch] {
 
 #feedbackForm {
     width: 100%;
-    height: 50vh;
+    height: 50svh;
     border: 0;
     color: var(--clr-text);
 }

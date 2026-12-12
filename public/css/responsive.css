@@ -117,6 +117,57 @@
         max-width: 3rem;
     }
 
+    .weights tfoot th > .popup {
+        display: block;
+    }
+
+    .popup [id^=incorrectOverallGrade] span.popup-left-bottom {
+        position: static;
+        transform: none;
+        width: 15rem;
+        margin: 0.5rem 0;
+    }
+
+    .popup [id^=incorrectOverallGrade] span.popup-left-bottom::after {
+        content: none;
+    }
+
+    td:has(> .excludeToggle) {
+        max-width: none;
+        width: 45%;
+    }
+
+    .class-table .excludeToggle {
+        max-width: none;
+    }
+
+    .add-assignment-container {
+        position: fixed;
+        top: 4rem;
+        left: 50%;
+        max-width: calc(100vw - 2rem);
+    }
+
+    .add-assignment-container.active {
+        transform: translateX(-50%);
+        animation: none;
+    }
+
+    .tableOptionsContainer {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.5rem 1rem;
+        height: auto;
+    }
+
+    .tableOptions:first-child {
+        margin-left: 0;
+    }
+
+    .tableOptions:not(:last-child) {
+        margin-right: 0;
+    }
+
     .table input, .popup > span:not(.timestamp), .popup > span:not(.timestamp) *, .table td {
         font-size: 0.6rem;
     }
@@ -155,6 +206,8 @@
     .weights-container {
         width: fit-content;
         width: -moz-fit-content;
+        max-width: 100%;
+        overflow-x: auto;
         margin: 1rem auto 0 auto;
     }
 
@@ -187,7 +240,7 @@
     }
 
     #shortcutsDisplay .card-body .card-body {
-        max-height: 50vh;
+        max-height: 50svh;
     }
 
     .card-title {
@@ -210,6 +263,7 @@
         align-items: center;
         height: fit-content;
         min-height: 3rem;
+        max-width: 100%;
     }
 
     body::-webkit-scrollbar {
@@ -310,7 +364,7 @@
 
     #privacyCard .card-footer, #termsCard .card-footer {
         overflow-y: scroll;
-        max-height: 30vh;
+        max-height: 30svh;
     }
 
     .navbar .nav-item .dropdown-menu {
@@ -403,15 +457,19 @@
     }
 
     .changelog {
-        max-height: 40vh;
+        max-height: 40svh;
         border-radius: 1rem;
         overflow: hidden;
         margin-bottom: 1rem;
     }
 
+    .changelog-container.placeholder::before {
+        font-size: 2rem;
+    }
+
     .changelog-legend-column {
         max-width: 100%;
-        max-height: 20vh;
+        max-height: 20svh;
         padding: 0 1rem;
         border-radius: 0.5rem;
         background-color: var(--clr-surface-alt);

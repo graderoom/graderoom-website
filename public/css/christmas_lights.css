@@ -2,7 +2,7 @@
     white-space: nowrap;
     position: fixed;
     z-index: 15;
-    height: 100vh;
+    height: 100dvh;
     width: 100vw;
     top: 0;
     padding: 0;
@@ -17,7 +17,7 @@
 .lightrope.right {
     right: 0;
     top: -108px;
-    width: 100vh;
+    width: 100dvh;
     transform: rotate(0.25turn);
 }
 
@@ -27,7 +27,7 @@
 }
 
 .lightrope.left {
-    width: 100vh;
+    width: 100dvh;
     top: 108px;
     transform: rotate(0.75turn);
 }

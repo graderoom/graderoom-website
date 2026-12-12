@@ -158,7 +158,7 @@
 }
 
 #gpa-details-container {
-    max-height: 60vh;
+    max-height: 60svh;
 }
 
 #gpa-details-container > .card-footer {
@@ -204,7 +204,7 @@
 #chart-container-1 {
     position: relative;
     width: 100%;
-    height: 70vh;
+    height: 70svh;
 }
 
 .chartAndWeights {
