@@ -55,6 +55,8 @@
 ## [Stable 9.0.1] - 2026-12-11
 ### Improved
 - Rate limits are doubled on every plan
+- Signing in and requesting a password reset are limited to 10 tries every 15 minutes
+- A password reset email is sent at most once every 5 minutes
 
 ### Fixed
 - Going over the rate limit made pages hang instead of refusing the request
