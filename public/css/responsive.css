@@ -156,16 +156,21 @@
     .tableOptionsContainer {
         flex-wrap: wrap;
         justify-content: center;
-        gap: 0.5rem 1rem;
+        gap: 0.5rem;
         height: auto;
     }
 
-    .tableOptions:first-child {
-        margin-left: 0;
+    .tableOptionsContainer > .tableOptions {
+        padding: 0.5rem 1rem;
+        margin: 0;
     }
 
-    .tableOptions:not(:last-child) {
-        margin-right: 0;
+    .container, .blurred-login > div:not(.blurred-background) {
+        padding: 0 0.5rem;
+    }
+
+    .card-body .card-footer {
+        padding: 0.75rem;
     }
 
     .table input, .popup > span:not(.timestamp), .popup > span:not(.timestamp) *, .table td {
@@ -271,7 +276,7 @@
     }
 
     .card-signin .card-body {
-        padding: 1.5rem;
+        padding: 1rem;
     }
 
     .tab btn {

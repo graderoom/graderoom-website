@@ -116,6 +116,10 @@
     padding: 2rem;
 }
 
+.card-signin > .card-footer:last-child {
+    border-radius: 0 0 1rem 1rem;
+}
+
 .tabcontent .card-footer:not(:first-child) {
     margin-top: 1em;
 }
@@ -1080,13 +1084,6 @@ div.assignment-info > span > span:last-child {
 
 #assignmentInfoDateEditableInput {
     padding: 0;
-    text-align: center;
-}
-
-#assignmentInfoEdit input {
-    display: inline-block;
-    width: 5rem;
-    padding: 0.25rem;
     text-align: center;
 }
 

@@ -56,6 +56,14 @@
         pointer-events: auto;
     }
 
+    @media (max-aspect-ratio: 9 / 16) {
+        .wrapped-card {
+            width: 100%;
+            height: calc(100dvh - 1rem);
+            aspect-ratio: auto;
+        }
+    }
+
     .wrapped-card .card-body {
         flex: 1;
         min-height: 0;
@@ -74,8 +82,8 @@
         min-height: 0;
         display: flex;
         flex-direction: column;
-        justify-content: center;
-        overflow: hidden;
+        justify-content: safe center;
+        overflow: hidden auto;
         margin-top: 0.75rem;
     }
 

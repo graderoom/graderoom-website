@@ -142,14 +142,10 @@
         let editing = row.find(".toolTab").is(":hidden");
         $(document).off("refreshed.assignmentInfo");
         $("#assignmentInfoEdit").toggle(editing);
-        $("#assignmentInfoScore").parent("span").toggle(!editing);
         if (!editing) return;
-        let scores = row.find(".dynamic-input");
         let tool = (icon) => row.find(`.toolTab .${icon}`);
         let tools = [["Reset", "fa-undo"], ["Trash", "fa-trash"], ["Save", "fa-check"]];
         let sync = () => {
-            $("#assignmentInfoGotten").val(scores[0].value);
-            $("#assignmentInfoPossible").val(scores[1].value);
             $("#assignmentInfoExclude span").text(row.find(".excludeToggle label").text());
             for (let [id, icon] of tools) {
                 $(`#assignmentInfo${id}`).toggleClass("disabled", tool(icon).hasClass("disabled"));
@@ -157,11 +153,6 @@
         };
         sync();
         $(document).on("refreshed.assignmentInfo", sync);
-        $("#assignmentInfoGotten, #assignmentInfoPossible").off("change").on("change", function () {
-            let input = scores[this.id === "assignmentInfoGotten" ? 0 : 1];
-            input.value = this.value;
-            $(input).trigger("blur");
-        });
         $("#assignmentInfoExclude").off("click").on("click", () => row.find(".excludeToggle .fa-ban").trigger("click"));
         for (let [id, icon] of tools) {
             $(`#assignmentInfo${id}`).off("click").on("click", function () {
