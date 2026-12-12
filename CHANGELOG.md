@@ -54,7 +54,7 @@
 
 ## [Stable 9.0.1] - 2026-12-12
 ### Fixed
-- Typing did nothing in assignment scores and other text boxes on the grades page
+- Assignment scores, weights, and other text boxes couldn't be typed in
 
 ## [Stable 9.0.0] - 2026-12-11 - Holiday Update!
 ### Added
