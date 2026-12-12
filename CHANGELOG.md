@@ -71,7 +71,7 @@
 <!-- - Christmas and Winter backgrounds that match any theme -->
 <!-- - They become Premium after Jan 8 -->
 <!-- - A NEW badge on Settings points them out until you open Appearance</ul> -->
-<!-- - <em>[Mobile]</em> Tap an assignment's name to exclude it, revert it, delete it, or save your changes -->
+<!-- - <em>[Mobile]</em> Long-press an assignment to exclude it, revert it, delete it, or save your changes -->
 <!-- - Tokyo Night, a new free dark theme -->
 <!-- - Show Background in More hides your grades so you can see the whole background<ul> -->
 <!-- - Click anywhere to bring them back</ul> -->
@@ -107,6 +107,7 @@
 <!-- - <em>[Mobile]</em> Add Assignment opened partly off the screen -->
 <!-- - <em>[Mobile]</em> The Donate and Experiments tabs in Settings couldn't be reached -->
 <!-- - <em>[Mobile]</em> Holiday lights showed up after scrolling on iPads -->
+<!-- - The tools next to each assignment were hidden in narrow windows -->
 <!-- - The View in your Account button on donation notifications opened the wrong Settings tab -->
 
 ## [Beta 8.7.0] - 2026-12-11
@@ -128,7 +129,7 @@
 - Christmas and Winter backgrounds that match any theme
 - They become Premium after Jan 8
 - A NEW badge on Settings points them out until you open Appearance</ul>
-- <em>[Mobile]</em> Tap an assignment's name to exclude it, revert it, delete it, or save your changes
+- <em>[Mobile]</em> Long-press an assignment to exclude it, revert it, delete it, or save your changes
 - Tokyo Night, a new free dark theme
 
 ### Improved
@@ -161,6 +162,7 @@
 - <em>[Mobile]</em> Add Assignment opened partly off the screen
 - <em>[Mobile]</em> The Donate and Experiments tabs in Settings couldn't be reached
 - <em>[Mobile]</em> Holiday lights showed up after scrolling on iPads
+- The tools next to each assignment were hidden in narrow windows
 - The View in your Account button on donation notifications opened the wrong Settings tab
 
 ## [Beta 8.6.3] - 2026-12-10
