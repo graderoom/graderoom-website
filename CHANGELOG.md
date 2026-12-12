@@ -58,6 +58,7 @@
 
 ### Fixed
 - The Graderoom Stats shortcut in the Android app showing a gray square instead of its icon
+- The maintenance break page not fitting on phones
 
 ## [Stable 9.0.0] - 2026-12-11 - Holiday Update!
 ### Added
