@@ -52,6 +52,14 @@
 ## [Known Issues] - <em>Send bug reports in More > Send Feedback</em><br><em>Only issues in the stable version will be listed here</em>
 - None
 
+## [Stable 9.0.1] - 2026-12-11
+### Improved
+- Rate limits are doubled on every plan
+
+### Fixed
+- Going over the rate limit made pages hang instead of refusing the request
+- Checking for updates in the installed app counted toward the rate limit
+
 ## [Stable 9.0.0] - 2026-12-11 - Holiday Update!
 ### Added
 - <span class="changelog-inline-setoff">Offline mode</span><ul>
