@@ -199,7 +199,7 @@ shown once on its own (localStorage `wrappedSeen:<username>:<term><semester>`). 
 quiz; `wrappedQuiz:...` holds the score and skips it after. Each semester is an entry in `wrappedSemesters` with its
 `start` and `drop` date, and opens at its `drop` on stable and beta alike. `wrappedOpen()` (`routes.js`)
 lists the open ones the user has grades in, newest first in a picker in the card; More > Your Recap shows whenever that
-list isn't empty. The card fetches `GET /wrapped?term=&semester=` only when that semester is opened, plus once on load
+list isn't empty and opens on the semester being viewed, or the newest if that one has no Recap. The card fetches `GET /wrapped?term=&semester=` only when that semester is opened, plus once on load
 for the newest configured semester (the only one that pops up on its own) while it's unseen. Older ones (back to
 Spring 2020, with dates taken from when each semester's assignments start and stop) are there to browse. Days active is exact back to
 2020: sessions were a fixed 4 hours until Aug 31, 2026, so every visiting day has a login; after that the extension

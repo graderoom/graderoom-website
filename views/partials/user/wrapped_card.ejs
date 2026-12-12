@@ -724,7 +724,7 @@
 
     async function showWrapped(key) {
         showCard("#wrappedDisplay");
-        let pick = wrappedSemesterList.find(s => wrappedKey(s) === key) ?? wrappedSemesterList.at(-1);
+        let pick = wrappedSemesterList.find(s => wrappedKey(s) === (key ?? term + semester)) ?? wrappedSemesterList.at(-1);
         if (wrappedCurrent && wrappedKey(pick) === wrappedKey(wrappedCurrent) && wrappedTiles) return;
         $("#wrappedPicker").html([...wrappedSemesterList].reverse().map(s => `<option value="${wrappedKey(s)}"${s === pick ? " selected" : ""}>${wrappedName(s)}</option>`).join(""))
             .off("change").on("change", function () {
