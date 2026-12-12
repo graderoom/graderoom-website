@@ -21,6 +21,13 @@ const {watchChangelog, readChangelog, donoAttributes, sessionIdlePeriod} = requi
 const {Constants} = require("./enums");
 
 module.exports.beta = isBetaServer;
+module.exports.buildId = (() => {
+    try {
+        return require("child_process").execSync("git rev-parse --short HEAD").toString().trim();
+    } catch {
+        return "";
+    }
+})();
 
 readChangelog("CHANGELOG.md");
 watchChangelog();

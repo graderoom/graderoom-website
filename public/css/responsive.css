@@ -531,6 +531,20 @@
         display: none;
     }
 
+    #offlineBanner, #newGradesBanner {
+        width: max-content;
+        max-width: calc(100vw - 2rem);
+        white-space: normal;
+    }
+
+    .class-page :is(#offlineBanner, #newGradesBanner) {
+        bottom: 5rem;
+    }
+
+    .class-page #editConflictBanner {
+        bottom: 7.5rem;
+    }
+
     @media (hover: none), (pointer: coarse) {
         .toolTab {
             display: none;

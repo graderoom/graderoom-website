@@ -377,11 +377,13 @@ $.get("/donationProgress", function (data) {
                     break;
 
                 case "info-initialstatus":
-                    if (data.lastSynced > (alerts.lastUpdated.at(-1)?.timestamp ?? 0) && !$("#newGradesBanner").length) {
+                    const updated = data.buildId && buildId && data.buildId !== buildId;
+                    if ((updated || data.lastSynced > (alerts.lastUpdated.at(-1)?.timestamp ?? 0)) && !$("#newGradesBanner").length) {
                         $(`<div id="newGradesBanner" class="needs-online" role="button" tabindex="0">New grades were synced. Refresh to see them</div>`)
                             .on("click keydown", (e) => (e.type === "click" || e.key === "Enter") && location.reload())
                             .appendTo("body");
                     }
+                    if (updated) $("#newGradesBanner").text("Graderoom was updated. Refresh to get the new version");
                     let status = data.message;
                     switch (status) {
                         case `Your ${school === "basis" ? "Schoology" : "PowerSchool"} account is no longer active.`:
@@ -4686,8 +4688,8 @@ $.get("/donationProgress", function (data) {
             return true;
         };
         let pressTimer, pressed = false;
+        document.addEventListener("touchstart", () => pressed = false, {capture: true, passive: true});
         $(document).on("touchstart", "tr", function (e) {
-            pressed = false;
             if ($(e.target).is("input, select")) return;
             let touch = e.originalEvent.touches[0], row = $(this);
             clearTimeout(pressTimer);

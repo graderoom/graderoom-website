@@ -11,7 +11,7 @@ module.exports = {
             let username = socketUsernameHelper(socket);
             let res = await getSyncStatus(username);
             let last = (await getUser(username, {"alerts.lastUpdated": {$slice: -1}})).data.value?.alerts?.lastUpdated?.[0];
-            socket.emit("info-initialstatus", {...res.data, lastSynced: last?.timestamp ?? null});
+            socket.emit("info-initialstatus", {...res.data, lastSynced: last?.timestamp ?? null, buildId: require("./graderoom.js").buildId});
             let roomName = username;
             socket.join(roomName);
             this.logRoom(roomName);

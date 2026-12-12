@@ -8,22 +8,11 @@ const {changelog, changelogLegend, latestVersion, donoAttributes, discordDisplay
 const {Schools, PrettySchools, SchoolAbbr, Constants} = require("./enums");
 const {checkReturnTo, isLoggedIn, isAdmin, isInternalApiAuthenticated, inRecentTerm, deviceOf} = require("./middleware");
 
-// Read once
-const commitHash = (() => {
-    if (server.beta) {
-        try {
-            return require("child_process").execSync("git rev-parse --short HEAD").toString().trim();
-        } catch {
-            return "";
-        }
-    }
-    return "";
-})();
 
 // Only need commit hash on beta
 function buildLabel() {
     let version = latestVersion(server.beta);
-    return server.beta && commitHash ? `${version} ${commitHash}` : version;
+    return server.beta && server.buildId ? `${version} ${server.buildId}` : version;
 }
 
 async function verifyRecaptcha(token) {
@@ -173,7 +162,7 @@ function wrappedOpen(user, grades) {
 }
 
 function renderWithConstants(res, view, data = {}) {
-    const renderData = Object.assign({_themeConstants: Constants.themes, testExtensionID: process.env.TEST_EXTENSION_ID || '', buildLabel: buildLabel(), _mobile: deviceOf(res.req).mobile}, data);
+    const renderData = Object.assign({_themeConstants: Constants.themes, testExtensionID: process.env.TEST_EXTENSION_ID || '', buildLabel: buildLabel(), buildId: server.buildId, _mobile: deviceOf(res.req).mobile}, data);
     if (renderData._appearance) {
         renderData._appearance = appearanceForRender(renderData._appearance, {plus: renderData.plus === true, premium: renderData.premium === true});
     }

@@ -185,7 +185,9 @@ tools still show on hover, over the row's right end; otherwise they're hidden an
 in the row itself). Some Android browsers report `hover: hover`, so touch rules also key on `pointer: coarse`.
 A live page never reloads on reconnect. `info-initialstatus` (sent on every socket connect, `sockets.js`) carries
 `lastSynced`; if it's newer than the page's last `alerts.lastUpdated`, `#newGradesBanner` offers a refresh, so a
-sync missed during an outage doesn't cost edits made meanwhile (the leave-page prompt still guards those). On phones,
+sync missed during an outage doesn't cost edits made meanwhile (the leave-page prompt still guards those). It also
+carries `buildId` (the commit hash, `server/graderoom.js`); one that differs from the page's turns the same banner into
+"Graderoom was updated", since a deploy restarts the server and every open page reconnects. On phones,
 `showPage()` pushes a history entry when a class opens, so the back gesture returns to the overview; `showCard()` and
 `blockClicks()` (Add Assignment, notifications; the GPA and term switcher hovers pass `false`) push one more, so it
 closes the top card or popup first. In the installed app the login page checks
