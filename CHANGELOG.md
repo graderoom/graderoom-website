@@ -52,6 +52,10 @@
 ## [Known Issues] - <em>Send bug reports in More > Send Feedback</em><br><em>Only issues in the stable version will be listed here</em>
 - None
 
+## [Stable 9.0.1] - 2026-12-12
+### Fixed
+- Typing did nothing in assignment scores and other text boxes on the grades page
+
 ## [Stable 9.0.0] - 2026-12-11 - Holiday Update!
 ### Added
 - <span class="changelog-inline-setoff">Offline mode</span><ul>
