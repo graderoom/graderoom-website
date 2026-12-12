@@ -86,6 +86,7 @@
 <!-- - <em>[Mobile]</em> The back gesture closes popups and goes from a class to the Overview -->
 <!-- - <em>[Mobile]</em> Cards and class pages have less padding so more fits on the screen -->
 <!-- - <em>[Mobile]</em> The term switcher and notifications are hidden while you look at a class -->
+<!-- - Assignments with unsaved changes are marked on phones and in narrow windows -->
 <!-- - Changes you make on one device show up on your others right away -->
 <!-- - A page left open offers a refresh when Graderoom is updated -->
 <!-- - Card footers are visible in dark themes -->
@@ -152,6 +153,7 @@
 - <em>[Mobile]</em> The menu closes when you tap anything in it
 - <em>[Mobile]</em> Cards and class pages have less padding so more fits on the screen
 - <em>[Mobile]</em> The term switcher and notifications are hidden while you look at a class
+- Assignments with unsaved changes are marked on phones and in narrow windows
 
 ### Fixed
 - The overall grade after each assignment showed NaN in point-based classes with a 0/0 assignment
