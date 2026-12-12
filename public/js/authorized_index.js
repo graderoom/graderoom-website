@@ -84,7 +84,7 @@ $.get("/donationProgress", function (data) {
         const editBanner = (text) => {
             $("#editConflictBanner").remove();
             $(`<div id="editConflictBanner" role="button" tabindex="0">`).text(text)
-                .on("click keydown", (e) => (e.type === "click" || e.key === "Enter") && location.reload())
+                .on("click keydown", (e) => { if (e.type === "click" || e.key === "Enter") location.reload(); })
                 .appendTo("body");
         };
         $.ajaxPrefilter((options) => {
@@ -380,7 +380,7 @@ $.get("/donationProgress", function (data) {
                     const updated = data.buildId && buildId && data.buildId !== buildId;
                     if ((updated || data.lastSynced > (alerts.lastUpdated.at(-1)?.timestamp ?? 0)) && !$("#newGradesBanner").length) {
                         $(`<div id="newGradesBanner" class="needs-online" role="button" tabindex="0">New grades were synced. Refresh to see them</div>`)
-                            .on("click keydown", (e) => (e.type === "click" || e.key === "Enter") && location.reload())
+                            .on("click keydown", (e) => { if (e.type === "click" || e.key === "Enter") location.reload(); })
                             .appendTo("body");
                     }
                     if (updated) $("#newGradesBanner").text("Graderoom was updated. Refresh to get the new version");
@@ -4691,7 +4691,9 @@ $.get("/donationProgress", function (data) {
         $(document).on("contextmenu", "tr", function (e) {
             if (openRowMenu($(this), e.clientX, e.clientY)) e.preventDefault();
         });
-        $(document).on("keydown", (e) => e.key === "Escape" && closeRowMenu());
+        $(document).on("keydown", (e) => {
+            if (e.key === "Escape") closeRowMenu();
+        });
         document.addEventListener("touchstart", () => pressed = false, {capture: true, passive: true});
         $(document).on("touchstart", "tr", function (e) {
             if ($(e.target).is("input, select")) return;
