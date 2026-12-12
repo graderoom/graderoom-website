@@ -52,7 +52,7 @@
 ## [Known Issues] - <em>Send bug reports in More > Send Feedback</em><br><em>Only issues in the stable version will be listed here</em>
 - None
 
-<!-- ## [Stable 8.7.0] - 2026-12-11 -->
+<!-- ## [Stable 8.8.0] - 2026-12-11 -->
 <!-- ### Added -->
 <!-- - <span class="changelog-inline-setoff">Offline mode</span><ul> -->
 <!-- - Grades from your last visit load without a connection -->
@@ -101,7 +101,70 @@
 <!-- - Changing the weights you entered for a class could be counted incorrectly -->
 <!-- - A page left open on another device could save over your newer changes -->
 <!-- - <em>[Mobile]</em> Adding an assignment left the page blurred and unresponsive -->
+<!-- - <em>[Mobile]</em> Class pages were zoomed out and assignment names wrapped a few letters at a time -->
+<!-- - <em>[Mobile]</em> The bottom of a tall card could be cut off by the screen or the browser's toolbar -->
+<!-- - <em>[Mobile]</em> Add Assignment opened partly off the screen -->
+<!-- - <em>[Mobile]</em> The Donate and Experiments tabs in Settings couldn't be reached -->
+<!-- - <em>[Mobile]</em> Holiday lights showed up after scrolling on iPads -->
 <!-- - The View in your Account button on donation notifications opened the wrong Settings tab -->
+
+## [Beta 8.7.0] - 2026-12-11
+### Added
+- <span class="changelog-inline-setoff">Offline mode</span><ul>
+- Grades from your last visit load without a connection
+- Features that need a connection are hidden while offline
+- Hypothetical assignments and weight changes work offline and save once you're back online
+- They still show if you refresh before you reconnect
+- A setting that can't be saved goes back to what it was
+- A banner offers to refresh if grades synced while you were offline</ul>
+- <span class="changelog-inline-setoff">Semester Recap for Bellarmine students (More > Your Recap)</span><ul>
+- A quiz on your stats, which you can redo
+- Days on Graderoom, days in a row, perfect scores, top class, and how you rank
+- Every semester back to Spring 2020, with this semester's opening Dec 28
+- Copy or share it as an image</ul>
+- <span class="changelog-inline-setoff">Holiday themes and backgrounds, free for everyone through Jan 8</span><ul>
+- Evergreen for dark mode and Candy Cane for light mode
+- Christmas and Winter backgrounds that match any theme
+- They become Premium after Jan 8
+- A NEW badge on Settings points them out until you open Appearance</ul>
+- <em>[Mobile]</em> Tap an assignment's name to change its score, exclude it, revert it, delete it, or save your changes
+- Tokyo Night, a new free dark theme
+
+### Improved
+- Installed app<ul>
+- The title bar matches your theme
+- Shortcuts to the Calculator and Graderoom Stats from its icon
+- Stay signed in is checked by default
+- Sharper icon on iPhone and an adaptive icon on Android</ul>
+- <em>[Mobile]</em> The Overview button no longer fades or ignores taps while scrolling
+- <em>[Mobile]</em> The back gesture closes popups and goes from a class to the Overview
+- Changes you make on one device show up on your others right away
+- Card footers are visible in dark themes
+- Themes and backgrounds are shown as previews on desktop instead of dropdowns
+- Winter Logo Gradient is now called Logo Gradient
+- Show Background brings your grades back with a click anywhere
+- <em>[Mobile]</em> The menu closes when you tap anything in it
+
+### Fixed
+- The overall grade after each assignment showed NaN in point-based classes with a 0/0 assignment
+- Assignments before the first graded one showed a 100% overall grade
+- The change next to a class's overall grade was wrong in weighted classes
+- The logged-out notice showed while offline or still signed in
+- AP Computer Science taken over the summer didn't count toward GPA
+- A sync failed when PowerSchool showed a score that isn't a number
+- A page left open on another device could save over your newer changes
+- <em>[Mobile]</em> Adding an assignment left the page blurred and unresponsive
+- <em>[Mobile]</em> Class pages were zoomed out and assignment names wrapped a few letters at a time
+- <em>[Mobile]</em> The bottom of a tall card could be cut off by the screen or the browser's toolbar
+- <em>[Mobile]</em> Add Assignment opened partly off the screen
+- <em>[Mobile]</em> The Donate and Experiments tabs in Settings couldn't be reached
+- <em>[Mobile]</em> Holiday lights showed up after scrolling on iPads
+- The View in your Account button on donation notifications opened the wrong Settings tab
+
+## [Beta 8.6.3] - 2026-12-10
+### Fixed
+- A new class showing up in front of your others could reset your added assignments and custom weights
+- Changing the weights you entered for a class could be counted incorrectly
 
 ## [Beta 8.6.2] - 2026-11-01
 ### Added
