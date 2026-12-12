@@ -541,6 +541,10 @@
         bottom: 5rem;
     }
 
+    tr:has(> .toolTab .fa-check:not(.disabled)) > td:has(> .excludeToggle) {
+        box-shadow: inset 0.25rem 0 var(--clr-warning);
+    }
+
     .class-page #editConflictBanner {
         bottom: 7.5rem;
     }
