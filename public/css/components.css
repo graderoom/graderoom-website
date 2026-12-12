@@ -1087,20 +1087,18 @@ div.assignment-info > span > span:last-child {
     text-align: center;
 }
 
-#assignmentInfoEdit .assignment-info-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-bottom: 0;
+#assignmentInfoEdit {
+    margin: 0 auto 1rem;
+    padding: 0.5rem;
 }
 
-#assignmentInfoEdit .btn {
-    margin: 0;
-}
-
-#assignmentInfoEdit .btn.disabled {
+#assignmentInfoEdit .popup.disabled {
     opacity: 0.4;
     pointer-events: none;
+}
+
+#assignmentInfoEdit .popup.active {
+    color: var(--clr-error);
 }
 
 #infoAverage > div {

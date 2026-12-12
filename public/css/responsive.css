@@ -132,6 +132,30 @@
         content: none;
     }
 
+    #assignmentInfoBody div:not(#infoAverage) {
+        padding: 0.75rem;
+    }
+
+    #assignmentInfoBody > div:not(:last-child) {
+        margin-bottom: 0.5rem;
+    }
+
+    #assignmentInfoBody div:not(#infoAverage) > span:not(#assignmentInfoDescription, .label-background) {
+        margin-bottom: 0.25rem;
+    }
+
+    #infoAverage {
+        font-size: 0.8rem;
+    }
+
+    #assignmentInfoGraderoomUsers, #assignmentInfoAverage {
+        font-size: 1.5rem;
+    }
+
+    #assignmentInfoAverage.locked::before, #assignmentInfoGraderoomUsers.locked::before {
+        font-size: 1.5rem;
+    }
+
     td:has(> .excludeToggle) {
         max-width: none;
         width: 45%;

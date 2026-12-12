@@ -146,7 +146,8 @@
         let tool = (icon) => row.find(`.toolTab .${icon}`);
         let tools = [["Reset", "fa-undo"], ["Trash", "fa-trash"], ["Save", "fa-check"]];
         let sync = () => {
-            $("#assignmentInfoExclude span").text(row.find(".excludeToggle label").text());
+            let label = row.find(".excludeToggle label").text();
+            $("#assignmentInfoExclude").toggleClass("active", label === "Unexclude").find(".popup-top").text(label);
             for (let [id, icon] of tools) {
                 $(`#assignmentInfo${id}`).toggleClass("disabled", tool(icon).hasClass("disabled"));
             }
