@@ -87,6 +87,7 @@
 <!-- - <em>[Mobile]</em> Cards and class pages have less padding so more fits on the screen -->
 <!-- - <em>[Mobile]</em> The term switcher and notifications are hidden while you look at a class -->
 <!-- - Changes you make on one device show up on your others right away -->
+<!-- - A page left open offers a refresh when Graderoom is updated -->
 <!-- - Card footers are visible in dark themes -->
 <!-- - Themes and backgrounds are shown as previews on desktop instead of dropdowns -->
 <!-- - Winter Logo Gradient is now called Logo Gradient -->
@@ -143,6 +144,7 @@
 - <em>[Mobile]</em> The Overview button no longer fades or ignores taps while scrolling
 - <em>[Mobile]</em> The back gesture closes popups and goes from a class to the Overview
 - Changes you make on one device show up on your others right away
+- A page left open offers a refresh when Graderoom is updated
 - Card footers are visible in dark themes
 - Themes and backgrounds are shown as previews on desktop instead of dropdowns
 - Winter Logo Gradient is now called Logo Gradient
