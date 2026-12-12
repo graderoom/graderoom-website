@@ -85,6 +85,7 @@
 <!-- - <em>[Mobile]</em> The Overview button no longer fades or ignores taps while scrolling -->
 <!-- - <em>[Mobile]</em> The back gesture closes popups and goes from a class to the Overview -->
 <!-- - <em>[Mobile]</em> Cards and class pages have less padding so more fits on the screen -->
+<!-- - <em>[Mobile]</em> The term switcher and notifications are hidden while you look at a class -->
 <!-- - Changes you make on one device show up on your others right away -->
 <!-- - Card footers are visible in dark themes -->
 <!-- - Themes and backgrounds are shown as previews on desktop instead of dropdowns -->
@@ -108,6 +109,7 @@
 <!-- - <em>[Mobile]</em> The Donate and Experiments tabs in Settings couldn't be reached -->
 <!-- - <em>[Mobile]</em> Holiday lights showed up after scrolling on iPads -->
 <!-- - The tools next to each assignment were hidden in narrow windows -->
+<!-- - <em>[Mobile]</em> Tapping an assignment showed its Exclude button -->
 <!-- - The View in your Account button on donation notifications opened the wrong Settings tab -->
 
 ## [Beta 8.7.0] - 2026-12-11
@@ -147,6 +149,7 @@
 - Show Background brings your grades back with a click anywhere
 - <em>[Mobile]</em> The menu closes when you tap anything in it
 - <em>[Mobile]</em> Cards and class pages have less padding so more fits on the screen
+- <em>[Mobile]</em> The term switcher and notifications are hidden while you look at a class
 
 ### Fixed
 - The overall grade after each assignment showed NaN in point-based classes with a 0/0 assignment
@@ -163,6 +166,7 @@
 - <em>[Mobile]</em> The Donate and Experiments tabs in Settings couldn't be reached
 - <em>[Mobile]</em> Holiday lights showed up after scrolling on iPads
 - The tools next to each assignment were hidden in narrow windows
+- <em>[Mobile]</em> Tapping an assignment showed its Exclude button
 - The View in your Account button on donation notifications opened the wrong Settings tab
 
 ## [Beta 8.6.3] - 2026-12-10
