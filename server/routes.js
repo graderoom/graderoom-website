@@ -200,6 +200,10 @@ module.exports = function (app, passport) {
         });
     });
 
+    app.get("/robots.txt", (req, res) => {
+        res.type("text/plain").send("User-agent: *\nAllow: /\n");
+    });
+
     app.get("/apple-touch-icon.png", (req, res) => {
         res.sendFile("/public/resources/common/pwa-icon-180.png", {root: "./"});
     });

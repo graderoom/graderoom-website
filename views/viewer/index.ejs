@@ -34,8 +34,8 @@
         <div class="card card-signin my-5 non-responsive" id="signin">
             <div class="card-body">
                 <h1 class="text-center card-title">
-                    <img class="logo-light" src="/public/resources/light_mode/logo.png" width=60rem>
-                    <img class="logo-dark" src="/public/resources/dark_mode/logo.png" width=60rem> Graderoom
+                    <img class="logo-light" src="/public/resources/light_mode/logo.png" width=60rem alt="">
+                    <img class="logo-dark" src="/public/resources/dark_mode/logo.png" width=60rem alt=""> Graderoom
                 </h1>
                 <% if (message.length > 0) { %>
                     <div class="alert alert-danger"><%- message; %></div>
@@ -46,14 +46,14 @@
                       onsubmit="$(this).find('button').prop('disabled', true).find('div').addClass('loading')">
                     <div class="input-group form-group">
                         <i class="user-bg"></i>
-                        <label>Username or Email Address</label>
+                        <label for="usernameInput">Username or Email Address</label>
                         <input oninput="checkLabel(this)" type="text" class="form-control" name="username"
                                autofocus id="usernameInput">
                     </div>
                     <div class="input-group form-group">
                         <i class="lock-bg"></i>
-                        <label>Password</label>
-                        <input oninput="checkLabel(this)" type="password" class="form-control" name="password">
+                        <label for="passwordInput">Password</label>
+                        <input oninput="checkLabel(this)" type="password" class="form-control" name="password" id="passwordInput">
                     </div>
 
                     <div class="signin-options">

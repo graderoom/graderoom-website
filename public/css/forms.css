@@ -589,5 +589,5 @@ input[name=classSearch] {
 }
 
 .card .signin-options a {
-    color: dimgrey;
+    color: var(--clr-text-2);
 }

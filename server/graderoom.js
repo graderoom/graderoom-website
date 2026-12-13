@@ -107,7 +107,7 @@ mongo.config(mongoUrl, productionEnv, isBetaServer).then(() => {
         app.use("/public/", express.static("./public"), (req, res) => res.sendStatus(404));
 
         // routes ======================================================================
-        const fileRoutes = ["/sw.js", "/apple-touch-icon.png"];
+        const fileRoutes = ["/sw.js", "/apple-touch-icon.png", "/robots.txt"];
         app.use((req, res, next) => fileRoutes.includes(req.path) ? next() : rateLimit(req, res, next));
         require("./routes.js")(app, passport); // load our routes and pass in our app and fully configured
                                                // passport
