@@ -253,8 +253,10 @@ Additional CSS: `blur.css`, `responsive_blur.css`, `theme_backgrounds.css`, `fad
 
 ### User Tiers & Rate Limiting
 
-Users have tiers (free, donor, plus, premium) that affect:
-- Rate limits (60/80/120/200 req/min), keyed by username, or by `req.ip` when logged out (`trust proxy` is 1 for nginx,
+Users are free or Premium (`donoAttributes()`: $5+ received, `minPremiumAmount`). Plus ($3) and Donor (any amount)
+were removed in Dec 2026 and their perks made free (custom class colors, other teachers' user counts, the Plus themes
+and backgrounds). The Discord bot (graderoomba) reads only `donoData.premium` from the internal API. Tiers affect:
+- Rate limits (60/200 req/min), keyed by username, or by `req.ip` when logged out (`trust proxy` is 1 for nginx,
   and in production Node listens on 127.0.0.1 so only nginx reaches it). `/public/` files, `/sw.js` and `/apple-touch-icon.png` don't count; routes
   that load the user from the session do. `/login` and `/forgot_password` also get `authRateLimit` (10 per 15 min per
   IP), and a reset email goes out at most once per account every 5 minutes
@@ -284,16 +286,15 @@ Users have tiers (free, donor, plus, premium) that affect:
   whole room.
 - `syncPeriod` must be in the `deserializeUser` projection in `passport.js` to reach a render.
 - Theme access:
-  - **Free:** dark, light, oled-dark, tokyo-night
-  - **Plus:** midnight-blue, forest, rose, solarized-light, terminal
+  - **Free:** dark, light, oled-dark, tokyo-night, midnight-blue, forest, rose, solarized-light, terminal (any theme not in
+    `premium`)
   - **Premium:** nord, dracula, monokai, gruvbox, cyberpunk, catppuccin-latte, sunset, one-light, github-light, ayu-light,
     evergreen, candy-cane
-  - **Promo:** themes in `_promoThemes` (`enums.js`) are free for everyone until `_promoUntil`. `names.premium`, `names.paid`
-    and `names.promo` are getters, so every tier check, the picker ("free through ...") and the render fallback follow
+  - **Promo:** themes in `_promoThemes` (`enums.js`) are free for everyone until `_promoUntil`. `names.premium` and
+    `names.promo` are getters, so every tier check, the picker ("free through ...") and the render fallback follow
     the date on their own; after it a non-Premium user on one falls back to Graderoom Light/Dark
 - Background access:
-  - **Free:** default, winter-logo (labeled Logo Gradient)
-  - **Plus:** aurora, blueprint
+  - **Free:** default, winter-logo (labeled Logo Gradient), aurora, blueprint
   - **Premium:** nebula, hologlass, christmas, winter
   - **Promo:** `_promoBackgrounds` work like the promo themes. Christmas and winter mix fixed colors into the theme's
     `--clr-*` variables, so they have no per-theme file and `/theme/background.css` sends empty CSS for them. The
@@ -304,7 +305,7 @@ Users have tiers (free, donor, plus, premium) that affect:
   and the theme/background headings get one for that page view. Picker items in `names.fresh` read "(new)"; for
   non-Premium accounts, promo items add "free through ..."
 - On desktop (768px+) the light theme, dark theme and background pickers are tile grids (`themeGrid()` and
-  `backgroundGrid()` in `settings_card.ejs`), everything shown with its PLUS/PREMIUM pill (promo items show
+  `backgroundGrid()` in `settings_card.ejs`), everything shown with its PREMIUM pill (promo items show
   PREMIUM, their tier after the promo) and NEW. Locked tiles get a lock over a light veil and
   do nothing (`aria-disabled`, not `disabled`: base.css gives disabled buttons an `!important` background). Theme tile
   colors come from each theme's `index.css` at startup (`Constants.themes.swatches`). Background tiles are

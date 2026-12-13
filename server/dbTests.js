@@ -178,6 +178,9 @@ module.exports = {
         customAssert((await db.setTheme(username, "dark", undefined, undefined, undefined, undefined, undefined, undefined, "evergreen")).success, true, "A promo theme is free before the promo ends");
         customAssert((await db.setTheme(username, "light", undefined, undefined, undefined, undefined, undefined, "candy-cane")).success, true, "Both promo themes are free");
         customAssert((await db.setTheme(username, "dark", undefined, undefined, undefined, undefined, undefined, undefined, "tokyo-night")).success, true, "Tokyo Night is free");
+        customAssert((await db.setTheme(username, "dark", undefined, undefined, undefined, undefined, undefined, undefined, "midnight-blue")).success, true, "Former Plus themes are free");
+        customAssert((await db.setTheme(username, "dark", undefined, undefined, undefined, undefined, "blueprint")).success, true, "Former Plus backgrounds are free");
+        customAssert((await db.setTheme(username, "dark", undefined, undefined, undefined, undefined, undefined, undefined, "nord")).success, false, "Premium themes still need Premium");
         customAssert((await db.setTheme(username, "dark", undefined, undefined, undefined, undefined, "christmas")).success, true, "A promo background is free before the promo ends");
         let now = Date.now;
         Date.now = () => Constants.themes.names.promoUntil;
@@ -311,18 +314,15 @@ module.exports = {
         customAssert((await db.resetPasswordRequest(schoolUsername)).success, false, "A second reset request within 5 minutes sends nothing");
         customAssert((await db.checkPasswordResetToken(token)).data.valid, true, "The first reset token still works after a refused request");
         await db.removeUser(username);
-    }, testRemoveDonationKeepsPalette: async () => {
-        // Removing one donation must not clear a custom palette while the user is still Plus
+    }, testCustomPaletteIsFree: async () => {
         let username = randomString(16).toLowerCase();
         await db.addUser("bellarmine", username, "123ThisIsAPassword", `${randomString(8)}.${randomString(8)}22@bcp.org`.toLowerCase(), false);
+        customAssert((await db.setColorPalette(username, "custom", false)).success, true, "A free user sets a custom palette");
+        customAssert((await db.updateCustomColor(username, 0, "#123456")).success, true, "A free user sets a custom class color");
         let donation = {username, platform: "cash", paidValue: 3, receivedValue: 3, dateDonated: Date.now()};
         await db.addDonation(JSON.stringify(donation));
-        await db.addDonation(JSON.stringify(donation));
-        customAssert((await db.setColorPalette(username, "custom", false)).success, true, "Plus user sets a custom palette");
-        customAssert((await db.removeDonation(username, 0)).success, true, "Remove one of two donations");
-        customAssert((await db.getUser(username, {"appearance.colorPalette": 1})).data.value.appearance.colorPalette, "custom", "Still Plus keeps the custom palette");
-        await db.removeDonation(username, 0);
-        customAssert((await db.getUser(username, {"appearance.colorPalette": 1})).data.value.appearance.colorPalette !== "custom", true, "No longer Plus clears the custom palette");
+        customAssert((await db.removeDonation(username, 0)).success, true, "Remove the donation");
+        customAssert((await db.getUser(username, {"appearance.colorPalette": 1})).data.value.appearance.colorPalette, "custom", "Removing a donation keeps the custom palette");
         await db.removeUser(username);
     }, testChangeSchoolEmail: async () => {
         // Changing to a new, unused school email must work; a taken one must be refused

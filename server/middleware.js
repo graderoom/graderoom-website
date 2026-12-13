@@ -43,24 +43,6 @@ const regularRateLimit = setRateLimit({
     keyGenerator: keyGenerator,
 });
 
-const donorRateLimit = setRateLimit({
-    windowMs: 60 * 1000,
-    max: 80,
-    message: "Too many requests. Please try again later.",
-    headers: true,
-    handler: limitHandler,
-    keyGenerator: keyGenerator,
-});
-
-const plusRateLimit = setRateLimit({
-    windowMs: 60 * 1000,
-    max: 120,
-    message: "Too many requests. Please try again later.",
-    headers: true,
-    handler: limitHandler,
-    keyGenerator: keyGenerator,
-});
-
 const premiumRateLimit = setRateLimit({
     windowMs: 60 * 1000,
     max: 200,
@@ -119,8 +101,6 @@ module.exports = {
         let totalDonos = req.user.donoData.map(d => d.receivedValue).reduce((a, b) => a + b, 0);
         let dono = donoHelper(totalDonos);
         if (dono.premium) return premiumRateLimit(req, res, next);
-        if (dono.plus) return plusRateLimit(req, res, next);
-        if (dono.donor) return donorRateLimit(req, res, next);
         return regularRateLimit(req, res, next);
     }, isLoggedIn: function (req, res, next) {
         if (!(["/", "/admin", "/logout", "/changelog", "/changelogLegend", "/userCounts"]).includes(req._parsedOriginalUrl.path) && req.headers.referer && req.headers.referer.includes("viewuser")) {

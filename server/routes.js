@@ -36,7 +36,7 @@ async function verifyRecaptcha(token) {
 // Every key authorized_index.ejs renders with. Also served as JSON to the app
 async function buildUserPayload(req, term, semester, gradeSync, history) {
     let user = req.user;
-    let {plus, premium} = donoAttributes(user.donoData);
+    let {premium} = donoAttributes(user.donoData);
     let hasTerm = !!(term && semester);
     dbClient.recordVisit(user.username);
 
@@ -99,7 +99,6 @@ async function buildUserPayload(req, term, semester, gradeSync, history) {
         _termsAndSemesters: termsAndSemesters,
         _: _,
         premium: premium,
-        plus: plus,
         enableLogging: user.enableLogging,
     };
 }
@@ -121,8 +120,8 @@ function loggedOutAppearance(extra) {
 
 function appearanceForRender(appearance, attrs = {}) {
     const copy = Object.assign({}, appearance);
-    const {plus: plusThemes, premium: premiumThemes} = Constants.themes.names;
-    const {plus: plusBackgrounds, premium: premiumBackgrounds} = Constants.themes.backgrounds.names;
+    const premiumThemes = Constants.themes.names.premium;
+    const premiumBackgrounds = Constants.themes.backgrounds.names.premium;
     const allowPaidBackgrounds = copy.allowPaidBackgrounds === true;
     delete copy.allowPaidBackgrounds;
 
@@ -134,19 +133,8 @@ function appearanceForRender(appearance, attrs = {}) {
             copy.darkTheme = "dark";
         }
     }
-    if (!attrs.plus) {
-        if (plusThemes.includes(copy.lightTheme)) {
-            copy.lightTheme = "light";
-        }
-        if (plusThemes.includes(copy.darkTheme)) {
-            copy.darkTheme = "dark";
-        }
-        if (!allowPaidBackgrounds && plusBackgrounds.includes(copy.background)) {
-            copy.background = "default";
-        }
-    }
     if (!allowPaidBackgrounds && !attrs.premium && premiumBackgrounds.includes(copy.background)) {
-        copy.background = attrs.plus ? "aurora" : "default";
+        copy.background = "default";
     }
 
     return copy;
@@ -164,7 +152,7 @@ function wrappedOpen(user, grades) {
 function renderWithConstants(res, view, data = {}) {
     const renderData = Object.assign({_themeConstants: Constants.themes, testExtensionID: process.env.TEST_EXTENSION_ID || '', buildLabel: buildLabel(), buildId: server.buildId, _beta: server.beta, _mobile: deviceOf(res.req).mobile}, data);
     if (renderData._appearance) {
-        renderData._appearance = appearanceForRender(renderData._appearance, {plus: renderData.plus === true, premium: renderData.premium === true});
+        renderData._appearance = appearanceForRender(renderData._appearance, {premium: renderData.premium === true});
     }
     res.render(view, renderData);
 }
@@ -226,11 +214,10 @@ module.exports = function (app, passport) {
         if (!Constants.themes.names.fixed.includes(theme)) {
             return 404;
         }
-        if (!Constants.themes.names.paid.includes(theme)) {
+        if (!Constants.themes.names.premium.includes(theme)) {
             return 200;
         }
-        const attrs = donoAttributes(req.user?.donoData || []);
-        if (!req.user || (Constants.themes.names.premium.includes(theme) ? !attrs.premium : !attrs.plus)) {
+        if (!req.user || !donoAttributes(req.user.donoData).premium) {
             return 403;
         }
         return 200;
@@ -261,16 +248,8 @@ module.exports = function (app, passport) {
         if (!allowedBackgrounds.includes(background)) {
             return res.sendStatus(404);
         }
-        if (Constants.themes.backgrounds.names.paid.includes(background)) {
-            if (req.user) {
-                const attrs = donoAttributes(req.user.donoData);
-                if (Constants.themes.backgrounds.names.premium.includes(background) && !attrs.premium) {
-                    return res.sendStatus(403);
-                }
-                if (Constants.themes.backgrounds.names.plus.includes(background) && !attrs.plus) {
-                    return res.sendStatus(403);
-                }
-            }
+        if (req.user && Constants.themes.backgrounds.names.premium.includes(background) && !donoAttributes(req.user.donoData).premium) {
+            return res.sendStatus(403);
         }
         if (background === "default") {
             return res.type("text/css").send("");
@@ -395,7 +374,7 @@ module.exports = function (app, passport) {
     
 
             if (term && semester) {
-                let {plus, premium} = donoAttributes(user.donoData);
+                let {premium} = donoAttributes(user.donoData);
                 let relevantClassData = (await dbClient.getRelevantClassData(user.username, term, semester)).data.value;
                 let gradeHistoryLetters = (await dbClient.getGradeHistoryLetters(user.username, term, semester)).data.value;
                 let trimmedAlerts = (await dbClient.getTrimmedAlerts(user.username, term, semester)).data.value;
@@ -441,13 +420,12 @@ module.exports = function (app, passport) {
                     term: term,
                     semester: semester,
                     _termsAndSemesters: termsAndSemesters,
-                    plus: plus,
                     premium: premium,
                     _: _,
                     enableLogging: true,
                 });
             } else {
-                let {plus, premium} = donoAttributes(user.donoData);
+                let {premium} = donoAttributes(user.donoData);
                 renderWithConstants(res, "user/authorized_index.ejs", {
                     page: "home",
                     history: false,
@@ -479,7 +457,6 @@ module.exports = function (app, passport) {
                     term: "",
                     semester: "",
                     _termsAndSemesters: [],
-                    plus: plus,
                     premium: premium,
                     _: _,
                     enableLogging: true,
@@ -591,7 +568,7 @@ module.exports = function (app, passport) {
     });
 
     app.get("/admin", [isAdmin], async (req, res) => {
-        let {plus, premium} = donoAttributes(req.user.donoData);
+        let {premium} = donoAttributes(req.user.donoData);
 
         renderWithConstants(res, "admin/admin.ejs", {
             page: "admin",
@@ -601,7 +578,6 @@ module.exports = function (app, passport) {
             sessionTimeout: Date.parse(req.session.cookie._expires),
             _appearance: req.user.appearance,
             beta: server.beta,
-            plus: plus,
             premium: premium,
         });
     });
@@ -1000,7 +976,7 @@ module.exports = function (app, passport) {
         if (req.isAuthenticated()) {
 
             let {term, semester} = (await dbClient.getMostRecentTermData(req.user.username)).data.value;
-            let {plus, premium} = donoAttributes(req.user.donoData);
+            let {premium} = donoAttributes(req.user.donoData);
             let alerts = (await dbClient.getSpecificAlerts(req.user.username, ["tutorialStatus"])).data.value;
 
             if (term && semester) {
@@ -1018,7 +994,6 @@ module.exports = function (app, passport) {
                     _weightData: weights.filter((_, i) => !Constants.noGpaLetters.includes(grades[i].overall_letter) || grades[i].grades.length),
                     sessionTimeout: Date.parse(req.session.cookie._expires),
                     beta: server.beta,
-                    plus: plus,
                     premium: premium,
                 });
             } else {
@@ -1034,7 +1009,6 @@ module.exports = function (app, passport) {
                     _weightData: {},
                     sessionTimeout: Date.parse(req.session.cookie._expires),
                     beta: server.beta,
-                    plus: plus,
                     premium: premium,
                 });
             }
@@ -1060,7 +1034,7 @@ module.exports = function (app, passport) {
     });
 
     app.get("/betakeys", [isAdmin], async (req, res) => {
-        let {plus, premium} = donoAttributes(req.user.donoData);
+        let {premium} = donoAttributes(req.user.donoData);
 
 
 
@@ -1073,7 +1047,6 @@ module.exports = function (app, passport) {
             _appearance: req.user.appearance,
             beta: server.beta,
             username: req.user.username,
-            plus: plus,
             premium: premium
         });
 
@@ -1117,7 +1090,7 @@ module.exports = function (app, passport) {
     });
 
     app.get("/classes", [isAdmin], async (req, res) => {
-        let {plus, premium} = donoAttributes(req.user.donoData);
+        let {premium} = donoAttributes(req.user.donoData);
 
 
         let school = req.query.school ?? "bellarmine";
@@ -1169,7 +1142,6 @@ module.exports = function (app, passport) {
             semester: semester,
             _termsAndSemesters: (await dbClient.getTermsAndSemestersInClassDb(school)).data.value,
             _: _,
-            plus: plus,
             premium: premium
         };
 
@@ -1220,7 +1192,7 @@ module.exports = function (app, passport) {
             });
         }
         if (req.isAuthenticated()) {
-            let {plus, premium} = donoAttributes(req.user.donoData);
+            let {premium} = donoAttributes(req.user.donoData);
             let alerts = (await dbClient.getSpecificAlerts(req.user.username, ["tutorialStatus"])).data.value;
             renderWithConstants(res, "viewer/cool_charts.ejs", {
                 username: req.user.username,
@@ -1236,7 +1208,6 @@ module.exports = function (app, passport) {
                 visitsTrackedFrom: visitsTrackedFrom,
                 _userData: userData,
                 _loggedInData: await dbClient.getLoggedInData(true, req.user.username),
-                plus: plus,
                 premium: premium,
                 lastUpdated: lastUpdated.getTime(),
                 _: _

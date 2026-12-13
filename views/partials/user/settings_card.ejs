@@ -42,9 +42,6 @@
                                 <tr>
                                     <th>Feature</th>
                                     <th>Free</th>
-                                    <th>Donor<br><b>$0.01+</b></th>
-                                    <th><span class="plus label-background"><span
-                                                    class="plus-label">PLUS</span></span><br><b>$3.00+</b></th>
                                     <th><span class="premium label-background"><span
                                                     class="premium-label">PREMIUM</span></span><br><b>$5.00+</b></th>
                                 </tr>
@@ -54,68 +51,45 @@
                                     <th><span>Access class average for latest assignment in each course</span></th>
                                     <td class="supported"></td>
                                     <td class="previous"></td>
-                                    <td class="previous"></td>
-                                    <td class="previous"></td>
-                                </tr>
-                                <tr>
-                                    <th><span>Get a Donor role on Discord</span></th>
-                                    <td></td>
-                                    <td class="supported"></td>
-                                    <td class="previous"></td>
-                                    <td class="previous"></td>
-                                </tr>
-                                <tr>
-                                    <th><span>Maximum Requests per Minute</span></th>
-                                    <td class="supported text">30</td>
-                                    <td class="supported text">40</td>
-                                    <td class="supported text">60</td>
-                                    <td class="supported text">100</td>
-                                </tr>
-                                <tr>
-                                    <th><span>Themes</span></th>
-                                    <%
-                                        const allLight = _themeConstants.names.light;
-                                        const allDark = _themeConstants.names.dark;
-                                        const freeCount = allLight.filter(t => !_themeConstants.names.paid.includes(t)).length + allDark.filter(t => !_themeConstants.names.paid.includes(t)).length;
-                                        const plusCount = freeCount + allLight.filter(t => _themeConstants.names.plus.includes(t)).length + allDark.filter(t => _themeConstants.names.plus.includes(t)).length;
-                                        const premiumCount = allLight.length + allDark.length;
-                                    %>
-                                    <td class="supported text"><%= freeCount %></td>
-                                    <td class="previous"></td>
-                                    <td class="supported text"><%= plusCount %></td>
-                                    <td class="supported text"><%= premiumCount %></td>
-                                </tr>
-                                <tr>
-                                    <th><span>Backgrounds</span></th>
-                                    <%
-                                        const freeBackgroundCount = _themeConstants.backgrounds.names.free.length;
-                                        const plusBackgroundCount = freeBackgroundCount + _themeConstants.backgrounds.names.plus.length;
-                                        const premiumBackgroundCount = _themeConstants.backgrounds.names.all.length;
-                                    %>
-                                    <td class="supported text"><%= freeBackgroundCount %></td>
-                                    <td class="previous"></td>
-                                    <td class="supported text"><%= plusBackgroundCount %></td>
-                                    <td class="supported text"><%= premiumBackgroundCount %></td>
                                 </tr>
                                 <tr>
                                     <th><span>Ability to set custom class colors</span></th>
-                                    <td></td>
-                                    <td></td>
                                     <td class="supported"></td>
                                     <td class="previous"></td>
                                 </tr>
                                 <tr>
                                     <th><span>View what other teachers teach a course and how many Graderoom users are in those classes</span>
                                     </th>
-                                    <td></td>
-                                    <td></td>
                                     <td class="supported"></td>
+                                    <td class="previous"></td>
+                                </tr>
+                                <tr>
+                                    <th><span>Maximum Requests per Minute</span></th>
+                                    <td class="supported text">60</td>
+                                    <td class="supported text">200</td>
+                                </tr>
+                                <tr>
+                                    <th><span>Themes</span></th>
+                                    <%
+                                        const allThemes = [..._themeConstants.names.light, ..._themeConstants.names.dark];
+                                        const freeCount = allThemes.filter(t => !_themeConstants.names.premium.includes(t)).length;
+                                    %>
+                                    <td class="supported text"><%= freeCount %></td>
+                                    <td class="supported text"><%= allThemes.length %></td>
+                                </tr>
+                                <tr>
+                                    <th><span>Backgrounds</span></th>
+                                    <% const allBackgrounds = _themeConstants.backgrounds.names.all; %>
+                                    <td class="supported text"><%= allBackgrounds.filter(b => !_themeConstants.backgrounds.names.premium.includes(b)).length %></td>
+                                    <td class="supported text"><%= allBackgrounds.length %></td>
+                                </tr>
+                                <tr>
+                                    <th><span>Get a Premium role on Discord</span></th>
+                                    <td></td>
                                     <td class="supported"></td>
                                 </tr>
                                 <tr>
                                     <th><span>Access class averages for all assignments</span></th>
-                                    <td></td>
-                                    <td></td>
                                     <td></td>
                                     <td class="supported"></td>
                                 </tr>
@@ -282,9 +256,7 @@
                                 <a class="close" onclick="closeMessage('themeMessage')" aria-label="close">X</a>
                             </div>
                             <% const background = _appearance.background || _appearance.lightBackground || (_appearance.seasonalEffects ? "winter-logo" : "default"); %>
-                            <% const plusThemeNames = _themeConstants.names.plus; %>
                             <% const premiumThemeNames = _themeConstants.names.premium; %>
-                            <% const plusBackgroundNames = _themeConstants.backgrounds.names.plus; %>
                             <% const premiumBackgroundNames = _themeConstants.backgrounds.names.premium; %>
                             <% const promoEnd = new Date(_themeConstants.names.promoUntil - 1).toLocaleDateString("en-US", {month: "short", day: "numeric"}); %>
                             <% const pickerNote = (names, value) => { const parts = [names.fresh.includes(value) && "new", !premium && names.promo.includes(value) && `free through ${promoEnd}`].filter(Boolean); return parts.length ? ` (${parts.join(", ")})` : ""; }; %>
@@ -292,28 +264,27 @@
                             <% const themeLabels = _themeConstants.labels; %>
                             <%
                                 // Promo items show the tier they move to after the promo
-                                const pillFor = (isPremium, isPlus, isPromo) => isPremium || isPromo ? `<span class="theme-tile-tier"><span class="premium label-background"><span class="premium-label">PREMIUM</span></span></span>`
-                                    : isPlus ? '<span class="theme-tile-tier"><span class="plus label-background"><span class="plus-label">PLUS</span></span></span>' : "";
-                                const tierPill = (value) => pillFor(premiumThemeNames.includes(value), plusThemeNames.includes(value), _themeConstants.names.promo.includes(value));
+                                const pillFor = (isPremium, isPromo) => isPremium || isPromo ? `<span class="theme-tile-tier"><span class="premium label-background"><span class="premium-label">PREMIUM</span></span></span>` : "";
+                                const tierPill = (value) => pillFor(premiumThemeNames.includes(value), _themeConstants.names.promo.includes(value));
                                 const themeGrid = (names, selectId, selected) => names.map(value => {
                                     const sw = _themeConstants.swatches[value];
-                                    const locked = (premiumThemeNames.includes(value) && !premium) || (plusThemeNames.includes(value) && !plus);
+                                    const locked = premiumThemeNames.includes(value) && !premium;
                                     const note = !premium && _themeConstants.names.promo.includes(value) ? `<span class="theme-tile-note">Free through ${promoEnd.replace(" ", "&nbsp;")}</span>` : "";
                                     const fresh = _themeConstants.names.fresh.includes(value) ? '<b class="new label-background theme-tile-new"><span class="new-label">NEW</span></b>' : "";
                                     return `<button type="button" class="theme-tile${value === selected ? " selected" : ""}${locked ? " locked" : ""}" data-theme="${value}" onclick="pickTheme(this)"${locked ? ' aria-disabled="true" tabindex="-1"' : ""}`
-                                        + ` title="${locked ? `Needs ${premiumThemeNames.includes(value) ? "Premium" : "Plus"}` : themeLabels[value]}">`
+                                        + ` title="${locked ? "Needs Premium" : themeLabels[value]}">`
                                         + `<span class="theme-swatch" style="--sw-bg: ${sw.bg}; --sw-surface: ${sw.surface}; --sw-accent: ${sw.accent}">`
                                         + `<span class="sw-band"><i></i><i></i></span>${locked ? '<i class="fa fa-lock theme-tile-lock" aria-hidden="true"></i>' : ""}${fresh}${tierPill(value)}</span>`
                                         + `<span class="theme-tile-label">${themeLabels[value]}</span>${note}</button>`;
                                 }).join("");
                                 const backgroundGrid = (selected) => _themeConstants.backgrounds.names.all.map(value => {
                                     const names = _themeConstants.backgrounds.names;
-                                    const locked = (premiumBackgroundNames.includes(value) && !premium) || (plusBackgroundNames.includes(value) && !plus);
-                                    const pill = pillFor(premiumBackgroundNames.includes(value), plusBackgroundNames.includes(value), names.promo.includes(value));
+                                    const locked = premiumBackgroundNames.includes(value) && !premium;
+                                    const pill = pillFor(premiumBackgroundNames.includes(value), names.promo.includes(value));
                                     const note = !premium && names.promo.includes(value) ? `<span class="theme-tile-note">Free through ${promoEnd.replace(" ", "&nbsp;")}</span>` : "";
                                     const fresh = names.fresh.includes(value) ? '<b class="new label-background theme-tile-new"><span class="new-label">NEW</span></b>' : "";
                                     return `<button type="button" class="theme-tile${value === selected ? " selected" : ""}${locked ? " locked" : ""}" data-theme="${value}" onclick="pickTheme(this)"${locked ? ' aria-disabled="true" tabindex="-1"' : ""}`
-                                        + ` title="${locked ? `Needs ${premiumBackgroundNames.includes(value) ? "Premium" : "Plus"}` : _themeConstants.backgrounds.labels[value]}">`
+                                        + ` title="${locked ? "Needs Premium" : _themeConstants.backgrounds.labels[value]}">`
                                         + `<span class="theme-swatch bg-preview background-${value}">${locked ? '<i class="fa fa-lock theme-tile-lock" aria-hidden="true"></i>' : ""}${fresh}${pill}</span>`
                                         + `<span class="theme-tile-label">${_themeConstants.backgrounds.labels[value]}</span>${note}</button>`;
                                 }).join("");
@@ -425,7 +396,7 @@
                             </div>
                             <div class="theme-section theme-background-section">
                                 <h6>Background<%- headingNew %>
-                                    <span id="backgroundBadge"><% if (premiumBackgroundNames.includes(background)) { %><span class="premium label-background"><span class="premium-label">PREMIUM</span></span><% } else if (plusBackgroundNames.includes(background)) { %><span class="plus label-background"><span class="plus-label">PLUS</span></span><% } %></span>
+                                    <span id="backgroundBadge"><% if (premiumBackgroundNames.includes(background)) { %><span class="premium label-background"><span class="premium-label">PREMIUM</span></span><% } %></span>
                                 </h6>
                                 <div class="theme-control has-grid">
                                     <link id="bgPreviewBase" rel="stylesheet" href="/public/css/theme_backgrounds.css">
@@ -434,7 +405,7 @@
                                     <select id="backgroundPreset" class="minimal"
                                             onchange="changeSetting('theme', {mode: appearance.mode, background: this.value})">
                                         <% for (const backgroundValue of _themeConstants.backgrounds.names.all) { %>
-                                            <% const isLocked = (premiumBackgroundNames.includes(backgroundValue) && !premium) || (plusBackgroundNames.includes(backgroundValue) && !plus); %>
+                                            <% const isLocked = premiumBackgroundNames.includes(backgroundValue) && !premium; %>
                                             <% if (!isLocked) { %>
                                             <option value="<%= backgroundValue %>" <% if (background === backgroundValue) { %>selected
                                                     <% } %>>
@@ -444,12 +415,8 @@
                                         <% } %>
                                     </select>
                                     <% if (!premium) { %>
-                                        <%
-                                            const backgroundPlusCount = !plus ? plusBackgroundNames.length : 0;
-                                            const backgroundPremiumCount = (!plus ? backgroundPlusCount : 0) + premiumBackgroundNames.length;
-                                        %>
+                                        <% const backgroundPremiumCount = premiumBackgroundNames.length; %>
                                         <div class="unlock-hint">
-                                            <% if (!plus && backgroundPlusCount) { %>Unlock <%= backgroundPlusCount %> more with <span class="plus label-background"><span class="plus-label">PLUS</span></span><% if (backgroundPremiumCount) { %><br><% } %><% } %>
                                             <% if (backgroundPremiumCount) { %>Unlock <%= backgroundPremiumCount %> more with <span class="premium label-background"><span class="premium-label">PREMIUM</span></span><% } %>
                                         </div>
                                     <% } %>
@@ -457,14 +424,14 @@
                             </div>
                             <div id="light-theme-options" class="theme-section" style="<% if (_appearance.mode !== "light" && !isAutoMode) { %>display: none;<% } %>">
                                 <h6>Light Theme<%- headingNew %>
-                                    <span id="lightThemeBadge"><% if (premiumThemeNames.includes(selectedLightTheme)) { %><span class="premium label-background"><span class="premium-label">PREMIUM</span></span><% } else if (plusThemeNames.includes(selectedLightTheme)) { %><span class="plus label-background"><span class="plus-label">PLUS</span></span><% } %></span>
+                                    <span id="lightThemeBadge"><% if (premiumThemeNames.includes(selectedLightTheme)) { %><span class="premium label-background"><span class="premium-label">PREMIUM</span></span><% } %></span>
                                 </h6>
                                 <div class="theme-control has-grid">
                                     <div class="theme-grid" data-select="lightThemePreset"><%- themeGrid(_themeConstants.names.light, "lightThemePreset", selectedLightTheme) %></div>
                                     <select id="lightThemePreset" class="minimal"
                                             onchange="changeSetting('theme', {mode: appearance.mode, lightTheme: this.value})">
                                         <% for (const themeValue of _themeConstants.names.light) { %>
-                                            <% const isLocked = (premiumThemeNames.includes(themeValue) && !premium) || (plusThemeNames.includes(themeValue) && !plus); %>
+                                            <% const isLocked = premiumThemeNames.includes(themeValue) && !premium; %>
                                             <% if (!isLocked) { %>
                                             <option value="<%= themeValue %>"
                                                     <% if (selectedLightTheme === themeValue) { %>selected<% } %>>
@@ -474,12 +441,8 @@
                                         <% } %>
                                     </select>
                                     <% if (!premium) { %>
-                                        <%
-                                            const lightPlusCount = !plus ? _themeConstants.names.light.filter(t => plusThemeNames.includes(t)).length : 0;
-                                            const lightPremiumCount = (!plus ? lightPlusCount : 0) + _themeConstants.names.light.filter(t => premiumThemeNames.includes(t)).length;
-                                        %>
+                                        <% const lightPremiumCount = _themeConstants.names.light.filter(t => premiumThemeNames.includes(t)).length; %>
                                         <div class="unlock-hint">
-                                            <% if (!plus && lightPlusCount) { %>Unlock <%= lightPlusCount %> more with <span class="plus label-background"><span class="plus-label">PLUS</span></span><% if (lightPremiumCount) { %><br><% } %><% } %>
                                             <% if (lightPremiumCount) { %>Unlock <%= lightPremiumCount %> more with <span class="premium label-background"><span class="premium-label">PREMIUM</span></span><% } %>
                                         </div>
                                     <% } %>
@@ -487,14 +450,14 @@
                             </div>
                             <div id="dark-theme-options" class="theme-section" style="<% if (_appearance.mode !== "dark" && !isAutoMode) { %>display: none;<% } %>">
                                 <h6>Dark Theme<%- headingNew %>
-                                    <span id="darkThemeBadge"><% if (premiumThemeNames.includes(selectedDarkTheme)) { %><span class="premium label-background"><span class="premium-label">PREMIUM</span></span><% } else if (plusThemeNames.includes(selectedDarkTheme)) { %><span class="plus label-background"><span class="plus-label">PLUS</span></span><% } %></span>
+                                    <span id="darkThemeBadge"><% if (premiumThemeNames.includes(selectedDarkTheme)) { %><span class="premium label-background"><span class="premium-label">PREMIUM</span></span><% } %></span>
                                 </h6>
                                 <div class="theme-control has-grid">
                                     <div class="theme-grid" data-select="darkThemePreset"><%- themeGrid(_themeConstants.names.dark, "darkThemePreset", selectedDarkTheme) %></div>
                                     <select id="darkThemePreset" class="minimal"
                                             onchange="changeSetting('theme', {mode: appearance.mode, darkTheme: this.value})">
                                         <% for (const themeValue of _themeConstants.names.dark) { %>
-                                            <% const isLocked = (premiumThemeNames.includes(themeValue) && !premium) || (plusThemeNames.includes(themeValue) && !plus); %>
+                                            <% const isLocked = premiumThemeNames.includes(themeValue) && !premium; %>
                                             <% if (!isLocked) { %>
                                             <option value="<%= themeValue %>"
                                                     <% if (selectedDarkTheme === themeValue) { %>selected<% } %>>
@@ -504,12 +467,8 @@
                                         <% } %>
                                     </select>
                                     <% if (!premium) { %>
-                                        <%
-                                            const darkPlusCount = !plus ? _themeConstants.names.dark.filter(t => plusThemeNames.includes(t)).length : 0;
-                                            const darkPremiumCount = (!plus ? darkPlusCount : 0) +  _themeConstants.names.dark.filter(t => premiumThemeNames.includes(t)).length;
-                                        %>
+                                        <% const darkPremiumCount = _themeConstants.names.dark.filter(t => premiumThemeNames.includes(t)).length; %>
                                         <div class="unlock-hint">
-                                            <% if (!plus && darkPlusCount) { %>Unlock <%= darkPlusCount %> more with <span class="plus label-background"><span class="plus-label">PLUS</span></span><% if (darkPremiumCount) { %><br><% } %><% } %>
                                             <% if (darkPremiumCount) { %>Unlock <%= darkPremiumCount %> more with <span class="premium label-background"><span class="premium-label">PREMIUM</span></span><% } %>
                                         </div>
                                     <% } %>
@@ -580,16 +539,7 @@
                                                style="<% if (_appearance.colorPalette !== "dull") { %>opacity: 0;<% } %>"></i>
                                         </div>
                                         <div id="custom">
-                                            <button onclick="<% if (plus || premium) { %>setColorPalette('custom')<% } %>"
-                                                    class="btn btn-med"
-                                                    <% if (!plus && !premium) { %>disabled
-                                                    <% } %>
-                                            >
-                                                Custom
-                                                <% if (!plus && !premium) { %>&nbsp;<span class="plus label-background"><span
-                                                            class="plus-label">PLUS</span></span>
-                                                <% } %>
-                                            </button>
+                                            <button onclick="setColorPalette('custom')" class="btn btn-med">Custom</button>
                                             <i class="fa fa-check"
                                                style="<% if (_appearance.colorPalette !== "custom") { %>opacity: 0;<% } %>"></i>
                                         </div>
@@ -830,18 +780,10 @@
                                          role="progressbar"></div>
                                     <div class="progress-bar progress-bar-striped progress-bar-animated"
                                          role="progressbar"></div>
-                                    <div class="progress-bar progress-bar-striped progress-bar-animated"
-                                         role="progressbar"></div>
-                                    <div class="progress-bar progress-bar-striped progress-bar-animated"
-                                         role="progressbar"></div>
                                     <div class="progress-bar" role="progressbar"></div>
                                 </div>
                                 <div class="progress" id="donationProgressOverlay">
                                     <div class="progress-bar" role="progressbar">FREE</div>
-                                    <div class="progress-bar" role="progressbar">DONOR</div>
-                                    <div class="progress-bar" role="progressbar">
-                                        <span class="plus-label">PLUS</span>
-                                    </div>
                                     <div class="progress-bar" role="progressbar">
                                         <span class="premium-label">PREMIUM</span>
                                     </div>
@@ -853,6 +795,8 @@
                                                 <span>FREE</span>
                                                 <span>Thanks for using Graderoom!</span>
                                                 <span>Access class average for latest assignment in each course</span>
+                                                <span>Ability to set custom class colors</span>
+                                                <span>View what other teachers teach a course and how many Graderoom users are in those classes</span>
                                                 <span>Make 60 requests per minute to the Graderoom server</span>
                                             </span>
                                         </span>
@@ -860,41 +804,12 @@
                                     <div class="progress-bar popup-holder" role="progressbar">
                                         <span class="popup">
                                             <span class="popup-bottom">
-                                                <span>$0.01+</span>
-                                                <span class="previous">Thanks for using Graderoom!</span>
-                                                <span class="previous">Access class average for latest assignment in each class</span>
-                                                <span>Make <span class="strikethrough">60</span>80 requests per minute to the Graderoom server</span>
-                                                <span>Get a Donor role on Discord</span>
-                                            </span>
-                                        </span>
-                                    </div>
-                                    <div class="progress-bar popup-holder" role="progressbar">
-                                        <span class="popup">
-                                            <span class="popup-bottom">
-                                                <span>$3.00+</span>
-                                                <span class="previous">Thanks for using Graderoom!</span>
-                                                <span class="previous">Access class average for latest assignment in each course</span>
-                                                <span class="previous">Get a Donor role on Discord</span>
-                                                <span>Make <span class="strikethrough">80</span>120 requests per minute to the Graderoom server</span>
-                                                <span><span class="plus-label">PLUS</span> badge</span>
-                                                <span>Ability to set custom class colors</span>
-                                                <span>View what other teachers teach a course and how many Graderoom users are in those classes</span>
-                                            </span>
-                                        </span>
-                                    </div>
-                                    <div class="progress-bar popup-holder" role="progressbar">
-                                        <span class="popup">
-                                            <span class="popup-bottom">
                                                 <span>$5.00+</span>
-                                                <span class="previous">Thanks for using Graderoom!</span>
-                                                <span class="previous">Access class average for latest assignment in each course</span>
-                                                <span class="previous">Get a Donor role on Discord</span>
-                                                <span class="previous">Ability to set custom class colors</span>
-                                                <span class="previous">View what other teachers teach a course and how many Graderoom users are in those classes</span>
-                                                <span>Make <span class="strikethrough">120</span>200 requests per minute to the Graderoom server</span>
-                                                <span><span class="strikethrough"><span
-                                                                class="plus-label">PLUS</span></span> <span
-                                                            class="premium-label">PREMIUM</span>&nbsp;&nbsp;badge</span>
+                                                <span class="previous">Everything in Free</span>
+                                                <span>Make <span class="strikethrough">60</span>200 requests per minute to the Graderoom server</span>
+                                                <span><span class="premium-label">PREMIUM</span>&nbsp;&nbsp;badge</span>
+                                                <span>Use every theme and background</span>
+                                                <span>Get a Premium role on Discord</span>
                                                 <span>Access class averages for ALL assignments</span>
                                             </span>
                                         </span>

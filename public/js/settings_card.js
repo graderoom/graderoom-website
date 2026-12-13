@@ -606,12 +606,10 @@
         let donoProgressDiv = $('#donationProgress');
         let progressBars = donoProgressDiv.find('div.progress-bar');
         $(progressBars).css('width', '0');
-        $(progressBars[0]).css('width', '12.5%');
+        $(progressBars[0]).css('width', '25%');
         if (donoData.length === 0) {
             donoDiv.html(`<div style="text-align: center">No Donations Yet</div>`);
-            $(progressBars[4]).css('width', '87.5%');
-            donor = false;
-            plus = false;
+            $(progressBars[2]).css('width', '75%');
             premium = false;
         } else {
             let donoTable = `<table id="donoTable"><thead><tr><th>Platform</th><th>Amount Paid</th><th>Actual Value</th><th>Date Donated</th></tr></thead><tbody>`;
@@ -636,31 +634,13 @@
             donoTable += `<tfoot><tr><td style="text-align: right">Total:</td><td>$${totalPaid.toFixed(2)}</td><td>$${totalReceived.toFixed(2)}</td><td></td></tr></tfoot></tbody></table>`;
             donoDiv.html(donoTable);
 
-            let minDonor = 0.01;
-            let minPlus = 3;
             let minPremium = 5;
-
-            if (totalReceived <= minDonor) {
-                let width = 12.5 * totalReceived / minDonor;
-                $(progressBars[1]).css('width', `${width}%`);
-                $(progressBars[4]).css('width', `${100 - 12.5 - width}%`);
-            } else if (totalReceived <= minPlus) {
-                $(progressBars[1]).css('width', '12.5%');
-                let width = 25 * (totalReceived - minDonor) / (minPlus - minDonor);
-                $(progressBars[2]).css('width', `${width}%`);
-                $(progressBars[4]).css('width', `${100 - 12.5 - 12.5 - width}%`);
-            } else {
-                $(progressBars[1]).css('width', '12.5%');
-                $(progressBars[2]).css('width', `25%`);
-                let width = Math.min(50, 50 * (totalReceived - minPlus) / (minPremium - minPlus));
-                $(progressBars[3]).css('width', `${width}%`);
-                $(progressBars[4]).css('width', `${100 - 12.5 - 12.5 - 25 - width}%`);
-            }
-            donor = totalReceived >= minDonor;
-            plus = totalReceived >= minPlus;
+            let width = Math.min(75, 75 * totalReceived / minPremium);
+            $(progressBars[1]).css('width', `${width}%`);
+            $(progressBars[2]).css('width', `${75 - width}%`);
             premium = totalReceived >= minPremium;
 
-            if (!donor) createDonationProgressNotification()
+            if (totalReceived <= 0) createDonationProgressNotification()
         }
     }
 

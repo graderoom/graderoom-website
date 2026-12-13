@@ -52,6 +52,21 @@
 ## [Known Issues] - <em>Send bug reports in More > Send Feedback</em><br><em>Only issues in the stable version will be listed here</em>
 - None
 
+## [Stable 9.0.2] - 2026-12-13 - 🎁 A Christmas Present 🎄
+### Improved
+- Everything <span class="plus label-background"><span class="plus-label">PLUS</span></span> unlocked is now free<ul>
+- The Midnight Blue, Forest, Rose, Solarized Light, and Terminal themes
+- The Aurora and Blueprint backgrounds
+- Custom class colors
+- Other teachers' classes and how many Graderoom users are in them</ul>
+- <span style="cursor: pointer" onclick="showCard('#settingsCardDisplay'); openTab(1)" class="changelog-inline-setoff">Open Appearance settings <i class="fa fa-external-link"></i></span>
+
+### Fixed
+- The button on older donation notifications opened the Grades tab instead of the Account tab
+
+### Removed
+- The Donor and <span class="plus label-background"><span class="plus-label">PLUS</span></span> tiers
+
 ## [Stable 9.0.1] - 2026-12-12
 ### Fixed
 - Assignment scores, weights, and other text boxes couldn't be typed in

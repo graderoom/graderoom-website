@@ -26,7 +26,7 @@ exports.SCHOOL_USERNAME_LOOKUP_COLLECTION_NAME = 'school_username_lookup';
 exports.COSTS_COLLECTION_NAME = 'costs';
 
 // Change this when updateDB changes
-exports.dbUserVersion = 44;
+exports.dbUserVersion = 45;
 exports.dbClassVersion = 4;
 
 exports.sessionIdlePeriod = 8 * 60 * 60 * 1000;
@@ -34,7 +34,6 @@ exports.sessionRememberPeriod = 30 * 24 * 60 * 60 * 1000;
 
 exports.minUsersForAverageCalc = 9;
 
-const minDonoAmount = 3;
 const minPremiumAmount = 5;
 
 const defaultSyncPeriod = 4 * 60 * 60 * 1000; // 4 hours
@@ -786,7 +785,7 @@ exports.notificationTextField = function (id, onsubmitString, inputType, placeho
 };
 
 exports.donoHelper = function (totalDonos) {
-    return {donor: totalDonos > 0, plus: totalDonos >= minDonoAmount, premium: totalDonos >= minPremiumAmount};
+    return {premium: totalDonos >= minPremiumAmount};
 };
 
 exports.donoAttributes = function (donos) {

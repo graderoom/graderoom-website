@@ -1684,8 +1684,10 @@ div.unlock-with > span {
     border-radius: 0.2rem;
 }
 
+/* Plus was removed in Dec 2026, but old changelog entries still show its pill */
 .plus-label {
     color: #FFFFFF;
+    width: 2rem;
 }
 
 .premium-label, .plus-label {
@@ -1697,10 +1699,6 @@ div.unlock-with > span {
 
 .premium-label {
     width: 3.4rem;
-}
-
-.plus-label {
-    width: 2rem;
 }
 
 div.label-background {
@@ -1839,7 +1837,7 @@ div.label-background {
     padding: 0.1rem 0.25rem;
 }
 
-.theme-tile-tier .premium-label, .theme-tile-tier .plus-label {
+.theme-tile-tier .premium-label {
     width: auto;
     font-size: 0.6rem;
 }
@@ -1889,13 +1887,6 @@ div.premium.label-background {
     position: absolute;
     padding: 0.1rem 0.2rem;
     margin-left: -0.4rem;
-}
-
-div.plus.label-background {
-    position: absolute;
-    display: flex;
-    padding: 0.1rem 0.2rem;
-    margin-left: 0.3rem;
 }
 
 button .label-background {
@@ -1948,23 +1939,11 @@ span.previous {
 }
 
 #donationProgress .progress-bar:nth-child(2) {
-    background-color: #005252;
-}
-
-#donationProgress .progress-bar:nth-child(3) {
-    background-color: midnightblue;
-}
-
-#donationProgress .progress-bar:nth-child(4) {
     background-color: #330033;
 }
 
 #donationProgressOverlay .progress-bar:first-child {
     color: #BBBBBB;
-}
-
-#donationProgressOverlay .progress-bar:nth-child(2) {
-    color: #ff8a8a;
 }
 
 #donationProgressOverlay {
@@ -1975,7 +1954,7 @@ span.previous {
     width: 0;
 }
 
-#donationProgressOverlay .premium-label, #donationProgressOverlay .plus-label {
+#donationProgressOverlay .premium-label {
     position: relative;
     top: 0;
     left: 0;
@@ -1986,7 +1965,7 @@ span.previous {
     overflow: visible;
 }
 
-#donationProgressOverlay span.premium-label, #donationProgressOverlay span.plus-label {
+#donationProgressOverlay span.premium-label {
     width: 100%;
 }
 
@@ -2011,7 +1990,7 @@ span.previous {
     text-align: left;
 }
 
-#donationHoverOverlay .popup span span.premium-label, #donationHoverOverlay .popup span span.plus-label {
+#donationHoverOverlay .popup span span.premium-label {
     position: static;
     font-size: 1.1rem;
     width: unset;
@@ -2051,17 +2030,12 @@ span.previous {
     border-width: 0 0 0 1px;
 }
 
-#donationProgressOverlay .progress-bar:first-child, #donationHoverOverlay .progress-bar:first-child,
-#donationProgressOverlay .progress-bar:nth-child(2), #donationHoverOverlay .progress-bar:nth-child(2) {
-    width: 12.5%;
-}
-
-#donationProgressOverlay .progress-bar:nth-child(3), #donationHoverOverlay .progress-bar:nth-child(3) {
+#donationProgressOverlay .progress-bar:first-child, #donationHoverOverlay .progress-bar:first-child {
     width: 25%;
 }
 
-#donationProgressOverlay .progress-bar:nth-child(4), #donationHoverOverlay .progress-bar:nth-child(4) {
-    width: 50%;
+#donationProgressOverlay .progress-bar:nth-child(2), #donationHoverOverlay .progress-bar:nth-child(2) {
+    width: 75%;
 }
 
 .donation-container {

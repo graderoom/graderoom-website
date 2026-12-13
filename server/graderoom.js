@@ -94,9 +94,6 @@ mongo.config(mongoUrl, productionEnv, isBetaServer).then(() => {
             if (Constants.themes.names.premium.includes(req.params.theme) && !attrs.premium) {
                 return res.sendStatus(403);
             }
-            if (Constants.themes.names.plus.includes(req.params.theme) && !attrs.plus) {
-                return res.sendStatus(403);
-            }
             next();
         });
         app.use("/public/css/themes/:theme/backgrounds/*", (req, res) => {

@@ -207,11 +207,10 @@
 
     function setupThemeBackgroundDetails(background) {
         const layerClass = "theme-background-details";
-        const paidBackgrounds = <%- JSON.stringify([..._themeConstants.backgrounds.names.plus, ..._themeConstants.backgrounds.names.premium]) %>;
         const bg = $("#theme-background");
         bg.find(`.${layerClass}`).remove();
 
-        if (!paidBackgrounds.includes(background) || background === "christmas" || background === "winter") {
+        if (!["aurora", "blueprint", "nebula", "hologlass"].includes(background)) {
             return;
         }
         if (background === "aurora" || background === "nebula" || background === "hologlass") {

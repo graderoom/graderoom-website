@@ -617,18 +617,18 @@ $.get("/donationProgress", function (data) {
                     break;
                 case "donation-new":
                     donoData.push(data);
-                    old = {donor, premium, plus};
+                    old = premium;
                     setupDonos();
-                    if (old.donor !== donor || old.plus !== plus || old.premium !== premium) {
+                    if (old !== premium) {
                         window.reload();
                     }
                     break;
                 case "donation-delete":
                     let toRemove = donoData.findIndex(d => _.isEqual(d, data));
                     donoData.splice(toRemove, 1);
-                    old = {donor, premium, plus};
+                    old = premium;
                     setupDonos();
-                    if (old.donor !== donor || old.plus !== plus || old.premium !== premium) {
+                    if (old !== premium) {
                         window.reload();
                     }
                     break;
@@ -674,8 +674,6 @@ $.get("/donationProgress", function (data) {
             return `You need to wait ${timeString} before syncing again.`;
         }
 
-        let donor = false;
-        let plus = false;
         let premium = false;
 
         let refreshing;
@@ -927,24 +925,18 @@ $.get("/donationProgress", function (data) {
         let lightTheme = appearance.lightTheme || "light";
         let darkTheme = appearance.darkTheme || "dark";
 
-    function updateEntitlementBadge(badgeId, value, plusNames, premiumNames) {
+    function updateEntitlementBadge(badgeId, value, premiumNames) {
         const el = document.getElementById(badgeId);
         if (!el) return;
-        if (premiumNames.includes(value)) {
-            el.innerHTML = '<span class="premium label-background"><span class="premium-label">PREMIUM</span></span>';
-        } else if (plusNames.includes(value)) {
-            el.innerHTML = '<span class="plus label-background"><span class="plus-label">PLUS</span></span>';
-        } else {
-            el.innerHTML = '';
-        }
+        el.innerHTML = premiumNames.includes(value) ? '<span class="premium label-background"><span class="premium-label">PREMIUM</span></span>' : '';
     }
     
     function updateThemeBadge(badgeId, themeName) {
-        updateEntitlementBadge(badgeId, themeName, PLUS_THEME_NAMES, PREMIUM_THEME_NAMES);
+        updateEntitlementBadge(badgeId, themeName, PREMIUM_THEME_NAMES);
     }
     
     function updateBackgroundBadge(badgeId, backgroundName) {
-        updateEntitlementBadge(badgeId, backgroundName, PLUS_BACKGROUND_NAMES, PREMIUM_BACKGROUND_NAMES);
+        updateEntitlementBadge(badgeId, backgroundName, PREMIUM_BACKGROUND_NAMES);
     }
 
     function themeStylesheetFor(themeName) {

@@ -20,11 +20,7 @@
             classInfoClassType.text("Loading...");
             classInfoUCClassType.text("Loading...");
             classInfoUCOnlyIf.hide();
-            if (plus) {
-                classInfoTeachers.show();
-            } else {
-                classInfoTeachers.hide();
-            }
+            classInfoTeachers.show();
             classInfoUserCount.text("");
             classInfoDescription.text("Loading...");
             classInfoYears.hide();

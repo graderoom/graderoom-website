@@ -45,10 +45,9 @@ const _noGpaLetterStrings = _noGpaLetters.filter(l => typeof l === "string");
 const _themeNames = {
     dark: ["dark", "oled-dark", "tokyo-night", "midnight-blue", "forest", "terminal", "nord", "dracula", "monokai", "gruvbox", "cyberpunk", "evergreen"],
     light: ["light", "rose", "solarized-light", "catppuccin-latte", "sunset", "one-light", "github-light", "ayu-light", "candy-cane"],
-    plus: ["midnight-blue", "forest", "rose", "solarized-light", "terminal"],
     premium: ["nord", "dracula", "monokai", "gruvbox", "cyberpunk", "catppuccin-latte", "sunset", "one-light", "github-light", "ayu-light", "evergreen", "candy-cane"]
 };
-// Free for everyone until promoUntil, Premium after. premium and paid are getters so every check follows the date
+// Free for everyone until promoUntil, Premium after. premium is a getter so every check follows the date
 const _promoThemes = ["evergreen", "candy-cane"];
 const _promoBackgrounds = ["christmas", "winter"];
 // Marked "(new)" in the pickers while the promo runs
@@ -86,8 +85,7 @@ const _themeLabels = {
     "candy-cane": "Candy Cane"
 };
 const _backgroundNames = {
-    free: ["default", "winter-logo"],
-    plus: ["aurora", "blueprint"],
+    free: ["default", "winter-logo", "aurora", "blueprint"],
     premium: ["nebula", "hologlass", "christmas", "winter"]
 };
 const _backgroundLabels = {
@@ -110,12 +108,8 @@ module.exports.Constants = {
         names: {
             dark: _themeNames.dark,
             light: _themeNames.light,
-            plus: _themeNames.plus,
             get premium() {
                 return _promoOn() ? _themeNames.premium.filter(t => !_promoThemes.includes(t)) : _themeNames.premium;
-            },
-            get paid() {
-                return [..._themeNames.plus, ...this.premium];
             },
             get promo() {
                 return _promoOn() ? _promoThemes : [];
@@ -134,12 +128,8 @@ module.exports.Constants = {
         backgrounds: {
             names: {
                 free: _backgroundNames.free,
-                plus: _backgroundNames.plus,
                 get premium() {
                     return _promoOn() ? _backgroundNames.premium.filter(b => !_promoBackgrounds.includes(b)) : _backgroundNames.premium;
-                },
-                get paid() {
-                    return [..._backgroundNames.plus, ...this.premium];
                 },
                 get promo() {
                     return _promoOn() ? _promoBackgrounds : [];
@@ -148,7 +138,7 @@ module.exports.Constants = {
                     return _promoOn() ? _promoBackgrounds : [];
                 },
                 seasonal: _promoBackgrounds,
-                all: [..._backgroundNames.free, ..._backgroundNames.plus, ..._backgroundNames.premium]
+                all: [..._backgroundNames.free, ..._backgroundNames.premium]
             },
             labels: _backgroundLabels
         }

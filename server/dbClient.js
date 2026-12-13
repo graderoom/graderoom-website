@@ -1494,7 +1494,7 @@ const __version33 = async (db, user) => {
                 let notifIdx = notifications.findIndex(n => n.id === `${dono.platform}-${dono.dateDonated}-${dono.paidValue}-${dono.receivedValue}-${dono.dateEntered}`);
                 if (notifIdx !== -1) {
                     notifUpdate[`alerts.notifications.${notifIdx}.title`] = "Gift";
-                    notifUpdate[`alerts.notifications.${notifIdx}.message`] = `You've been gifted a $${dono.receivedValue.toFixed(2)} donation! This is a courtesy grant with no monetary value that may unlock donor features for your account. ${notificationButton(`showCard('#settingsCardDisplay'); openTab(3)`, `View in your Account`)}`;
+                    notifUpdate[`alerts.notifications.${notifIdx}.message`] = `You've been gifted a $${dono.receivedValue.toFixed(2)} donation! This is a courtesy grant with no monetary value that may unlock Premium features for your account. ${notificationButton(`showCard('#settingsCardDisplay'); openTab(3)`, `View in your Account`)}`;
                 }
             }
         }
@@ -1889,6 +1889,31 @@ const __version44 = async (db, user) => {
     }
 }
 
+const _version45 = async (db, username) => {
+    let res = await getUser(username, {version: 1, "alerts.notifications": 1});
+    if (!res.success) {
+        return res;
+    }
+
+    let user = res.data.value;
+    await safe(__version45, user);
+
+    return {success: true, data: {log: `Updated ${username} to version 45`}};
+}
+
+// Donation notifications from before 9.0.0 open Settings tab 2, which is now Grades
+const __version45 = async (db, user) => {
+    if (user.version === 44) {
+        let update = {version: 45};
+        (user.alerts?.notifications ?? []).forEach((n, i) => {
+            if (n.message?.includes("View in your Account")) {
+                update[`alerts.notifications.${i}.message`] = n.message.replace("openTab(2)", "openTab(3)").replace("donor features", "Premium features");
+            }
+        });
+        await _users(db, user.username).updateOne({username: user.username}, {$set: update});
+    }
+}
+
 // _versionN brings a user from N-1 up to N, so the list is indexed by N-1.
 // Adding a migration means writing it above and appending it here
 const versionUpdaters = [
@@ -1898,7 +1923,7 @@ const versionUpdaters = [
     _version23, _version24, _version25, _version26, _version27, _version28, _version29,
     _version30, _version31, _version32, _version33, _version34, _version35, _version36,
     _version37, _version38, _version39, _version40, _version41, _version42, _version43,
-    _version44
+    _version44, _version45
 ];
 
 if (versionUpdaters.length !== dbUserVersion) {
@@ -2907,10 +2932,8 @@ const _setTheme = async (db, username, mode, darkModeStart, darkModeFinish, seas
     }
     let user = res.data.value;
     const premiumThemes = Constants.themes.names.premium;
-    const plusThemes = Constants.themes.names.plus;
     const fixedThemes = Constants.themes.names.fixed;
     const premiumBackgrounds = Constants.themes.backgrounds.names.premium;
-    const plusBackgrounds = Constants.themes.backgrounds.names.plus;
     if (!Constants.themes.names.modes.includes(mode)) {
         return {success: false, data: {message: "Something went wrong", log: `Invalid mode: ${mode}`}};
     }
@@ -2924,9 +2947,6 @@ const _setTheme = async (db, username, mode, darkModeStart, darkModeFinish, seas
     const attrs = donoAttributes(user.donoData);
     if (requestedFixedThemes.some(themeName => premiumThemes.includes(themeName)) && !attrs.premium) {
         return {success: false, data: {message: "Premium is required for that theme.", log: `Premium theme denied for ${username}: ${requestedFixedThemes.join(",")}`}};
-    }
-    if (requestedFixedThemes.some(themeName => plusThemes.includes(themeName)) && !attrs.plus) {
-        return {success: false, data: {message: "Plus is required for that theme.", log: `Plus theme denied for ${username}: ${requestedFixedThemes.join(",")}`}};
     }
     if (typeof seasonalEffects !== "boolean") {
         seasonalEffects = user.appearance.seasonalEffects;
@@ -2946,9 +2966,6 @@ const _setTheme = async (db, username, mode, darkModeStart, darkModeFinish, seas
     }
     if (typeof background === "string" && premiumBackgrounds.includes(background) && !attrs.premium) {
         return {success: false, data: {message: "Premium is required for that background.", log: `Premium background denied for ${username}: ${background}`}};
-    }
-    if (typeof background === "string" && plusBackgrounds.includes(background) && !attrs.plus) {
-        return {success: false, data: {message: "Plus is required for that background.", log: `Plus background denied for ${username}: ${background}`}};
     }
     let data = {mode: mode};
     let setMap = {"appearance.mode": mode};
@@ -3083,20 +3100,17 @@ const _setColorPalette = async (db, username, preset, shuffle) => {
             light = 0.4;
             saturation = 0.7;
             break;
-        case "custom":
-            if ((await getDonoAttributes(username)).data.value.plus) {
-                let res = await _users(db, username).updateOne({username: username}, {
-                    $set: {
-                        "appearance.colorPalette": preset,
-                    }
-                });
-                if (res.matchedCount === 1) {
-                    return {success: true, data: {log: `Updated color palette for ${username}`}};
+        case "custom": {
+            let res = await _users(db, username).updateOne({username: username}, {
+                $set: {
+                    "appearance.colorPalette": preset,
                 }
-            } else {
-                return {success: false};
+            });
+            if (res.matchedCount === 1) {
+                return {success: true, data: {log: `Updated color palette for ${username}`}};
             }
             break;
+        }
     }
     let classColors = hues.map(h => chroma({h: h, s: saturation, l: light}).hex());
     if (shuffle) {
@@ -3120,9 +3134,6 @@ const _setColorPalette = async (db, username, preset, shuffle) => {
 
 const updateCustomColor = (username, index, color) => safe(_updateCustomColor, lower(username), index, lower(color));
 const _updateCustomColor = async (db, username, index, color) => {
-    if (!(await getDonoAttributes(username)).data.value.plus) {
-        return {success: false};
-    }
     if (typeof index === "string") {
         index = JSON.parse(index);
     }
@@ -5466,30 +5477,19 @@ const _getRelevantClassData = async (db, username, term, semester) => {
 
 const getUserCounts = (username, term, semester, className) => safe(_getUserCounts, lower(username), term, semester, className);
 const _getUserCounts = async (db, username, term, semester, className) => {
-    let res = await getUser(username, {school: 1, donoData: 1});
+    let res = await getUser(username, {school: 1, [`grades.${term}.${semester}`]: 1});
     if (!res.success) {
         return res;
     }
-    let {plus} = donoAttributes(res.data.value.donoData);
-    let teachers;
-
-    if (plus) {
-        teachers = (await db.collection(classesCollection(res.data.value.school)).findOne({
-            term: term,
-            semester: semester,
-            className: className
-        }, {
-            projection: {teachers: {teacherName: 1}}
-        }))?.teachers.map(t => t.teacherName).filter(t => t) ?? [];
-    } else {
-        let res = (await getUser(username, {[`grades.${term}.${semester}`]: 1}));
-        if (!res.success) {
-            return res;
-        }
-        teachers = res.data.value.grades[term][semester].filter(c => c.class_name === className).map(c => c.teacher_name).filter(t => t !== false);
-        if (!teachers.length) {
-            return {success: true, data: {value: {}}};
-        }
+    let teachers = (await db.collection(classesCollection(res.data.value.school)).findOne({
+        term: term,
+        semester: semester,
+        className: className
+    }, {
+        projection: {teachers: {teacherName: 1}}
+    }))?.teachers?.map(t => t.teacherName).filter(t => t) ?? [];
+    if (!teachers.length) {
+        teachers = (res.data.value.grades?.[term]?.[semester] ?? []).filter(c => c.class_name === className).map(c => c.teacher_name).filter(t => t);
     }
 
     let userCounts = {};
@@ -5617,7 +5617,7 @@ const _addDonation = async (db, data) => {
 
     let now = Date.now();
     let donationMessage = platform === "gift"
-        ? `You've been gifted a $${receivedValue.toFixed(2)} donation! This is a courtesy grant with no monetary value that may unlock donor features for your account. ${notificationButton(`showCard('#settingsCardDisplay'); openTab(3)`, `View in your Account`)}`
+        ? `You've been gifted a $${receivedValue.toFixed(2)} donation! This is a courtesy grant with no monetary value that may unlock Premium features for your account. ${notificationButton(`showCard('#settingsCardDisplay'); openTab(3)`, `View in your Account`)}`
         : `We received your donation of $${receivedValue.toFixed(2)}! ${notificationButton(`showCard('#settingsCardDisplay'); openTab(3)`, `View in your Account`)}`;
     let res = await createNotification(username, `${platform}-${dateDonated}-${paidValue}-${receivedValue}-${now}`, "donation", platform === "gift" ? "Gift" : "Thank You!", donationMessage, true, false, true, true, true, dateDonated);
     if (!res.success) {
@@ -5657,7 +5657,7 @@ const _addDonation = async (db, data) => {
 
 const removeDonation = (username, index) => safe(_removeDonation, lower(username), index);
 const _removeDonation = async (db, username, index) => {
-    let res = await getUser(username, {donoData: 1, "appearance.colorPalette": 1});
+    let res = await getUser(username, {donoData: 1});
     if (!res.success) {
         return res;
     }
@@ -5679,12 +5679,6 @@ const _removeDonation = async (db, username, index) => {
     await _users(db, username).updateOne({username: username}, {
         $set: {donoData: donoData}, $pull: {"alerts.notifications": {id: id}}
     });
-
-    if (res.data.value.appearance.colorPalette === "custom") {
-        if (!(await getDonoAttributes(username)).data.value.plus) {
-            await setColorPalette(username, "clear", false);
-        }
-    }
 
     _donationProgressCache = {value: null, cachedAt: null};
     socketManager.emitToRoom(username, "notification-delete", {id: id});
