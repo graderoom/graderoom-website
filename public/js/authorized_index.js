@@ -722,13 +722,14 @@ $.get("/donationProgress", function (data) {
         function resolveCssColor(variableName) {
             let probe = document.createElement("div");
             probe.style.display = "none";
-            probe.style.color = `var(${variableName})`;
+            // The sentinel shows through while no theme stylesheet is applied (mid-switch), so it isn't cached
+            probe.style.color = `var(${variableName}, rgb(1, 2, 3))`;
             document.body.appendChild(probe);
 
             let color = getComputedStyle(probe).color;
             probe.remove();
 
-            return color;
+            return color === "rgb(1, 2, 3)" ? null : color;
         }
 
         function getCssColor(variableName) {
@@ -737,7 +738,11 @@ $.get("/donationProgress", function (data) {
             }
 
             if (!cssColorCache[variableName]) {
-                cssColorCache[variableName] = resolveCssColor(variableName);
+                let color = resolveCssColor(variableName);
+                if (!color) {
+                    return null;
+                }
+                cssColorCache[variableName] = color;
             }
 
             return cssColorCache[variableName];
@@ -770,7 +775,11 @@ $.get("/donationProgress", function (data) {
             }
 
             if (!cssRgbColorCache[variableName]) {
-                cssRgbColorCache[variableName] = parseRgbColor(getCssColor(variableName));
+                let color = getCssColor(variableName);
+                if (!color) {
+                    return null;
+                }
+                cssRgbColorCache[variableName] = parseRgbColor(color);
             }
 
             return cssRgbColorCache[variableName];

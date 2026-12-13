@@ -70,6 +70,7 @@
 ### Fixed
 - The button on older donation notifications opened the Grades tab instead of the Account tab
 - The calculator was sometimes wrong when you chose the final's category
+- Assignments that changed your grade were hard to read in light themes when following your device's theme
 
 ### Removed
 - The Donor and <span class="plus label-background"><span class="plus-label">PLUS</span></span> tiers

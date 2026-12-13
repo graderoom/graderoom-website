@@ -205,6 +205,11 @@ nav .navbar-toggler:hover {
     cursor: pointer;
 }
 
+#nameDisplay {
+    font-size: 0.85rem;
+    color: var(--clr-text-2);
+}
+
 .brand-label {
     display: inline;
 }
