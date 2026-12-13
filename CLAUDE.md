@@ -139,6 +139,8 @@ No build pipeline. EJS templates in `views/` with inline JavaScript. Static asse
 - `views/viewer/` — Public/login pages
 - `views/admin/` — Admin panel
 - `views/partials/` — Reusable EJS components
+- `views/partials/final_grade_calculator.ejs` is the calculator on both `/finalgradecalculator` pages. The logged-in
+  page passes its class names and fills the inputs from the class picked.
 - Settings (`views/partials/user/settings_card.ejs`) tabs are opened by index with `openTab(n)`:
   0 Donate, 1 Appearance, 2 Grades, 3 Account, 4 Help, 5 About, 6 Experiments. The navbar,
   keyboard shortcuts (`authorized_index.js`), `sync_grades_card.ejs` and links inside Settings use
@@ -152,7 +154,8 @@ is served at `/sw.js` and is network first for everything, so nothing is stale o
 when the server marks it `X-Offline-Grades` (latest term only) plus every `/public/`, socket.io client, theme
 background and CDN file it loads, and serves those only when the network fails, with a banner and the save time.
 Only requests from that page's client (`resultingClientId`) are kept, in `assets:<client id>`; once the page posts
-`loaded`, the previous page's set is deleted. The saved page and its assets are deleted on `/logout` and whenever `/` comes back as the login page. Other pages fall back to
+`loaded`, the previous page's set is deleted. The saved page and its assets are deleted on `/logout` and whenever `/` comes back as the login page. The final grade calculator (either version) and its assets are saved the same way
+in the `calculator` cache on each visit, once the worker controls the page. Other pages fall back to
 `public/offline.html`; bump `OFFLINE_CACHE` when that page changes. `pwa_head.ejs` puts `offline` on `<html>` on the saved copy
 (`window.__savedAt`, injected by `sw.js`), with no network (`navigator.onLine`), once the socket has been down 5s
 (`socketConnection()`, called from `authorized_index.js`), or as soon as a request gets no answer

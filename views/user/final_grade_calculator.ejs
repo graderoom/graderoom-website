@@ -54,83 +54,7 @@
                 <h1 class="text-center card-title">
                     <i class="fa fa-calculator" aria-hidden="true"></i> Final Grade Calculator
                 </h1>
-                <div id="calculatorMessage" class="alert alert-info">
-                    <div style="font-weight: bold" class="messageTxt">
-                        Step 1: Enter Current Grade or Select a Class
-                    </div>
-                </div>
-                <form id="calculateFinalGrade" class="form-signin">
-                    <div class="card-footer">
-                        <h5>Current Info</h5>
-                        <div style="display: flex; justify-content: space-between; align-items: center">
-                            <label style="display: flex; align-items: flex-end"> <select class="classic"
-                                                                                         id="chooseClass">
-                                    <option selected>- - Select Class - -</option>
-                                    <% for (let i = 0; i < _gradeData.length; i++) { %>
-                                        <option><%= _gradeData[Object.keys(_gradeData)[i]].class_name ;%></option>
-                                    <% } %>
-                                </select> </label> <label style="display: flex; align-items: flex-end;">
-                                <select class="classic" id="chooseLetterGrade" style="float: right">
-                                    <option disabled selected hidden>- - Grade - -</option>
-                                    <option value="97.5">A+</option>
-                                    <option value="92.5">A</option>
-                                    <option value="89.5">A-</option>
-                                    <option value="87.5">B+</option>
-                                    <option value="82.5">B</option>
-                                    <option value="79.5">B-</option>
-                                    <option value="77.5">C+</option>
-                                    <option value="72.5">C</option>
-                                    <option value="69.5">C-</option>
-                                    <option value="67.5">D+</option>
-                                    <option value="62.5">D</option>
-                                    <option value="59.5">D-</option>
-                                </select> </label>
-                        </div>
-                        <div style="display: flex; align-items: center; align-self: center">
-                            <label class="form-group" style="display: flex; align-items: flex-end"> <span
-                                        style="text-align: right">Your current grade is</span> <input
-                                        class="number-input form-control" style="margin-left: 1rem;"
-                                        id="currentGrade" type="number" step="0.0001" required autofocus> <span
-                                        style="text-align: left">%</span> </label> <label class="form-group"
-                                                                                          style="display: flex; align-items: flex-end">
-                                <span style="text-align: right">You want at least a</span> <input
-                                        class="number-input form-control" style="margin: 0 1rem 0 1rem;"
-                                        id="goal" type="number" step="0.01" required> <span style="text-align: left">%
-                                    in the class.</span>
-                            </label>
-                        </div>
-                    </div>
-                    <div class="card-footer">
-                        <h5>Final Info</h5>
-                        <div style="display: flex; align-items: center">
-                            <label class="form-group" style="display: flex; align-items: flex-end;"> <span
-                                        style="text-align: right">Your final is worth</span> <input
-                                        class="number-input form-control" style="width: 8rem; margin: 0 1rem 0 1rem;"
-                                        id="finalWeight" type="number" step="0.00000001" required> <span
-                                        style="text-align: left">% of your grade.</span> </label>
-                        </div>
-                        <div id="specialFinal" style="display: none; align-items: center">
-                            <h6><strong>or</strong></h6>
-                            <label class="form-group"
-                                   style="display: flex; align-items: flex-end;"> <span
-                                        style="text-align: right">Your final is worth</span> <input
-                                        class="number-input form-control" style="margin: 0 1rem 0 1rem;"
-                                        id="finalPoints" type="number" step="1"> <span
-                                        style="text-align: left">points in </span>
-                                <select style="margin-left: 1rem" class="classic" id="chooseWeight">
-                                    <option disabled selected hidden>- - Select Class - -</option>
-                                </select> </label>
-                        </div>
-                        <div id="pointFinal" style="display:none">
-                            <h6><strong>or</strong></h6>
-                            <label class="form-group" style="display: flex; align-items: flex-end;"> <span
-                                        style="text-align: right">Your final is worth</span> <input
-                                        class="number-input form-control" style="margin: 0 1rem 0 1rem;"
-                                        id="pointFinalPoints" type="number" step="1"> <span
-                                        style="text-align: left">points</span></label>
-                        </div>
-                    </div>
-                </form>
+                <%- include('../partials/final_grade_calculator.ejs', {classes: Object.values(_gradeData).map(c => c.class_name)}) %>
             </div>
         </div>
     </div>
@@ -144,339 +68,50 @@
     let data = <%- JSON.stringify(_gradeData); %>;
     let weights = <%- JSON.stringify(_weightData); %>;
 
-    // Set up input divs
-    let currentGradeDiv = $("#currentGrade");
-    let chooseClassDiv = $("#chooseClass");
-    let goalDiv = $("#goal");
-    let chooseLetterGradeDiv = $("#chooseLetterGrade");
-    let finalWeightDiv = $("#finalWeight");
-    let finalPointsDiv = $("#finalPoints");
-    let chooseWeightDiv = $("#chooseWeight");
-    let pointFinalPointsDiv = $("#pointFinalPoints");
-    let form = $("#calculateFinalGrade");
-
-    // Messages
-    let feedbackMessageDiv = $("#calculatorMessage");
-
-    // Manage changes of currentGradeDiv
-    currentGradeDiv.on("input", function () {
-        // Submit the form.
-        form.trigger('submit');
-    });
-
-    // Manage changes of chooseClassDiv
-    chooseClassDiv.on("change", function () {
-        if ($(this)[0].selectedIndex === 0) {
-            currentGradeDiv.val("");
-            currentGradeDiv.prop("defaultValue", "");
-            finalWeightDiv.val("");
-            finalWeightDiv.prop("defaultValue", "");
-            $("#specialFinal").hide();
-            $("#pointFinal").hide();
-        } else if (!weights[$(this)[0].selectedIndex - 1]["hasWeights"]) {
-            currentGradeDiv.val(Math.round(getOverallGrade($(this)[0].selectedIndex - 1) * 1000) / 1000);
-            currentGradeDiv.prop("defaultValue", Math.round(getOverallGrade($(this)[0].selectedIndex - 1) * 1000) / 1000);
-            $("#specialFinal").hide();
-            $("#pointFinal").show();
-        } else {
-            currentGradeDiv.val(Math.round(getOverallGrade($(this)[0].selectedIndex - 1) * 1000) / 1000);
-            currentGradeDiv.prop("defaultValue", Math.round(getOverallGrade($(this)[0].selectedIndex - 1) * 1000) / 1000);
-            $("#specialFinal").show();
-            $("#pointFinal").hide();
-            manageChooseWeight($(this)[0].selectedIndex - 1);
-        }
-        if (finalWeightDiv !== null) {
-            finalWeightDiv.val("");
-            finalWeightDiv.prop("defaultValue", "");
-            finalPointsDiv.val("");
-            finalPointsDiv.prop("defaultValue", "");
-            pointFinalPointsDiv.val("");
-            pointFinalPointsDiv.prop("defaultValue", "");
-        }
-
-        // Submit the form.
-        form.trigger('submit');
-    });
-
-    // Manage changes of goalDiv
-    goalDiv.on("input", function () {
-        // Submit the form.
-        form.trigger('submit');
-    });
-
-    // Manage changes of chooseLetterGradeDiv
-    chooseLetterGradeDiv.on("change", function () {
-        goalDiv.val(document.getElementById("chooseLetterGrade").options[$(this)[0].selectedIndex].value);
-        goalDiv.prop("defaultValue", document.getElementById("chooseLetterGrade").options[$(this)[0].selectedIndex].value);
-        form.trigger('submit');
-    });
-
-    // Manage changes of finalWeightDiv
-    finalWeightDiv.on("input", function () {
-        finalPointsDiv.val("");
-        finalPointsDiv.prop("defaultValue", "");
-        pointFinalPointsDiv.val("");
-        pointFinalPointsDiv.prop("defaultValue", "");
-        $("#chooseWeight")[0].selectedIndex = 0;
-        // Submit the form.
-        form.trigger('submit');
-    });
-
-    // Manage changes of finalPointsDiv
-    finalPointsDiv.on("input", function () {
-        finalWeightDiv.val("");
-        finalWeightDiv.prop("defaultValue", "");
-        updateFinalWeight($("#chooseWeight option:selected"), "finalPointsDiv");
-    });
-
-    // Mange changes of chooseWeightDiv
-    chooseWeightDiv.on("change", function () {
-        finalWeightDiv.val("");
-        finalWeightDiv.prop("defaultValue", "");
-        updateFinalWeight($("#chooseWeight option:selected"), "chooseWeightDiv");
-    });
-
-    // Manage changes of pointFinalPointsDiv
-    pointFinalPointsDiv.on("input", function () {
-        updateFinalWeight(null, "pointFinalPointsDiv");
-    });
-
-    function updateFinalWeight(selectedWeight, editedField) {
-
-        let classIndex = chooseClassDiv[0].selectedIndex - 1;
-        let finalPoints;
-        let categoryWeight;
-        let classGrades = Object.values(data)[classIndex].grades;
-        let numPossible = 0;
-        if (selectedWeight) {
-            let categoryName = selectedWeight.html();
-            finalPoints = finalPointsDiv.val();
-            categoryWeight = selectedWeight[0].value;
-
-            if (categoryWeight === "" && finalPoints === "") {
-                feedbackMessageDiv.removeClass("alert-success").removeClass("alert-danger").addClass("alert-info").css("display", "block").find(".messageTxt").text("Step 3: Complete Final Info");
-                return;
-            }
-
-            switch (editedField) {
-                case "finalPointsDiv":
-                    if (categoryWeight === "") {
-                        feedbackMessageDiv.removeClass("alert-success").removeClass("alert-danger").addClass("alert-info").css("display", "block").find(".messageTxt").text("Step 4: Select a Category");
-                        return;
-                    }
-                    if (finalPoints === "") {
-                        feedbackMessageDiv.removeClass("alert-success").removeClass("alert-danger").addClass("alert-info").css("display", "block").find(".messageTxt").text("Step 4: Enter Final Points");
-                        return;
-                    }
-                    break;
-                case "chooseWeightDiv":
-                    if (finalPoints === "") {
-                        feedbackMessageDiv.removeClass("alert-success").removeClass("alert-danger").addClass("alert-info").css("display", "block").find(".messageTxt").text("Step 4: Enter Final Points");
-                        return;
-                    }
-                    if (categoryWeight === "") {
-                        feedbackMessageDiv.removeClass("alert-success").removeClass("alert-info").addClass("alert-info").css("display", "block").find(".messageTxt").text("Step 4: Select a Category");
-                        return;
-                    }
-                    break;
-            }
-            for (let i = 0; i < classGrades.length; i++) {
-                if (classGrades[i].category === categoryName && classGrades[i].points_gotten !== false && classGrades[i].points_possible !== false) {
-                    numPossible += classGrades[i].points_possible;
-                }
-            }
-        } else {
-            finalPoints = pointFinalPointsDiv.val();
-            if (editedField === "pointFinalPointsDiv") {
-                if (finalPoints === "") {
-                    feedbackMessageDiv.removeClass("alert-success").removeClass("alert-danger").addClass("alert-info").css("display", "block").find(".messageTxt").text("Step 4: Enter Final Points");
-                    return;
-                }
-            }
-            for (let i = 0; i < classGrades.length; i++) {
-                numPossible += classGrades[i].points_possible;
-            }
-            categoryWeight = 100;
-        }
-
-        // Calculate total weight
-        let weightValues = $.makeArray($("#chooseWeight option")).slice(1).map(element => parseFloat(element.value));
-        let totalWeightValue;
-        if (weightValues.length) {
-            totalWeightValue = weightValues.reduce((a, b) => a + b);
-            categoryWeight /= totalWeightValue / 100;
-        }
-
-        // Calculate final weight
-        let finalWeight = 0;
-        if (parseFloat(finalPoints) > 0) {
-            finalWeight = parseFloat(finalPoints) / (numPossible + parseFloat(finalPoints)) * categoryWeight;
-        }
-
-        // Get the text field
-        let message = finalWeightDiv;
-        $(message).val(Math.round(finalWeight * 100000000) / 100000000);
-        $(message).prop("defaultValue", Math.round(finalWeight * 100000000) / 100000000);
-
-        // Submit the form
-        form.trigger('submit');
-
+    function setInput(id, value) {
+        document.getElementById(id).value = value;
     }
 
-    // Manage form submission
-    form.submit(function (event) {
+    function pointsIn(classIndex, category) {
+        let graded = data[classIndex].grades.filter(g => !g.exclude && g.points_gotten !== false && g.points_possible !== false && (category === undefined || g.category === category));
+        return {gotten: graded.reduce((sum, g) => sum + g.points_gotten, 0), possible: graded.reduce((sum, g) => sum + g.points_possible, 0)};
+    }
 
-        event.preventDefault();
-        let currentGrade = currentGradeDiv[0].valueAsNumber;
-        let goal = goalDiv[0].valueAsNumber;
-        let finalWeight = finalWeightDiv[0].valueAsNumber;
-        let letterGoal;
-
-        if (!currentGrade && currentGrade !== 0) {
-            feedbackMessageDiv.removeClass("alert-success").removeClass("alert-danger").addClass("alert-info").find(".messageTxt").text("Step 1: Enter Current Grade or Select a Class");
-            return;
-        }
-
-        if (currentGrade < 0) {
-            feedbackMessageDiv.removeClass("alert-success").removeClass("alert-info").addClass("alert-danger").find(".messageTxt").text("Your Current Grade Should Be a Positive Number");
-            return;
-        }
-
-        if (goal <= 0) {
-            feedbackMessageDiv.removeClass("alert-success").removeClass("alert-info").addClass("alert-danger").find(".messageTxt").text("Try aiming higher");
-            return;
-        }
-
-        if (!goal && goal !== 0) {
-            feedbackMessageDiv.removeClass("alert-success").removeClass("alert-danger").addClass("alert-info").find(".messageTxt").text("Step 2: Enter Your Goal or Select Letter Grade");
-            return;
-        }
-
-        if (finalWeight <= 0) {
-            feedbackMessageDiv.removeClass("alert-success").removeClass("alert-info").addClass("alert-danger").find(".messageTxt").text("Your final weight must be positive");
-            return;
-        }
-
-        if (!finalWeight) {
-            feedbackMessageDiv.removeClass("alert-success").removeClass("alert-danger").addClass("alert-info").find(".messageTxt").text("Step 3: Complete Final Info");
-            return;
-        }
-
-        let digitsInGoalMinusOne = Math.floor(Math.log10(goal)),
-            firstDigitInGoal = Math.floor(goal / Math.pow(10, digitsInGoalMinusOne));
-        if (firstDigitInGoal === 8) {
-            letterGoal = "an " + goal + "%";
+    $("#chooseClass").on("change", function () {
+        let i = this.value;
+        ["currentGrade", "finalWeight", "earned", "possible", "finalPoints", "categoryFinalPoints"].forEach(id => setInput(id, ""));
+        form.removeClass("has-cats").removeData("finalBase");
+        if (i === "") {
+            form.trigger("submit");
+        } else if (!weights[i].hasWeights) {
+            let {gotten, possible} = pointsIn(i);
+            setInput("earned", +gotten.toFixed(2));
+            setInput("possible", +possible.toFixed(2));
+            setMode("pts");
         } else {
-            letterGoal = "a " + goal + "%";
+            setInput("currentGrade", +getOverallGrade(i).toFixed(3));
+            $("#finalCategory").html(`<option value="">Category</option>` + Object.entries(weights[i].weights).filter(([, w]) => w)
+                .map(([name]) => `<option>${$("<div>").text(name).html()}</option>`).join(""));
+            form.addClass("has-cats");
+            setMode("pct");
         }
-
-        if (goal === 97.5) {
-            letterGoal = "an A+";
-        } else if (goal === 92.5) {
-            letterGoal = "an A";
-        } else if (goal === 89.5) {
-            letterGoal = "an A-";
-        } else if (goal === 87.5) {
-            letterGoal = "a B+";
-        } else if (goal === 82.5) {
-            letterGoal = "a B";
-        } else if (goal === 79.5) {
-            letterGoal = "a B-";
-        } else if (goal === 77.5) {
-            letterGoal = "a C+";
-        } else if (goal === 72.5) {
-            letterGoal = "a C";
-        } else if (goal === 69.5) {
-            letterGoal = "a C-";
-        } else if (goal === 67.5) {
-            letterGoal = "a D+";
-        } else if (goal === 62.5) {
-            letterGoal = "a D";
-        } else if (goal === 59.5) {
-            letterGoal = "a D-";
-        }
-
-        //TODO Finish these messages
-        let grade = Math.round((goal - (currentGrade * (100 - finalWeight) / 100)) / finalWeight * 100 * 1000) / 1000;
-        if (grade == null) {
-            return;
-        }
-        let startMessage;
-        let endMessage;
-        if (grade > 100) {
-            startMessage = "";
-            endMessage = "";
-        } else if (grade > 90) {
-            startMessage = "";
-            endMessage = "";
-        } else if (grade > 80) {
-            startMessage = "";
-            endMessage = "";
-        } else if (grade > 70) {
-            startMessage = "";
-            endMessage = "";
-        } else if (grade > 60) {
-            startMessage = "";
-            endMessage = "";
-        } else if (grade > 50) {
-            startMessage = "";
-            endMessage = "";
-        } else if (grade > 0) {
-            startMessage = "";
-            endMessage = "";
-        } else {
-            startMessage = "";
-            endMessage = "";
-        }
-
-        let digitsInGradeMinusOne = Math.floor(Math.log10(grade)),
-            firstDigitInGrade = Math.floor(grade / Math.pow(10, digitsInGradeMinusOne));
-
-        let formattedGrade;
-        if (firstDigitInGrade === 8) {
-            formattedGrade = "an " + grade + "%";
-        } else {
-            formattedGrade = "a " + grade + "%";
-        }
-
-        let gradeMessage = "You need " + formattedGrade + " on the final to get " + letterGoal + " overall.";
-        let message = startMessage + " " + gradeMessage + " " + endMessage;
-
-        if (grade > 100) {
-            feedbackMessageDiv.removeClass("alert-success").removeClass("alert-info").addClass("alert-danger").css("display", "block").find(".messageTxt").text(message);
-        } else if (grade > 80) {
-            feedbackMessageDiv.removeClass("alert-success").removeClass("alert-danger").addClass("alert-info").css("display", "block").find(".messageTxt").text(message);
-        } else {
-            feedbackMessageDiv.removeClass("alert-info").removeClass("alert-danger").addClass("alert-success").css("display", "block").find(".messageTxt").text(message);
-        }
-
     });
 
-    // Sets up weight dropdown based on selected class
-    function manageChooseWeight(classIndex) {
-        let weightDropdown = document.getElementById("chooseWeight");
-        chooseWeightDiv.find("option").remove();
-        let newWeight = document.createElement("option");
-        newWeight.text = "-- Category --";
-        newWeight.value = "";
-        weightDropdown.add(newWeight);
-        if (classIndex >= 0) {
-            for (let i = 0; i < Object.keys(weights[classIndex]["weights"]).length; i++) {
-                if (Object.values(weights[classIndex]["weights"])[i]) {
-                    let newWeight = document.createElement("option");
-                    newWeight.text = Object.keys(weights[classIndex]["weights"])[i];
-                    newWeight.value = Object.values(weights[classIndex]["weights"])[i].toString();
-                    weightDropdown.add(newWeight);
-                }
-            }
-        }
-        if (weightDropdown.length === 1) {
-            chooseWeightDiv.find("option").remove();
-            newWeight.text = "-- Select Class --";
-            newWeight.value = "";
-            weightDropdown.add(newWeight);
-        }
-    }
+    $("#finalWeight").on("input", () => form.removeData("finalBase"));
+
+    $("#finalCategory, #categoryFinalPoints").on("input", function () {
+        form.removeData("finalBase");
+        let i = $("#chooseClass").val();
+        let category = $("#finalCategory").val();
+        let finalPoints = $("#categoryFinalPoints")[0].valueAsNumber;
+        if (!category || !(finalPoints > 0)) return;
+        let {gotten, possible} = pointsIn(i, category);
+        let categoryWeight = weights[i].weights[category];
+        let share = categoryWeight / (getTotalWeight(i) + (possible ? 0 : categoryWeight)) * 100;
+        form.data("finalBase", possible ? gotten / possible * 100 : $("#currentGrade")[0].valueAsNumber);
+        setInput("finalWeight", +(finalPoints / (possible + finalPoints) * share).toFixed(4));
+        form.trigger("submit");
+    });
 
     let alerts = <%- JSON.stringify(_alerts); %>;
 
@@ -511,11 +146,6 @@
         let id = $(this).parents("span.tutorial-popup")[0].id;
         updateTutorial(id.substring(0, id.length - 5));
     });
-
-    // Hides message
-    function closeMessage(id) {
-        document.getElementById(id).style.display = "none";
-    }
 
     // Returns total weight of class
     function getTotalWeight(classIndex) {
@@ -582,10 +212,6 @@
         return Math.round(totalGotten / totalPossible * 100 * 1000) / 1000;
     }
 
-
-    function isDST() {
-        return Math.max(new Date(new Date(Date.now()).getFullYear(), 0, 1).getTimezoneOffset(), new Date(new Date(Date.now()).getFullYear(), 6, 1).getTimezoneOffset()) !== new Date(Date.now()).getTimezoneOffset();
-    }
 
     const THEME_CSS = <%- JSON.stringify(_themeConstants.css) %>;
     const LIGHT_THEME_NAMES = <%- JSON.stringify(_themeConstants.names.light) %>;

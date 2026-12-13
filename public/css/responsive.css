@@ -586,3 +586,14 @@
         transform: none;
     }
 }
+
+/* Bootstrap's navbar-expand-lg collapses below 992px */
+@media only screen and (max-width: 991.98px) {
+    .navbar-brand .brand-text {
+        display: none;
+    }
+
+    #collapsingNav .navbar-nav {
+        width: 100% !important;
+    }
+}

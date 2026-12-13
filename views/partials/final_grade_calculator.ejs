@@ -1,0 +1,393 @@
+<style>
+    .calc-mode {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 1rem;
+    }
+
+    .calc-mode button, .letter-options button {
+        padding: 0.25rem 1rem;
+        border: 1px solid var(--clr-text-3);
+        color: var(--clr-text);
+        background: none;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .calc-mode button:first-child {
+        border-radius: 1rem 0 0 1rem;
+    }
+
+    .calc-mode button:last-child {
+        border-radius: 0 1rem 1rem 0;
+    }
+
+    .calc-mode button.on, .letter-options button.on {
+        color: var(--clr-btn-text) !important;
+        border-color: var(--clr-btn);
+        background-color: var(--clr-btn);
+    }
+
+    .calc-mode button:not(.on):hover, .letter-options button:not(.on):hover {
+        border-color: var(--clr-btn);
+        background-color: color-mix(in srgb, var(--clr-btn) 15%, transparent);
+    }
+
+    .class-pick {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 1rem;
+    }
+
+    .calc-form {
+        display: grid;
+        grid-template-columns: minmax(0, max-content) max-content;
+        justify-content: center;
+        align-items: center;
+        gap: 0.75rem 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .calc-form:not(.points) .by-pts, .calc-form.points .by-pct, .calc-form:not(.has-cats) .by-cat {
+        display: none;
+    }
+
+    .calc-form label {
+        margin: 0;
+        text-align: right;
+    }
+
+    .calc-form small {
+        color: var(--clr-text-3);
+    }
+
+    .calc-form .number-input, .calc-form .number-input:focus {
+        width: 100%;
+        min-width: 0;
+        border: none;
+        color: var(--clr-text);
+        background-color: var(--clr-input);
+        box-shadow: none;
+    }
+
+    .pct, .pts, .calc-form select {
+        width: min(7rem, 38vw);
+    }
+
+    .pct {
+        position: relative;
+    }
+
+    .pct::after {
+        content: "%";
+        position: absolute;
+        right: 0.6rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--clr-text-3);
+        pointer-events: none;
+    }
+
+    .pct .number-input, .pct .number-input:focus {
+        padding-right: 1.6rem;
+    }
+
+    .pts {
+        display: flex;
+        align-items: center;
+        gap: 0.3rem;
+        color: var(--clr-text-3);
+    }
+
+    .pts .number-input, .pts .number-input:focus {
+        padding: 0.375rem 0.4rem;
+    }
+
+    #letters {
+        height: 0;
+        overflow: hidden;
+        transition: height 0.3s ease;
+    }
+
+    #letters > div {
+        display: flow-root;
+    }
+
+    .need-heading {
+        margin: 0.25rem 0;
+        font-size: 1.25rem;
+        text-align: center;
+    }
+
+    .letter-options {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.25rem 0.1rem 0.6rem;
+        font-size: 0.9rem;
+    }
+
+    .letter-options label {
+        margin: 0;
+        cursor: pointer;
+    }
+
+    .letter-options label:hover {
+        color: var(--clr-btn);
+    }
+
+    .letter-options input {
+        accent-color: var(--clr-btn);
+        margin-right: 0.4rem;
+    }
+
+    .letter-options button {
+        padding: 0.2rem 0.7rem;
+        border-radius: 1rem;
+        font-size: 0.85rem;
+    }
+
+    .letter-options span {
+        display: flex;
+        gap: 0.4rem;
+    }
+
+    #letters:not(.editing) #resetCutoffs {
+        display: none;
+    }
+
+    .letter-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.5rem;
+    }
+
+    .letter-grid.plus-minus {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .cell {
+        padding: 0.5rem 0.25rem;
+        border-radius: 0.6rem;
+        text-align: center;
+        background-color: color-mix(in srgb, var(--clr-text) 5%, var(--clr-surface));
+    }
+
+    #goalCell {
+        grid-column: 1 / -1;
+    }
+
+    .cell .name {
+        font-size: 0.85rem;
+        color: var(--clr-text-2);
+    }
+
+    .cell .need {
+        font-size: 1.3rem;
+        font-weight: bold;
+        color: color-mix(in oklch, #E5484D var(--hard), #2FA84F);
+    }
+
+    .cell .need.word {
+        font-size: min(0.95rem, 4.2vw);
+        line-height: 1.95rem;
+    }
+
+    .cell.impossible .need {
+        color: var(--clr-text-3);
+    }
+
+    .cell .pts-need {
+        font-size: 0.75rem;
+        color: var(--clr-text-2);
+    }
+
+    .cell .edit {
+        display: none;
+    }
+
+    .editing .cell .edit {
+        display: block;
+        white-space: nowrap;
+    }
+
+    .editing .cell .min {
+        display: none;
+    }
+
+    .cell .min {
+        color: var(--clr-text-3);
+    }
+
+    .cell input {
+        width: 2.9rem;
+        margin-right: 0.2rem;
+        padding: 0 0.2rem;
+        border: 1px solid var(--clr-text-3);
+        border-radius: 4px;
+        text-align: center;
+        color: var(--clr-text);
+        background-color: var(--clr-input);
+        -moz-appearance: textfield;
+    }
+
+    .cell input::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        #letters {
+            transition: none;
+        }
+    }
+</style>
+<% if (locals.classes) { %>
+    <div class="class-pick">
+        <select class="classic" id="chooseClass">
+            <option value="">Pick a class or enter your grade</option>
+            <% classes.forEach((name, i) => { %>
+                <option value="<%= i %>"><%= name %></option>
+            <% }) %>
+        </select>
+    </div>
+<% } %>
+<div class="calc-mode"><button type="button" data-mode="pct">Percent</button><button type="button" data-mode="pts">Points</button></div>
+<form id="calculateFinalGrade" class="calc-form">
+    <label class="by-pct" for="currentGrade">Current grade</label>
+    <div class="by-pct pct"><input class="number-input form-control" id="currentGrade" type="number" inputmode="decimal" step="0.001" autofocus></div>
+    <label class="by-pct" for="finalWeight">Final exam is worth</label>
+    <div class="by-pct pct"><input class="number-input form-control" id="finalWeight" type="number" inputmode="decimal" step="1"></div>
+    <label class="by-pct by-cat" for="finalCategory">Or its category</label>
+    <div class="by-pct by-cat"><select class="classic" id="finalCategory"></select></div>
+    <label class="by-pct by-cat" for="categoryFinalPoints">and its points</label>
+    <div class="by-pct by-cat pts"><input class="number-input form-control" id="categoryFinalPoints" type="number" inputmode="decimal" step="0.01"></div>
+    <label class="by-pts" for="earned">Points so far</label>
+    <div class="by-pts pts"><input class="number-input form-control" id="earned" type="number" inputmode="decimal" step="0.01" aria-label="Points earned">/<input class="number-input form-control" id="possible" type="number" inputmode="decimal" step="0.01" aria-label="Points possible"></div>
+    <label class="by-pts" for="finalPoints">Final exam points</label>
+    <div class="by-pts pts"><input class="number-input form-control" id="finalPoints" type="number" inputmode="decimal" step="0.01"></div>
+    <label for="goal">Goal <small>(optional)</small></label>
+    <div class="pct"><input class="number-input form-control" id="goal" type="number" inputmode="decimal" step="0.1"></div>
+</form>
+<div id="calculatorMessage" class="alert alert-info">
+    <div style="font-weight: bold" class="messageTxt">
+        Step 1: Enter your current grade
+    </div>
+</div>
+<div id="letters">
+    <div>
+        <h2 class="need-heading">Score needed on the final</h2>
+        <div class="letter-options">
+            <label><input id="plusMinus" type="checkbox">Pluses and minuses</label>
+            <span><button id="resetCutoffs" type="button">Reset</button><button id="editCutoffs" type="button">Edit cutoffs</button></span>
+        </div>
+        <div class="letter-grid"></div>
+    </div>
+</div>
+<script>
+    let form = $("#calculateFinalGrade");
+    let message = $("#calculatorMessage");
+    let points;
+
+    form.on("input", () => form.trigger("submit"));
+
+    function setMode(mode) {
+        points = mode === "pts";
+        localStorage.setItem("calcMode", mode);
+        form.toggleClass("points", points);
+        $(".calc-mode button").each(function () {
+            $(this).toggleClass("on", this.dataset.mode === mode);
+        });
+        form.trigger("submit");
+    }
+
+    $(".calc-mode button").on("click", function () {
+        setMode(this.dataset.mode);
+    });
+
+    const SCALES = {
+        plain: [["A", 89.5], ["B", 79.5], ["C", 69.5], ["D", 59.5]],
+        plusMinus: [["A+", 97.5], ["A", 92.5], ["A-", 89.5], ["B+", 87.5], ["B", 82.5], ["B-", 79.5], ["C+", 77.5], ["C", 72.5], ["C-", 69.5], ["D+", 67.5], ["D", 62.5], ["D-", 59.5]],
+    };
+    const fmt = (x) => +x.toFixed(2) + "%";
+    let letters = $("#letters");
+    let grid = letters.find(".letter-grid");
+    let scale;
+
+    function show(cls, text) {
+        message.show().removeClass("alert-info alert-danger").addClass(cls).find(".messageTxt").text(text);
+    }
+
+    function setOpen(open) {
+        letters.css("height", open ? letters.children()[0].scrollHeight : 0);
+    }
+
+    function buildScale() {
+        let mode = $("#plusMinus").prop("checked") ? "plusMinus" : "plain";
+        localStorage.setItem("calcScale", mode);
+        let saved = JSON.parse(localStorage.getItem("calcCutoffs:" + mode) || "null");
+        scale = SCALES[mode].map(([l, t], i) => [l, saved?.[i] ?? t]);
+        grid.toggleClass("plus-minus", mode === "plusMinus").html(`<div class="cell" id="goalCell"><div class="name"></div><div class="need"></div><div class="pts-need"></div></div>`
+            + scale.map(([l, t], i) => `<div class="cell" data-i="${i}">
+                <div class="name">${l} <span class="min">${t}%+</span><span class="edit"><input type="number" inputmode="decimal" step="0.1" value="${t}" aria-label="${l} cutoff">%+</span></div>
+                <div class="need"></div>
+                <div class="pts-need"></div>
+            </div>`).join(""));
+        form.trigger("submit");
+    }
+
+    grid.on("input", "input", function () {
+        let i = $(this).closest(".cell").data("i");
+        scale[i][1] = this.valueAsNumber;
+        $(this).parent().siblings(".min").text(this.value + "%+");
+        localStorage.setItem("calcCutoffs:" + localStorage.getItem("calcScale"), JSON.stringify(scale.map(([, t]) => t)));
+        form.trigger("submit");
+    });
+    $("#plusMinus").prop("checked", (localStorage.getItem("calcScale") ?? "plusMinus") === "plusMinus").on("change", buildScale);
+    $("#editCutoffs").on("click", function () {
+        let editing = letters.toggleClass("editing").hasClass("editing");
+        $(this).toggleClass("on", editing).text(editing ? "Done" : "Edit cutoffs");
+    });
+    $("#resetCutoffs").on("click", () => {
+        localStorage.removeItem("calcCutoffs:" + localStorage.getItem("calcScale"));
+        buildScale();
+    });
+    new ResizeObserver(() => letters.css("height") !== "0px" && setOpen(true)).observe(letters.children()[0]);
+
+    form.submit(function (event) {
+        event.preventDefault();
+        let [current, weight, goal, earned, possible, finalPts] = ["currentGrade", "finalWeight", "goal", "earned", "possible", "finalPoints"]
+            .map(id => document.getElementById(id).valueAsNumber);
+
+        setOpen(false);
+        if (points) {
+            if (isNaN(earned) || isNaN(possible)) return show("alert-info", "Step 1: Enter your points so far");
+            if (earned < 0 || possible <= 0) return show("alert-danger", "Points so far have to be positive");
+            if (isNaN(finalPts)) return show("alert-info", "Step 2: Enter how many points your final is worth");
+            if (finalPts <= 0) return show("alert-danger", "Your final has to be worth more than 0 points");
+            current = earned / possible * 100;
+            weight = finalPts / (possible + finalPts) * 100;
+        } else {
+            if (isNaN(current)) return show("alert-info", "Step 1: Enter your current grade");
+            if (current < 0) return show("alert-danger", "Your current grade can't be negative");
+            if (isNaN(weight)) return show("alert-info", "Step 2: Enter how much your final is worth");
+            if (weight <= 0 || weight > 100) return show("alert-danger", "Your final has to be worth between 0% and 100%");
+        }
+
+        let base = points ? current : form.data("finalBase") ?? current;
+        let need = (target) => base + (target - current) / weight * 100;
+        $("#goalCell").toggle(!isNaN(goal)).find(".name").text("Your goal (" + fmt(goal || 0) + ")");
+        grid.find(".cell").each(function () {
+            let n = need(this.dataset.i ? scale[this.dataset.i][1] : goal);
+            this.style.setProperty("--hard", Math.min(Math.max(n, 0), 100) + "%");
+            $(this).toggleClass("impossible", n > 100)
+                .find(".need").toggleClass("word", n <= 0).text(isNaN(n) ? "-" : n <= 0 ? "Any score" : fmt(n))
+                .siblings(".pts-need").text(points && n > 0 ? +(n * finalPts / 100).toFixed(2) + "/" + finalPts + " pts" : "");
+        });
+        setOpen(true);
+
+        message.hide();
+    });
+
+    setMode(localStorage.getItem("calcMode") || "pct");
+    buildScale();
+</script>

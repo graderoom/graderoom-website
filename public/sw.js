@@ -1,6 +1,8 @@
 const OFFLINE_CACHE = "offline-v2";
 const PAGE_CACHE = "grades-page";
 const ASSETS = "assets:";
+const CALC_CACHE = "calculator";
+const CALC = "/finalgradecalculator";
 const OFFLINE = "/public/offline.html";
 const CDNS = ["cdn.jsdelivr.net", "ajax.googleapis.com", "maxcdn.bootstrapcdn.com", "stackpath.bootstrapcdn.com",
     "cdnjs.cloudflare.com", "fonts.googleapis.com", "fonts.gstatic.com"];
@@ -14,7 +16,7 @@ self.addEventListener("activate", event => {
     event.waitUntil((async () => {
         if (self.registration.navigationPreload) await self.registration.navigationPreload.enable();
         const keys = await caches.keys();
-        await Promise.all(keys.filter(key => ![OFFLINE_CACHE, PAGE_CACHE].includes(key) && !key.startsWith(ASSETS)).map(key => caches.delete(key)));
+        await Promise.all(keys.filter(key => ![OFFLINE_CACHE, PAGE_CACHE, CALC_CACHE].includes(key) && !key.startsWith(ASSETS)).map(key => caches.delete(key)));
         await self.clients.claim();
     })());
 });
@@ -46,6 +48,7 @@ async function dropAssets(keepClient) {
 
 async function clearSaved() {
     await caches.delete(PAGE_CACHE);
+    await caches.delete(CALC_CACHE);
     await dropAssets();
 }
 
@@ -64,11 +67,18 @@ async function navigate(event, url) {
                 // Login page: signed out
                 event.waitUntil(clearSaved());
             }
+        } else if (url.pathname === CALC && response.ok) {
+            const copy = response.clone();
+            event.waitUntil(caches.open(CALC_CACHE).then(cache => cache.put(CALC, copy)));
         }
         return response;
     } catch {
         if (url.pathname === "/") {
             const saved = await caches.match("/", {cacheName: PAGE_CACHE});
+            if (saved) return markOffline(saved);
+        }
+        if (url.pathname === CALC) {
+            const saved = await caches.match(CALC, {cacheName: CALC_CACHE});
             if (saved) return markOffline(saved);
         }
         return caches.match(OFFLINE);
@@ -89,7 +99,10 @@ async function asset(event) {
             const copy = response.clone();
             event.waitUntil((async () => {
                 const client = await savedClient();
-                if (client && client === event.clientId) await (await caches.open(ASSETS + client)).put(request, copy);
+                if (client && client === event.clientId) await (await caches.open(ASSETS + client)).put(request, copy.clone());
+                if (new URL((await self.clients.get(event.clientId))?.url ?? location).pathname === CALC) {
+                    await (await caches.open(CALC_CACHE)).put(request, copy);
+                }
             })());
         }
         return response;
