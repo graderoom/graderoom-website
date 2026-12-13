@@ -60,11 +60,12 @@
 - Custom class colors
 - Other teachers' classes and how many Graderoom users are in them</ul>
 - <span style="cursor: pointer" onclick="showCard('#settingsCardDisplay'); openTab(1)" class="changelog-inline-setoff">Open Appearance settings <i class="fa fa-external-link"></i></span>
-- <span class="changelog-inline-setoff">A new Final Grade Calculator</span><ul>
+- A new Final Grade Calculator<ul>
 - Shows the score you need on the final for every letter grade at once
 - Turn pluses and minuses on or off, and edit the cutoffs
 - Enter your points if your class is graded on total points
 - Works offline</ul>
+- <span style="cursor: pointer" onclick="location.href = '/finalgradecalculator'" class="changelog-inline-setoff">Open the Final Grade Calculator <i class="fa fa-external-link"></i></span>
 
 ### Fixed
 - The button on older donation notifications opened the Grades tab instead of the Account tab
