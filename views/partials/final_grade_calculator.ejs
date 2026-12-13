@@ -381,7 +381,7 @@
         $("#goalCell").toggle(!isNaN(goal)).find(".name").text("Your goal (" + fmt(goal || 0) + ")");
         grid.find(".cell").each(function () {
             let n = need(this.dataset.i ? scale[this.dataset.i][1] : goal);
-            this.style.setProperty("--hard", Math.min(Math.max(n, 0), 100) + "%");
+            this.style.setProperty("--hard", Math.min(Math.max((n - 50) * 2, 0), 100) + "%");
             $(this).toggleClass("impossible", n > 100)
                 .find(".need").toggleClass("word", n <= 0).text(isNaN(n) ? "-" : n <= 0 ? "Any score" : fmt(n))
                 .siblings(".pts-need").text(points && n > 0 ? +(n * finalPts / 100).toFixed(2) + "/" + finalPts + " pts" : "");
