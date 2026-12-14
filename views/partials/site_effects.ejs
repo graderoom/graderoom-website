@@ -143,7 +143,7 @@
     function activeThemeNameFor(isDark) {
         const pageStyle = document.getElementById("pageStyle");
         const href = pageStyle ? pageStyle.getAttribute("href") : "";
-        const themeNames = <%- JSON.stringify(_themeConstants.names.fixed) %>;
+        const themeNames = <%- json(_themeConstants.names.fixed) %>;
         const activeTheme = themeNames.find(themeName => href.includes(`/themes/${themeName}/`));
         if (activeTheme) {
             return activeTheme;
@@ -158,8 +158,8 @@
     function applyThemeBackground(isDark = typeof darkMode !== "undefined" ? darkMode : (typeof __dark !== "undefined" ? __dark : <%= theme ? "true" : "false" %>)) {
         const themeName = activeThemeNameFor(isDark);
         const background = typeof appearance !== "undefined" ? appearance.background : "<%= background %>";
-        const themeClasses = <%- JSON.stringify(_themeConstants.names.fixed.map(themeName => `theme-${themeName}`)) %>;
-        const backgroundClasses = <%- JSON.stringify(_themeConstants.backgrounds.names.all.map(backgroundName => `background-${backgroundName}`)) %>;
+        const themeClasses = <%- json(_themeConstants.names.fixed.map(themeName => `theme-${themeName}`)) %>;
+        const backgroundClasses = <%- json(_themeConstants.backgrounds.names.all.map(backgroundName => `background-${backgroundName}`)) %>;
         $("#theme-background")
             .removeClass(themeClasses.join(" "))
             .removeClass(backgroundClasses.join(" "))

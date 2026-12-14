@@ -119,7 +119,7 @@
 <% if (page === "charts") { %>
     <%- include('../partials/user/navbar.ejs', {theme: theme, page: page}); %>
 <script>
-    let alerts = <%- JSON.stringify(_alerts); %>;
+    let alerts = <%- json(_alerts); %>;
     setupTutorialPopups();
     function setupTutorialPopups() {
         $(Object.entries(alerts.tutorialStatus).filter(([, k]) => !k).map(([t]) => "#" + t.substring(0, t.length - 4)).join("Popup, ") + "Popup").addClass("always-show");
@@ -211,8 +211,8 @@
     let borders = ["rgb(255, 99, 132)", "rgb(255, 159, 64)", "rgb(255, 205, 86)", "rgb(75, 192, 192)", "rgb(54, 162, 235)", "rgb(153, 102, 255)", "rgb(201, 203, 207)"];
 
 
-    const THEME_CSS = <%- JSON.stringify(_themeConstants.css) %>;
-    const LIGHT_THEME_NAMES = <%- JSON.stringify(_themeConstants.names.light) %>;
+    const THEME_CSS = <%- json(_themeConstants.css) %>;
+    const LIGHT_THEME_NAMES = <%- json(_themeConstants.names.light) %>;
 
     function themeStylesheetFor(themeName) {
         return THEME_CSS[themeName] ?? THEME_CSS.dark;
@@ -306,11 +306,11 @@
     }
     <% } %>
 
-    let uniqueVisitData = <%- JSON.stringify(_uniqueVisitData); %>;
-    let weeklyActiveData = <%- JSON.stringify(_weeklyActiveData); %>;
-    let monthlyActiveData = <%- JSON.stringify(_monthlyActiveData); %>;
-    let gradesPostedData = <%- JSON.stringify(_gradesPostedData); %>;
-    let userData = <%- JSON.stringify(_userData); %>;
+    let uniqueVisitData = <%- json(_uniqueVisitData); %>;
+    let weeklyActiveData = <%- json(_weeklyActiveData); %>;
+    let monthlyActiveData = <%- json(_monthlyActiveData); %>;
+    let gradesPostedData = <%- json(_gradesPostedData); %>;
+    let userData = <%- json(_userData); %>;
 
 
     // Fill in holes
@@ -338,7 +338,7 @@
     }
 
     let updated = new Date(<%= lastUpdated - 24 * 60 * 60 * 1000 %>);
-    let count = <%- JSON.stringify(_loggedInData.data.value) %>;
+    let count = <%- json(_loggedInData.data.value) %>;
     $("#user-desc").text(`${Object.values(userData.slice(-1)[0].y).reduce((a, b) => a + b, 0)} total real user(s) as of ${updated.toDateString()}.`);
     $("#curr-logins").text(`${count.uniqueCount} user(s) online now, in ${count.count} tab(s).`);
     let weekdayPostedData = Array(7).fill(0);

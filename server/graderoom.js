@@ -67,6 +67,8 @@ mongo.config(mongoUrl, productionEnv, isBetaServer).then(() => {
         app.use(bodyParser.urlencoded({limit: '1mb', extended: true}));
 
         app.set("view engine", "ejs"); // set up ejs for templating #todo do we want this
+        // For JSON inside <script>: a "</script>" or line separator in a string would end or break the script
+        app.locals.json = value => JSON.stringify(value)?.replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 
         // required for passport
         let {RedisStore} = require("connect-redis");

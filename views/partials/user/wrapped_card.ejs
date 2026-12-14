@@ -452,9 +452,9 @@
     }
 </style>
 <script>
-    const wrappedSemesterList = <%- JSON.stringify(wrapped.semesters) %>;
+    const wrappedSemesterList = <%- json(wrapped.semesters) %>;
     const wrappedNewest = "<%= wrapped.newest %>";
-    const wrappedColors = <%- JSON.stringify(_appearance.classColors) %>;
+    const wrappedColors = <%- json(_appearance.classColors) %>;
     const wrappedLogo = "/public/resources/<%= theme === true ? "dark_mode" : "light_mode" %>/logo.png";
     const wrappedKey = (s) => s.term + s.semester;
     const wrappedName = (s) => s.semester === "S1" ? `Fall 20${s.term.substring(0, 2)}` : `Spring 20${s.term.substring(3)}`;

@@ -43,7 +43,7 @@
 <% if (page === "charts") { %>
     <%- include('../partials/user/navbar.ejs', {theme: theme, page: page}); %>
     <script>
-        let alerts = <%- JSON.stringify(_alerts); %>;
+        let alerts = <%- json(_alerts); %>;
         setupTutorialPopups();
         function setupTutorialPopups() {
             $(Object.entries(alerts.tutorialStatus).filter(([, k]) => !k).map(([t]) => "#" + t.substring(0, t.length - 4)).join("Popup, ") + "Popup").addClass("always-show");

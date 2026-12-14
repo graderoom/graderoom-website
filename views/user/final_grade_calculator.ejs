@@ -65,8 +65,8 @@
 
 <script>
 
-    let data = <%- JSON.stringify(_gradeData); %>;
-    let weights = <%- JSON.stringify(_weightData); %>;
+    let data = <%- json(_gradeData); %>;
+    let weights = <%- json(_weightData); %>;
 
     function setInput(id, value) {
         document.getElementById(id).value = value;
@@ -113,7 +113,7 @@
         form.trigger("submit");
     });
 
-    let alerts = <%- JSON.stringify(_alerts); %>;
+    let alerts = <%- json(_alerts); %>;
 
     setupTutorialPopups();
     function setupTutorialPopups() {
@@ -213,8 +213,8 @@
     }
 
 
-    const THEME_CSS = <%- JSON.stringify(_themeConstants.css) %>;
-    const LIGHT_THEME_NAMES = <%- JSON.stringify(_themeConstants.names.light) %>;
+    const THEME_CSS = <%- json(_themeConstants.css) %>;
+    const LIGHT_THEME_NAMES = <%- json(_themeConstants.names.light) %>;
 
     function themeStylesheetFor(themeName) {
         return THEME_CSS[themeName] ?? THEME_CSS.dark;

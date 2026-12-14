@@ -108,8 +108,8 @@
     </div>
 </div>
 <script>
-    const THEME_CSS = <%- JSON.stringify(_themeConstants.css) %>;
-    const LIGHT_THEME_NAMES = <%- JSON.stringify(_themeConstants.names.light) %>;
+    const THEME_CSS = <%- json(_themeConstants.css) %>;
+    const LIGHT_THEME_NAMES = <%- json(_themeConstants.names.light) %>;
 
     function themeStylesheetFor(themeName) {
         return THEME_CSS[themeName] ?? THEME_CSS.dark;
