@@ -134,6 +134,8 @@ Bellarmine has no sync card. Its sync UI is `#syncControl`, a chip first in the 
 ### Frontend
 
 No build pipeline. EJS templates in `views/` with inline JavaScript. Static assets served from `public/`.
+Embed data in a page with `<%- json(x) %>` (`app.locals.json` in `graderoom.js`), never `<%- JSON.stringify(x) %>`:
+synced strings (assignment, class and teacher names) aren't escaped anywhere else, and a `</script>` in one would run.
 
 - `views/user/` — Authenticated pages (grades dashboard, settings)
 - `views/viewer/` — Public/login pages

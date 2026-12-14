@@ -55,6 +55,7 @@
 ## [Stable 9.0.4] - 2026-12-14
 ### Improved
 - The Hologlass background is now soft spotlights behind frosted glass
+- While Graderoom restarts for an update, the page now says so and loads on its own when it's back
 
 ### Fixed
 - Backgrounds didn't follow your device's light or dark mode when seasonal effects were off
