@@ -108,8 +108,8 @@ const allowedBackgrounds = Constants.themes.backgrounds.names.all;
 function getDailyLoggedOutBackground() {
     const {seasonal, promo} = Constants.themes.backgrounds.names;
     const backgrounds = allowedBackgrounds.filter(b => b !== "default" && (!seasonal.includes(b) || promo.includes(b)));
-    const today = new Date();
-    const dayIndex = Math.floor(today.getTime() / (24 * 60 * 60 * 1000));
+    const today = new Date().toLocaleDateString("en-CA", {timeZone: "America/Los_Angeles"});
+    const dayIndex = Date.parse(today) / (24 * 60 * 60 * 1000);
     return backgrounds[dayIndex % backgrounds.length] ?? "default";
 }
 
