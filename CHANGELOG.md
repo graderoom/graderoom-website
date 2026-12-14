@@ -52,6 +52,13 @@
 ## [Known Issues] - <em>Send bug reports in More > Send Feedback</em><br><em>Only issues in the stable version will be listed here</em>
 - None
 
+## [Stable 9.0.4] - 2026-12-14
+### Improved
+- The Hologlass background is now soft spotlights behind frosted glass
+
+### Fixed
+- Backgrounds didn't follow your device's light or dark mode when seasonal effects were off
+
 ## [Stable 9.0.3] - 2026-12-14
 ### Fixed
 - Signing in on a school network sometimes said "Too many attempts"

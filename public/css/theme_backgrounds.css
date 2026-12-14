@@ -70,10 +70,6 @@
     display: none;
 }
 
-:is(#theme-background, .bg-preview).background-hologlass .theme-background-details {
-    display: none;
-}
-
 :is(#theme-background, .bg-preview).background-winter-logo {
     background-image: var(--bg-winter-gradient, linear-gradient(to top, #111827 20%, #1D4ED8 80%));
 }
@@ -127,58 +123,37 @@
     content: none;
 }
 
-/* Nebula and hologlass animate only transform and opacity, which the compositor runs without repainting.
-   Their color filters are static, and nothing filters :is(#theme-background, .bg-preview) itself, which holds the snow.
+/* Nebula animates only transform and opacity, which the compositor runs without repainting.
+   Its color filters are static, and nothing filters :is(#theme-background, .bg-preview) itself, which holds the snow.
    The color shift is .theme-background-tint, a copy of the ::before layer filtered to the end hue and
    cross-faded with it on the same drift, so the two stay lined up */
 :is(#theme-background, .bg-preview).background-hologlass {
-    --bg-tint-opacity: var(--bg-hologlass-sheen-opacity, 0.42);
-    background:
-            radial-gradient(ellipse 78% 58% at 12% 18%, var(--bg-hologlass-glow-1, rgba(56, 189, 248, 0.34)), transparent 62%),
-            radial-gradient(ellipse 70% 52% at 88% 16%, var(--bg-hologlass-glow-2, rgba(236, 72, 153, 0.28)), transparent 60%),
-            radial-gradient(ellipse 82% 62% at 58% 92%, var(--bg-hologlass-glow-3, rgba(250, 204, 21, 0.20)), transparent 64%),
-            linear-gradient(var(--bg-hologlass-angle-1, 124deg), transparent 3%, var(--bg-hologlass-pane-1, rgba(255, 255, 255, 0.12)) 20%, transparent 37%, var(--bg-hologlass-pane-2, rgba(125, 211, 252, 0.12)) 62%, transparent 82%),
-            linear-gradient(var(--bg-hologlass-angle-2, 58deg), transparent 8%, var(--bg-hologlass-pane-3, rgba(244, 114, 182, 0.12)) 38%, transparent 66%),
-            linear-gradient(var(--bg-hologlass-angle-3, 158deg), transparent 12%, var(--bg-hologlass-edge, rgba(255, 255, 255, 0.16)) 50%, transparent 54%),
-            linear-gradient(145deg, var(--bg-hologlass-base, #0F172A), var(--bg-hologlass-base-2, #111827));
-    background-size: 118% 118%, 116% 116%, 120% 120%, 130% 130%, 125% 125%, 118% 118%, auto;
-    background-position: var(--bg-hologlass-pos-start, 0% 0%, 100% 0%, 55% 100%, 46% 48%, 52% 50%, 50% 50%, center);
+    background: var(--bg-hologlass-base, #0B0E18);
 }
 
-:is(#theme-background, .bg-preview).background-hologlass::before,
-:is(#theme-background, .bg-preview).background-hologlass .theme-background-tint {
+:is(#theme-background, .bg-preview).background-hologlass::before {
     content: "";
     position: absolute;
-    inset: -16%;
-    opacity: var(--bg-hologlass-sheen-opacity, 0.42);
-    filter: saturate(var(--bg-hologlass-color-saturation-start, 1.05)) hue-rotate(var(--bg-hologlass-color-hue-start, -12deg));
-    will-change: transform, opacity;
-    animation: hologlass-sheen var(--bg-hologlass-sheen-duration, 36s) ease-in-out infinite alternate,
-            bg-tint-out var(--bg-hologlass-color-duration, 24s) ease-in-out infinite alternate;
-    animation-delay: var(--bg-hologlass-sheen-delay, 0s), var(--bg-hologlass-color-delay, 0s);
+    inset: -10%;
+    will-change: transform;
+    animation: hologlass-drift 40s ease-in-out infinite alternate;
     background:
-            linear-gradient(var(--bg-hologlass-sheen-angle-1, 112deg), transparent 10%, var(--bg-hologlass-sheen-1, rgba(255, 255, 255, 0.20)) 28%, transparent 44%),
-            linear-gradient(var(--bg-hologlass-sheen-angle-2, 68deg), transparent 24%, var(--bg-hologlass-sheen-2, rgba(56, 189, 248, 0.18)) 52%, transparent 76%),
-            linear-gradient(var(--bg-hologlass-sheen-angle-3, 150deg), transparent 18%, var(--bg-hologlass-sheen-3, rgba(236, 72, 153, 0.16)) 58%, transparent 86%);
+            radial-gradient(circle at 18% 28%, var(--bg-hologlass-glow-1, #2563EB), transparent 28%),
+            radial-gradient(circle at 82% 22%, var(--bg-hologlass-glow-2, #DB2777), transparent 26%),
+            radial-gradient(circle at 55% 75%, var(--bg-hologlass-glow-3, #7C3AED), transparent 30%);
 }
 
-:is(#theme-background, .bg-preview).background-hologlass .theme-background-tint {
-    opacity: 0;
-    filter: saturate(var(--bg-hologlass-color-saturation-end, 1.32)) hue-rotate(var(--bg-hologlass-color-hue-end, 24deg));
-    animation-name: hologlass-sheen, bg-tint-in;
+/* Hologlass turns the page's surfaces to glass, using each theme's --clr-*-glass */
+:root:has(#theme-background.background-hologlass) {
+    --clr-surface: var(--clr-surface-glass);
+    --clr-surface-alt: var(--clr-surface-alt-glass, var(--clr-surface));
+    --clr-surface-deep: var(--clr-surface-deep-glass, var(--clr-surface));
 }
 
-:is(#theme-background, .bg-preview).background-hologlass::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    opacity: var(--bg-hologlass-vignette-opacity, 0.34);
-    will-change: transform, opacity;
-    animation: hologlass-vignette 52s ease-in-out infinite alternate;
-    background:
-            radial-gradient(ellipse 96% 80% at -24% 116%, var(--bg-hologlass-wash-1, rgba(255, 255, 255, 0.10)), transparent 74%),
-            radial-gradient(ellipse 86% 72% at 124% -20%, var(--bg-hologlass-wash-2, rgba(125, 211, 252, 0.10)), transparent 72%),
-            linear-gradient(150deg, transparent 24%, var(--bg-hologlass-vignette-soft, rgba(0, 0, 0, 0.14)) 100%);
+:root:has(#theme-background.background-hologlass) :is(nav, #classLinks, #termSwitcher, #notificationPanel, .card, .dropdown-menu,
+    .notification-card, .chart-container, #showMaxGPA, .weightGPA, .blurred-background) {
+    backdrop-filter: blur(24px) saturate(1.4);
+    -webkit-backdrop-filter: blur(24px) saturate(1.4);
 }
 
 :is(#theme-background, .bg-preview).background-nebula {
@@ -253,6 +228,12 @@
     }
 }
 
+@keyframes hologlass-drift {
+    to {
+        transform: translate3d(3%, -2%, 0) rotate(4deg) scale(1.06);
+    }
+}
+
 @keyframes nebula-drift {
     from {
         transform: translate3d(-1.5%, -1%, 0) scale(1.02) rotate(-1deg);
@@ -275,28 +256,6 @@
     }
 }
 
-@keyframes hologlass-sheen {
-    from {
-        transform: translate3d(-2%, -1%, 0) scale(1.03);
-        opacity: calc(var(--bg-hologlass-sheen-opacity, 0.42) * 0.82);
-    }
-    to {
-        transform: translate3d(2%, 1%, 0) scale(1.08);
-        opacity: var(--bg-hologlass-sheen-opacity, 0.42);
-    }
-}
-
-@keyframes hologlass-vignette {
-    from {
-        transform: scale(1);
-        opacity: var(--bg-hologlass-vignette-opacity, 0.34);
-    }
-    to {
-        transform: scale(1.03);
-        opacity: calc(var(--bg-hologlass-vignette-opacity, 0.34) * 0.78);
-    }
-}
-
 body:has(#notificationPanel.active) :is(#theme-background, .bg-preview),
 body:has(#notificationPanel.active) :is(#theme-background, .bg-preview)::before,
 body:has(#notificationPanel.active) :is(#theme-background, .bg-preview)::after,
@@ -305,9 +264,7 @@ body:has(#notificationPanel.active) :is(#theme-background, .bg-preview) .theme-b
 }
 
 @media (prefers-reduced-motion: reduce) {
-    :is(#theme-background, .bg-preview).background-hologlass,
     :is(#theme-background, .bg-preview).background-hologlass::before,
-    :is(#theme-background, .bg-preview).background-hologlass::after,
     :is(#theme-background, .bg-preview).background-nebula::before,
     :is(#theme-background, .bg-preview).background-nebula::after,
     :is(#theme-background, .bg-preview) .theme-background-tint {

@@ -490,14 +490,7 @@
                 setTimeout(() => {
                     document.getElementById("fade").disabled = true;
                 }, 500);
-                if (appearance.seasonalEffects) {
-                    init = performance.now();
-                    if (darkMode === false) {
-                        applyThemeBackground(false);
-                    } else if (darkMode) {
-                        applyThemeBackground(true);
-                    }
-                }
+                applyThemeBackground(darkMode);
             }
         } else {
             darkMode = false;
@@ -509,14 +502,7 @@
                 setTimeout(() => {
                     document.getElementById("fade").disabled = true;
                 }, 500);
-                if (appearance.seasonalEffects) {
-                    init = performance.now();
-                    if (darkMode === false) {
-                        applyThemeBackground(false);
-                    } else if (darkMode) {
-                        applyThemeBackground(true);
-                    }
-                }
+                applyThemeBackground(darkMode);
             }
         }
     }

@@ -574,8 +574,11 @@
                                         style="margin: 0; display: flex"
                                         type="checkbox"
                                         name="blurEffects"
-                                <% if (_appearance.blurEffects) { %>
+                                <% if (_appearance.blurEffects || _appearance.background === "hologlass") { %>
                                         checked="checked"
+                                        <% } %>
+                                <% if (_appearance.background === "hologlass") { %>
+                                        disabled
                                         <% } %>
                                         onchange="changeSetting('theme', {mode: appearance.mode, blurEffects: !appearance.blurEffects})"
                                 >

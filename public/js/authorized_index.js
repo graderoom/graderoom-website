@@ -326,10 +326,11 @@ $.get("/donationProgress", function (data) {
                                 markThemeTile("backgroundPreset", settings[key]);
                                 updateBackgroundBadge("backgroundBadge", settings[key]);
                                 applyThemeBackground();
+                                lockBlurToggle();
                                 break;
                             case "blurEffects":
-                                $("#blurEffectsToggle").prop("checked", settings[key]);
                                 appearance.blurEffects = settings[key];
+                                lockBlurToggle();
                                 if (!appearance.blurEffects) {
                                     $("#blur_base, #blur_responsive").prop("disabled", true);
                                 } else {
@@ -633,6 +634,12 @@ $.get("/donationProgress", function (data) {
                     }
                     break;
             }
+        }
+
+        // Hologlass includes the blur effects
+        function lockBlurToggle() {
+            const hologlass = appearance.background === "hologlass";
+            $("#blurEffectsToggle").prop({checked: hologlass || appearance.blurEffects, disabled: hologlass});
         }
 
         const THEME_SETTINGS = ["mode", "darkModeStart", "darkModeFinish", "seasonalEffects", "blurEffects", "background", "lightTheme", "darkTheme"];
@@ -981,9 +988,7 @@ $.get("/donationProgress", function (data) {
         $(".navbar").toggleClass("navbar-dark", darkMode).toggleClass("navbar-light", !darkMode);
         setupDiscord();
         setupClassTables(undefined, true);
-        if (appearance.seasonalEffects) {
-            applyThemeBackground(darkMode);
-        }
+        applyThemeBackground(darkMode);
         return oldDarkMode !== nextDarkMode;
     }
 
@@ -1122,14 +1127,7 @@ $.get("/donationProgress", function (data) {
                         document.getElementById("fade").disabled = true;
                         setupClassTables(undefined, true);
                     }, 500);
-                    if (appearance.seasonalEffects) {
-                        init = performance.now();
-                        if (darkMode === false) {
-                            applyThemeBackground(false);
-                        } else if (darkMode) {
-                            applyThemeBackground(true);
-                        }
-                    }
+                    applyThemeBackground(darkMode);
                 }
             } else {
                 darkMode = false;
@@ -1144,14 +1142,7 @@ $.get("/donationProgress", function (data) {
                         setupClassTables(undefined, true);
                         setupDiscord();
                     }, 500);
-                    if (appearance.seasonalEffects) {
-                        init = performance.now();
-                        if (darkMode === false) {
-                            applyThemeBackground(false);
-                        } else if (darkMode) {
-                            applyThemeBackground(true);
-                        }
-                    }
+                    applyThemeBackground(darkMode);
                 }
             }
         }

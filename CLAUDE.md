@@ -302,6 +302,9 @@ and backgrounds). The Discord bot (graderoomba) reads only `donoData.premium` fr
   - **Promo:** `_promoBackgrounds` work like the promo themes. Christmas and winter mix fixed colors into the theme's
     `--clr-*` variables, so they have no per-theme file and `/theme/background.css` sends empty CSS for them. The
     logged-out page's daily rotation only includes the `seasonal` backgrounds while their promo runs
+  - **Hologlass** also turns the page to glass: while it's the background, `theme_backgrounds.css` swaps
+    `--clr-surface`, `-alt` and `-deep` for the theme's translucent `--clr-*-glass` values (set in each theme's
+    `hologlass.css`) and blurs behind the main surfaces. The Blur effects toggle shows on and locked meanwhile
 - A NEW pill (`newBadge` in `dbHelpers.js`) shows on Settings and the Appearance tab while the promo runs, until the
   user opens Appearance once (`openTab(1)` posts `/seenBadge`, saved to `seenBadges` on their doc, which is in the
   `deserializeUser` projection). For the next one, change the id. The Settings menu's Appearance item gets the pill too,
