@@ -151,9 +151,16 @@
 }
 
 :root:has(#theme-background.background-hologlass) :is(nav, #classLinks, #termSwitcher, #notificationPanel, .card, .dropdown-menu,
-    .notification-card, .chart-container, #showMaxGPA, .weightGPA, .blurred-background) {
+    .notification-card, .chart-container, #showMaxGPA, .weightGPA, .blurred-background, .add-assignment-container, #rowMenu,
+    [class^="popup-"]) {
     backdrop-filter: blur(24px) saturate(1.4);
     -webkit-backdrop-filter: blur(24px) saturate(1.4);
+}
+
+/* Things that open over text need more frost to stay readable */
+:root:has(#theme-background.background-hologlass) :is(.dropdown-menu, .notification-card, .add-assignment-container, #rowMenu,
+    [class^="popup-"]) {
+    background-color: rgb(from var(--clr-surface) r g b / 0.85) !important;
 }
 
 :is(#theme-background, .bg-preview).background-nebula {
