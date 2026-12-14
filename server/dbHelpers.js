@@ -250,6 +250,10 @@ exports.makeUser = async (school, username, password, schoolUsername, isAdmin, b
             return resolve({success: false, message: err});
         }
 
+        if (!Object.values(Schools).includes(school)) {
+            return resolve({success: false, message: 'Please select your school.'});
+        }
+
         // Validate email address
         if (!this.validateEmail(schoolUsername, school)) {
             return resolve({
