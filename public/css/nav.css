@@ -5,7 +5,7 @@ nav {
     color: var(--clr-text);
 }
 
-nav h1 {
+nav h1, nav .h1 {
     font-family: "Montserrat", sans-serif;
     margin-bottom: 0;
     color: var(--clr-text);
