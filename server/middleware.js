@@ -72,16 +72,22 @@ const deviceOf = function (req) {
     return {os: os, mobile: mobile, key: mobile ? `${os}-mobile` : os};
 };
 
-const authRateLimit = setRateLimit({
+// Per account so students behind one school IP don't use up each other's attempts, plus a looser
+// per-IP cap against one address trying many accounts
+const authLimit = (max, keyGenerator) => setRateLimit({
     windowMs: 15 * 60 * 1000,
-    max: 10,
-    keyGenerator: (req) => req.ip,
+    max: max,
+    keyGenerator: keyGenerator,
     handler: (req, res) => {
         let login = req.path === "/login";
         req.flash(login ? "loginMessage" : "forgotPasswordMsg", "Too many attempts. Please try again in a few minutes.");
         res.redirect(login ? "/" : req.path);
     },
 });
+const authRateLimit = [
+    authLimit(300, (req) => req.ip),
+    authLimit(10, (req) => `${req.ip}:${String(req.body?.username ?? req.body?.email ?? "").toLowerCase()}`),
+];
 
 module.exports = {
     authRateLimit,

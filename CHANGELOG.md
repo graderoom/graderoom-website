@@ -52,6 +52,10 @@
 ## [Known Issues] - <em>Send bug reports in More > Send Feedback</em><br><em>Only issues in the stable version will be listed here</em>
 - None
 
+## [Stable 9.0.3] - 2026-12-14
+### Fixed
+- Signing in on a school network sometimes said "Too many attempts"
+
 ## [Stable 9.0.2] - 2026-12-13 - 🎁 A Christmas Present 🎄
 ### Improved
 - Everything <span class="plus label-background"><span class="plus-label">PLUS</span></span> unlocked is now free<ul>
