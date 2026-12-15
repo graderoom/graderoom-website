@@ -1,6 +1,48 @@
     let gpaButtons = $("#gpaDetailsCard .tablinks");
+    // Letters tried out in GPA details, by "term|semester|class", and each tab's GPA without them. Only for this page view
+    let gpaWhatIf = {};
+    let actualGpa = {};
+    let ignoreWhatIf = false;
+    const whatIfLetter = (key, actual) => ignoreWhatIf ? actual : gpaWhatIf[key] ?? actual;
+    const whatIfCell = (key, actual, letter) => `<select class="classic gpa-what-if${key in gpaWhatIf ? " changed" : ""}" data-key="${_.escape(key)}" data-actual="${_.escape(actual)}" aria-label="Try a grade">` +
+        [...new Set([actual, "A", "B", "C", "D", "F"])].map(l => `<option${l === letter ? " selected" : ""}>${_.escape(l)}</option>`).join("") + `</select>` +
+        `<button type="button" class="gpa-what-if-reset${key in gpaWhatIf ? " shown" : ""}" data-key="${_.escape(key)}" title="Put back ${_.escape(actual)}" aria-label="Put back ${_.escape(actual)}"><i class="fa fa-undo"></i></button>`;
+    const showGpa = (tab, quotient) => {
+        if (ignoreWhatIf) return actualGpa[tab] = quotient;
+        return Object.keys(gpaWhatIf).length && actualGpa[tab] !== quotient ? `<span class="gpa-what-if-total" title="Actual: ${actualGpa[tab]}">${quotient}</span>` : quotient;
+    };
+    const redrawWhatIf = (el) => {
+        let scrolled = $(el).parents().get().map(e => [e, e.scrollTop]);
+        setupGpaDetails(true, false);
+        scrolled.forEach(([e, top]) => e.scrollTop = top);
+    };
+    $("#gpaDetailsCard").on("change", ".gpa-what-if", function () {
+        if (this.value === this.dataset.actual) {
+            delete gpaWhatIf[this.dataset.key];
+        } else {
+            gpaWhatIf[this.dataset.key] = this.value;
+        }
+        redrawWhatIf(this);
+    }).on("click", ".gpa-what-if-reset", function (e) {
+        e.preventDefault();
+        delete gpaWhatIf[this.dataset.key];
+        redrawWhatIf(this);
+    });
+    $("#gpaWhatIfResetAll").on("click keydown", function (e) {
+        if (e.type === "keydown" && e.key !== "Enter") return;
+        gpaWhatIf = {};
+        redrawWhatIf(this);
+    });
 
     function setupGpaDetails(setup = false, show = true) {
+        if (setup && Object.keys(gpaWhatIf).length) {
+            ignoreWhatIf = true;
+            setupSemesterGpaDetails();
+            setupCumulativeGpaDetails();
+            setupUC_CSUGpaDetails();
+            ignoreWhatIf = false;
+        }
+        $("#gpaWhatIfResetAll").toggleClass("shown", Object.keys(gpaWhatIf).length > 0);
         if (setup) {
             maxGpaDetailsTab = 0;
             if (setupSemesterGpaDetails()) {
@@ -53,10 +95,12 @@
         // Now add the rows
         for (let i = 0; i < _data.length; i++) {
             let class_name = _data[i].class_name;
-            let letterGrade = _data[i].overall_letter || getLetterGrade(getOverallGrade(i));
-            if (noGpaLetters.includes(letterGrade)) {
+            let actualLetter = _data[i].overall_letter || getLetterGrade(getOverallGrade(i));
+            if (noGpaLetters.includes(actualLetter)) {
                 continue;
             }
+            let key = `${term}|${semester}|${class_name}`;
+            let letterGrade = whatIfLetter(key, actualLetter);
             let class_type = relClassData[class_name].classType;
             if (class_type === "non-academic") {
                 continue;
@@ -116,12 +160,13 @@
             creditPoints = `<td>` + gpaPoints + `</td><td colspan="2"><b>×</b></td><td>` + credits + `</td><td colspan="2"><b>=</b></td><td><b>` + creditPoints + `</b></td>`;
 
             // Create and add row
-            let row = $(`<tr><td>` + class_name + `</td><td>` + class_type + `</td><td>` + letterGrade + `</td>` + creditPoints + `</tr>`);
+            let row = $(`<tr><td>` + _.escape(class_name) + `</td><td>` + class_type + `</td><td>` + whatIfCell(key, actualLetter, letterGrade) + `</td>` + creditPoints + `</tr>`);
             semesterGpaDetailsTable.append(row);
         }
 
         // Create footers
         let quotient = (Math.round((totalCreditPoints / totalCredits) * 1000) / 1000).toFixed(3);
+        quotient = showGpa("semester", quotient);
         totalCreditPoints = (Math.round(totalCreditPoints * 100) / 100).toFixed(2);
         totalCredits = (Math.round(totalCredits * 100) / 100).toFixed(2);
 
@@ -132,8 +177,6 @@
         let final = $(`<tr><th colspan="5"><span class="weighted">Weighted </span>GPA Calculation (Total Credit Points / Total Credits)</th><th>` + totalCreditPoints + `</th><th>/</th><th>` +
             totalCredits + `</th><th>=</th><th>` + quotient + `</th></tr>`)
         semesterGpaDetailsTable.append(final);
-
-
         // Show the button
         if (_data.length) {
             $(gpaButtons[0]).show();
@@ -196,7 +239,9 @@
                 for (let k = 0; k < gradeHistoryLetters[years[i]][semesters[j]].length; k++) {
                     let classObject = gradeHistoryLetters[years[i]][semesters[j]][k];
                     let class_name = Object.keys(classObject)[0];
-                    let letterGrade = Object.values(classObject)[0] || (term === years[i] && semester === semesters[j] ? getLetterGrade(getOverallGrade(k)) : false);
+                    let actualLetter = Object.values(classObject)[0] || (term === years[i] && semester === semesters[j] ? getLetterGrade(getOverallGrade(k)) : false);
+                    let key = `${years[i]}|${semesters[j]}|${class_name}`;
+                    let letterGrade = whatIfLetter(key, actualLetter);
                     if (noGpaLetters.includes(letterGrade) || summerSkipped(gradYear - 3 + i, semesters[j], class_name)) {
                         continue;
                     }
@@ -256,14 +301,14 @@
                     creditPoints = `<td>` + gpaPoints + `</td><td colspan="2"><b>×</b></td><td>` + credits + `</td><td colspan="2"><b>=</b></td><td><b>` + creditPoints + `</b></td>`;
 
                     // Create and add row
-                    let row = $(`<tr><td>` + class_name + `</td><td>` + class_type + `</td><td>` + letterGrade + `</td>` + creditPoints + `</tr>`);
+                    let row = $(`<tr><td>` + _.escape(class_name) + `</td><td>` + class_type + `</td><td>` + whatIfCell(key, actualLetter, letterGrade) + `</td>` + creditPoints + `</tr>`);
                     cumulativeGpaDetailsTable.append(row);
                 }
             }
         }
 
         // Create footers
-        let quotient = (Math.round(totalCreditPoints / totalCredits * 1000) / 1000).toFixed(3);
+        let quotient = showGpa("cumulative", (Math.round(totalCreditPoints / totalCredits * 1000) / 1000).toFixed(3));
         totalCreditPoints = (Math.round(totalCreditPoints * 100) / 100).toFixed(2);
         totalCredits = (Math.round(totalCredits * 100) / 100).toFixed(2);
 
@@ -336,7 +381,9 @@
             for (let c = 0; c < classes.length; c++) {
                 let classObject = classes[c];
                 let class_name = Object.keys(classObject)[0];
-                let letterGrade = Object.values(classObject)[0] || (term === ninth && semester === "S3" ? getLetterGrade(getOverallGrade(c)) : false);
+                let actualLetter = Object.values(classObject)[0] || (term === ninth && semester === "S3" ? getLetterGrade(getOverallGrade(c)) : false);
+                let key = `${ninth}|${"S3"}|${class_name}`;
+                let letterGrade = whatIfLetter(key, actualLetter);
                 if (noGpaLetters.includes(letterGrade) || summerSkipped(gradYear - 3, "S3", class_name)) {
                     continue;
                 }
@@ -385,7 +432,7 @@
                 }
 
                 // Create and add row
-                let row = $(`<tr><td>` + class_name + `</td><td>` + uc_class_type + `</td><td>` + letterGrade + `</td><td>` + gpaPoints + `</td><td>` + honors_point + `</td><td>` +
+                let row = $(`<tr><td>` + _.escape(class_name) + `</td><td>` + uc_class_type + `</td><td>` + whatIfCell(key, actualLetter, letterGrade) + `</td><td>` + gpaPoints + `</td><td>` + honors_point + `</td><td>` +
                     tenthHonorsPoints + `</td><td>--</td></tr>`);
                 uc_csuGpaDetailsTable.append(row);
             }
@@ -407,7 +454,9 @@
                 for (let c = 0; c < classes.length; c++) {
                     let classObject = classes[c];
                     let class_name = Object.keys(classObject)[0];
-                    let letterGrade = Object.values(classObject)[0] || (term === tenth && semester === semesters[s] ? getLetterGrade(getOverallGrade(c)) : false);
+                    let actualLetter = Object.values(classObject)[0] || (term === tenth && semester === semesters[s] ? getLetterGrade(getOverallGrade(c)) : false);
+                    let key = `${tenth}|${semesters[s]}|${class_name}`;
+                    let letterGrade = whatIfLetter(key, actualLetter);
                     if (noGpaLetters.includes(letterGrade) || summerSkipped(gradYear - 2, semesters[s], class_name)) {
                         continue;
                     }
@@ -457,7 +506,7 @@
                     }
 
                     // Create and add row
-                    let row = $(`<tr><td>` + class_name + `</td><td>` + uc_class_type + `</td><td>` + letterGrade + `</td><td>` + gpaPoints + `</td><td>` + honors_point + `</td><td>` +
+                    let row = $(`<tr><td>` + _.escape(class_name) + `</td><td>` + uc_class_type + `</td><td>` + whatIfCell(key, actualLetter, letterGrade) + `</td><td>` + gpaPoints + `</td><td>` + honors_point + `</td><td>` +
                         tenthHonorsPoints + `</td><td>--</td></tr>`);
                     uc_csuGpaDetailsTable.append(row);
                 }
@@ -480,7 +529,9 @@
                 for (let c = 0; c < classes.length; c++) {
                     let classObject = classes[c];
                     let class_name = Object.keys(classObject)[0];
-                    let letterGrade = Object.values(classObject)[0] || (term === eleventh && semester === semesters[s] ? getLetterGrade(getOverallGrade(c)) : false);
+                    let actualLetter = Object.values(classObject)[0] || (term === eleventh && semester === semesters[s] ? getLetterGrade(getOverallGrade(c)) : false);
+                    let key = `${eleventh}|${semesters[s]}|${class_name}`;
+                    let letterGrade = whatIfLetter(key, actualLetter);
                     if (noGpaLetters.includes(letterGrade) || summerSkipped(gradYear - 1, semesters[s], class_name)) {
                         continue;
                     }
@@ -530,7 +581,7 @@
                     }
 
                     // Create and add row
-                    let row = $(`<tr><td>` + class_name + `</td><td>` + uc_class_type + `</td><td>` + letterGrade + `</td><td>` + gpaPoints + `</td><td>` + honors_point + `</td><td>` +
+                    let row = $(`<tr><td>` + _.escape(class_name) + `</td><td>` + uc_class_type + `</td><td>` + whatIfCell(key, actualLetter, letterGrade) + `</td><td>` + gpaPoints + `</td><td>` + honors_point + `</td><td>` +
                         tenthHonorsPoints + `</td><td>` + eleventhHonorsPoints + `</td></tr>`);
                     uc_csuGpaDetailsTable.append(row);
                 }
@@ -543,7 +594,7 @@
             eleventhHonorsPoints + ` <small>11<sup>TH</sup></small> = ` + totalPoints + ` <small>TOTAL</small></th></tr>`)
         uc_csuGpaDetailsTable.append(totals);
 
-        let quotient = (Math.round(totalPoints / numClasses * 1000) / 1000).toFixed(3);
+        let quotient = showGpa("uc", (Math.round(totalPoints / numClasses * 1000) / 1000).toFixed(3));
 
         let final = $(`<tr><th colspan="2">GPA Calculation (Total Points / # Semesters of UC Approved Classes)</th><th>` + totalPoints + ` <small>POINTS</small></th><th>/</th><th>` + numClasses +
             ` <small>CLASSES</small></th><th>=</th><th>` + quotient + `</th></tr>`)

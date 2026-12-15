@@ -621,3 +621,46 @@ th.toolTab {
 .rename-category-input.is-invalid {
     outline-color: #E74C3C !important;
 }
+
+.gpa-what-if {
+    width: 4rem;
+    cursor: pointer;
+}
+
+.gpa-what-if.changed, .gpa-what-if-total {
+    color: var(--clr-btn-text);
+    background-color: var(--clr-btn);
+    border-radius: 0.2rem;
+}
+
+.gpa-what-if-total {
+    padding: 0 0.3rem;
+}
+
+.gpa-what-if-reset {
+    visibility: hidden;
+    border: none;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    padding: 0 0 0 0.3rem;
+}
+
+.gpa-what-if-reset.shown {
+    visibility: visible;
+}
+
+.gpa-what-if-reset:focus {
+    outline: none;
+}
+
+#gpaWhatIfResetAll {
+    display: block;
+    width: fit-content;
+    margin: 0.5rem auto 0;
+    visibility: hidden;
+}
+
+#gpaWhatIfResetAll.shown {
+    visibility: visible;
+}
