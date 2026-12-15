@@ -164,6 +164,7 @@
             .removeClass(themeClasses.join(" "))
             .removeClass(backgroundClasses.join(" "))
             .addClass(`theme-${themeName} background-${background}`);
+        document.documentElement.classList.toggle("hologlass", background === "hologlass");
         setThemeBackgroundStylesheet(themeName, background);
         setupThemeBackgroundDetails(background);
     }

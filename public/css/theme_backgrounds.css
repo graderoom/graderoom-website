@@ -143,22 +143,20 @@
             radial-gradient(circle at 55% 75%, var(--bg-hologlass-glow-3, #7C3AED), transparent 30%);
 }
 
-/* Hologlass turns the page's surfaces to glass, using each theme's --clr-*-glass */
-:root:has(#theme-background.background-hologlass) {
+html.hologlass {
     --clr-surface: var(--clr-surface-glass);
     --clr-surface-alt: var(--clr-surface-alt-glass, var(--clr-surface));
     --clr-surface-deep: var(--clr-surface-deep-glass, var(--clr-surface));
 }
 
-:root:has(#theme-background.background-hologlass) :is(nav, #classLinks, #termSwitcher, #notificationPanel, .card, .dropdown-menu,
+html.hologlass :is(nav, #classLinks, #termSwitcher, #notificationPanel, .card, .dropdown-menu,
     .notification-card, .chart-container, #showMaxGPA, .weightGPA, .blurred-background, .add-assignment-container, #rowMenu,
     [class^="popup-"]) {
     backdrop-filter: blur(24px) saturate(1.4);
     -webkit-backdrop-filter: blur(24px) saturate(1.4);
 }
 
-/* Things that open over text need more frost to stay readable */
-:root:has(#theme-background.background-hologlass) :is(.dropdown-menu, .notification-card, .add-assignment-container, #rowMenu,
+html.hologlass :is(.dropdown-menu, .notification-card, .add-assignment-container, #rowMenu,
     [class^="popup-"]) {
     background-color: rgb(from var(--clr-surface) r g b / 0.85) !important;
 }
