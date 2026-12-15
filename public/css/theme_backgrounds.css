@@ -161,6 +161,11 @@ html.hologlass :is(.dropdown-menu, .notification-card, .add-assignment-container
     background-color: rgb(from var(--clr-surface) r g b / 0.85) !important;
 }
 
+html.hologlass #classLinks:hover {
+    position: relative;
+    z-index: 19;
+}
+
 :is(#theme-background, .bg-preview).background-nebula {
     --bg-tint-opacity: var(--bg-nebula-cloud-opacity, 0.52);
     background:
