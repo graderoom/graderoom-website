@@ -52,6 +52,16 @@
 ## [Known Issues] - <em>Send bug reports in More > Send Feedback</em><br><em>Only issues in the stable version will be listed here</em>
 - None
 
+## [Stable 9.1.1] - 2026-12-15
+### Added
+- Notre Dame students on phones and Safari now see that syncing will move to the Graderoom Extension in 2027
+
+### Fixed
+- Bellarmine assignments stopped showing their descriptions and teacher comments, and they're back after your next sync (comments require Graderoom Extension v1.8.0+)
+- The grade change under a class's weights showed the whole grade when PowerSchool had no grade before
+- The bottom of letters like "g" was cut off in the sync button subtitle
+- Fixed security issues
+
 ## [Stable 9.1.0] - 2026-12-14
 ### Added
 - <github issue="131">Try out letter grades in GPA details to see how your GPA would change</github>
