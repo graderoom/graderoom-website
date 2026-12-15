@@ -1949,45 +1949,26 @@ $.get("/donationProgress", function (data) {
             }
         }
 
-        //Requires elements to have same font-family & font-size
-        function adjust(elements, offset, min, max, updateOnBlur = false) {
-            // Initialize parameters
-            offset = offset || 0;
-            min = min || 0;
-            max = max || Infinity;
-
+        // Sizes inputs to their text. Measured on a canvas, so resizing a whole table costs one layout, not one per input
+        function adjust(elements, offset = 0, min = 0, max = Infinity) {
             if (elements.length < 1) {
                 return;
             }
-
-            // Add element to measure pixel length of text
-            let tag = $("<span> </span>").css({
-                "display": "none",
-                "font-family": $(elements[0]).css("font-family"),
-                "font-size": $(elements[0]).css("font-size")
-            }).appendTo("body");
-
-            //Adjust element width on keydown
-            elements.each(function () {
-                let element = $(this);
-
-                function update() {
-                    tag.text(element.val());
-
-                    // Clamp length and prevent text from scrolling
-                    let size = Math.max(min, Math.min(max, tag.width() + offset));
-                    if (size < max) {
-                        element.scrollLeft(0);
-                    }
-
-                    // Apply width to element
-                    element.width(size);
+            let measure = adjust.measure ??= document.createElement("canvas").getContext("2d");
+            let style = getComputedStyle(elements[0]);
+            measure.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+            let edges = style.boxSizing === "border-box" ? ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"].reduce((sum, k) => sum + parseFloat(style[k]), 0) : 0;
+            const fit = (el) => {
+                let size = Math.max(min, Math.min(max, measure.measureText(el.value).width + offset));
+                el.style.width = size + edges + "px";
+                if (size < max) {
+                    el.scrollLeft = 0;
                 }
-
-                update();
-                element.keydown(function () {
-                    setTimeout(update(), 0);
-                }); // Give browser time to add current letter
+            };
+            let inputs = elements.get();
+            inputs.forEach(fit);
+            elements.off("input.adjust").on("input.adjust", function () {
+                fit(this);
             });
         }
 
@@ -2680,8 +2661,8 @@ $.get("/donationProgress", function (data) {
                 }
             }
 
-            //Adjust widths
-            adjust($(".addAssignmentScore input"), 0, remToPixels(2), remToPixels(4));
+            let scores = $(".addAssignmentScore input");
+            adjust(classIndex === undefined ? scores : scores.slice(classIndex * 2, classIndex * 2 + 2), 0, remToPixels(2), remToPixels(4));
         }
 
         function checkAddCategory(index) {
