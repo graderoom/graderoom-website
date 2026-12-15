@@ -945,6 +945,8 @@ exports.processClasses = function (classes, forHistory=false) {
         }
         // A letter we don't know (another school's scale) counts as no letter rather than failing the sync
         if (typeof overall_letter !== 'string' || !Constants.validLetterGradeRegex.test(overall_letter)) {
+            // Anonymous: only the letter, so new letters can be added to validLetterGradeRegex
+            if (overall_letter !== false) console.log("[scrape-debug]", JSON.stringify({kind: "letter", data: overall_letter}));
             overall_letter = false;
         }
         if (typeof student_id !== 'string' && !(forHistory && student_id === false)) {

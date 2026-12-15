@@ -1,6 +1,7 @@
 import base64
 import hashlib
 import json
+import re
 import sys
 import time
 import traceback
@@ -12,6 +13,11 @@ from bs4 import Comment
 
 ndsj_url = "ps.ndsj.org"
 bcp_url = "powerschool.bcp.org"
+
+
+def debug_log(kind, data):
+    """Logged by scrape.js on the server, never sent to the user"""
+    print(json.dumps({'debug': {'kind': kind, 'data': data}}))
 
 
 def json_format(success: bool, message_or_grades: str or dict, weights: dict or None = None) -> str:
@@ -666,6 +672,17 @@ class PowerschoolScraper(Scraper):
             if row.has_attr('class') and row['class'] == ['center']:
                 class_rows.append(row)
 
+        if self.school == "ndsj":
+            try:
+                # Temporary, anonymous: which grade cells NDSJ's home page has, to fix its overall grades.
+                # Only link codes and cell kinds; no username, class or teacher names, or grades
+                debug_log("home", [[{
+                    "fg": str(link['href']).split('&fg=')[1][:2] if '&fg=' in str(link['href']) else None,
+                    "cell": "[ i ]" if link.text == '[ i ]' else "grade" if link.has_attr('class') and link['class'] == ['bold'] else "other"
+                } for link in row.find_all("a") if str(link.get('href', ''))[:5] == 'score'] for row in class_rows])
+            except Exception:
+                pass  # logging must never fail a sync
+
         total_course_count = len(class_rows)
         scraped_course_count = 0
         initial_progress = self.progress
@@ -709,6 +726,12 @@ class PowerschoolScraper(Scraper):
                                 overall_letter = letter_and_percent[:i]
                                 overall_percent = float(letter_and_percent[i:])
                                 break
+                        # Temporary, anonymous: letters the extension's validation wouldn't know. Only the letter
+                        try:
+                            if self.school == "ndsj" and overall_letter and not re.fullmatch(r'NC|CR|P|W|F|[A-D][+-]?', overall_letter):
+                                debug_log("letter", overall_letter)
+                        except Exception:
+                            pass  # logging must never fail a sync
 
             # Ensure link for assignments exists
             if assignments_link is None:
@@ -956,6 +979,17 @@ class PowerschoolScraper(Scraper):
         table_cells = table.find_all("td")
         term = table_cells[0].text
         semester = table_cells[1].text
+        if self.school == "ndsj":
+            try:
+                # Temporary, anonymous: what NDSJ's schedule page says the term is, to fix spring syncs landing in S1.
+                # Only term labels and column headers; no username, class or teacher names
+                debug_log("schedule", {
+                    "first_cells": [term.strip(), semester.strip()],
+                    "headers": [th.text.strip()[:20] for th in table.find_all("th")][:12],
+                    "terms": sorted({t for t in re.findall(r'\b(?:[SQY]\d|\d{2}-\d{2})\b', table.get_text(' '))}),
+                })
+            except Exception:
+                pass  # logging must never fail a sync
         if term.startswith("SS"):
             semester = "S0"
             start_year = int(term[4:]) - 1
