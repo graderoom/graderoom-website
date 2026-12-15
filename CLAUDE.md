@@ -261,8 +261,8 @@ Additional CSS: `blur.css`, `responsive_blur.css`, `theme_backgrounds.css`, `fad
 Users are free or Premium (`donoAttributes()`: $5+ received, `minPremiumAmount`). Plus ($3) and Donor (any amount)
 were removed in Dec 2026 and their perks made free (custom class colors, other teachers' user counts, the Plus themes
 and backgrounds). The Discord bot (graderoomba) reads only `donoData.premium` from the internal API. Tiers affect:
-- Rate limits (60/200 req/min), keyed by username, or by `req.ip` when logged out (`trust proxy` is 1 for nginx,
-  and in production Node listens on 127.0.0.1 so only nginx reaches it). `/public/` files, `/sw.js`, `/apple-touch-icon.png` and `/robots.txt` don't count; routes
+- Rate limits (60/200 req/min), keyed by username, or 300/min by `req.ip` when logged out (a school's Wi-Fi shares one IP) (`trust proxy` is 1 for nginx,
+  and in production Node listens on 127.0.0.1 so only nginx reaches it). `/public/` files, `/theme/` stylesheets, `/sw.js`, `/apple-touch-icon.png`, `/robots.txt` and `/favicon.ico` don't count; routes
   that load the user from the session do. `/login` and `/forgot_password` also get `authRateLimit` (10 per 15 min per
   IP and username or email, so a school's shared IP doesn't lock students out, and 300 per 15 min per IP), and a reset email goes out at most once per account every 5 minutes
 - The minimum sync interval is 15 min for every tier (`minSyncPeriod()`), the only thing the server

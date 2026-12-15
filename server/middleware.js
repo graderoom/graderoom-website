@@ -52,6 +52,16 @@ const premiumRateLimit = setRateLimit({
     keyGenerator: keyGenerator,
 });
 
+// Logged out, everyone behind one IP shares this (a whole school on its Wi-Fi), so it's higher
+const loggedOutRateLimit = setRateLimit({
+    windowMs: 60 * 1000,
+    max: 300,
+    message: "Too many requests. Please try again later.",
+    headers: true,
+    handler: limitHandler,
+    keyGenerator: keyGenerator,
+});
+
 // What someone is on, from what the browser says rather than from how wide the window is: a
 // narrow desktop window is not a phone and a tablet held sideways is not a desktop. Chromium
 // answers the question outright in Sec-CH-UA-Mobile and sends it unasked; everyone else is read
@@ -102,7 +112,7 @@ module.exports = {
         next();
     },
     rateLimit: function (req, res, next) {
-        if (!req.user) return regularRateLimit(req, res, next);
+        if (!req.user) return loggedOutRateLimit(req, res, next);
         if (req.user.isAdmin) return next();
         let totalDonos = req.user.donoData.map(d => d.receivedValue).reduce((a, b) => a + b, 0);
         let dono = donoHelper(totalDonos);

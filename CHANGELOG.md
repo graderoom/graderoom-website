@@ -58,6 +58,7 @@
 - While Graderoom restarts for an update, the page now says so and loads on its own when it's back
 
 ### Fixed
+- Opening Graderoom on a school network sometimes said "Too many requests"
 - Backgrounds didn't follow your device's light or dark mode when seasonal effects were off
 - Quick changes to weights or assignments on a slow connection were sometimes refused as changed on another device
 - Fixed a security issue
