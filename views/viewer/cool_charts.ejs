@@ -382,6 +382,7 @@
         _chart.resetZoom();
     }
 
+    let dataStart = sets => Math.min(...sets.flatMap(d => d.data.map(p => +new Date(p.x))));
     let lineDataset = (label, color, data) => ({
         label: label,
         backgroundColor: "transparent",
@@ -475,6 +476,7 @@
                             label: item => `${item.dataset.label}${item.dataset.borderDash ? " (inferred)" : ""}: ${item.formattedValue}`
                         }
                     }, zoom: {
+                        limits: {xAxis: {min: dataStart(datasets), max: now}},
                         zoom: {
                             wheel: {
                                 enabled: true, speed: 0.05
@@ -585,6 +587,7 @@
                             }
                         }
                     }, zoom: {
+                        limits: {xAxis: {min: dataStart(gradData), max: now}},
                         zoom: {
                             wheel: {
                                 enabled: true, speed: 0.05

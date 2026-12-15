@@ -3812,6 +3812,7 @@ $.get("/donationProgress", function (data) {
                                 }
                             }
                         }, zoom: {
+                            limits: {xAxis: {min: "original", max: "original"}, yAxis: {min: "original", max: "original"}},
                             zoom: {
                                 wheel: {
                                     enabled: true, speed: 0.05
@@ -3826,6 +3827,7 @@ $.get("/donationProgress", function (data) {
                                 }, onZoomComplete: ({chart}) => {
                                     chart.options.hover.mode = "nearest";
                                     chart.options.plugins.tooltip.enabled = true;
+                                    if (chart.getZoomLevel() === 1) $("#reset-zoom-1").hide();
                                 }
                             }, pan: {
                                 enabled: true, onPan: ({chart}) => {
@@ -4109,6 +4111,7 @@ $.get("/donationProgress", function (data) {
                                     }
                                 }
                             }, zoom: {
+                                limits: {xAxis: {min: "original", max: "original"}, yAxis: {min: "original", max: "original"}},
                                 zoom: {
                                     wheel: {
                                         enabled: true, speed: 0.05
@@ -4125,6 +4128,7 @@ $.get("/donationProgress", function (data) {
                                     }, onZoomComplete: ({chart}) => {
                                         chart.options.hover.mode = "nearest";
                                         chart.options.plugins.tooltip.enabled = true;
+                                        if (chart.getZoomLevel() === 1) $(`#reset-zoom${id}`).hide();
                                     }
                                 }, pan: {
                                     enabled: true, onPan: ({chart}) => {
