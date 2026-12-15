@@ -63,6 +63,7 @@
 - <github issue="140">Graderoom asks before reverting or deleting everything in a class or category</github>
 - <github issue="134">Charts no longer zoom out past their data</github>
 - Pages load a little faster
+- Editing assignments is faster
 
 ### Fixed
 - Signing in on a school network sometimes said "Too many attempts"
