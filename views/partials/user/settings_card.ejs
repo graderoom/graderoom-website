@@ -378,7 +378,7 @@
                                                style="padding: 0 0.75rem 0 0.75rem"
                                                type="time"
                                                class="text-center form-control dont-clear" name="darkModeStart"
-                                               onchange="darkModeStart = new Date('0/' + $(this).val()).getTime(); changeSetting('theme', {mode: 'auto', darkModeStart: darkModeStart, darkModeFinish: darkModeFinish})"
+                                               onblur="let [h, m] = this.value.split(':'); let at = new Date(2000, 0, 1, h, m).getTime(); if (this.value && at !== darkModeStart) { darkModeStart = at; changeSetting('theme', {mode: 'auto', darkModeStart: darkModeStart, darkModeFinish: darkModeFinish}); }"
                                                value="<%= ("0" + _startDate.getHours()).slice(-2) + ":" + ("0" + _startDate.getMinutes()).slice(-2) %>"
                                         >
                                         <label style="margin-left: 0.25rem" for="darkModeFinish">
@@ -388,7 +388,7 @@
                                                style="padding: 0 0.75rem 0 0.75rem;"
                                                type="time"
                                                class="text-center form-control dont-clear" name="darkModeFinish"
-                                               onchange="darkModeFinish = new Date('0/' + $(this).val()).getTime(); changeSetting('theme', {mode: 'auto', darkModeStart: darkModeStart, darkModeFinish: darkModeFinish})"
+                                               onblur="let [h, m] = this.value.split(':'); let at = new Date(2000, 0, 1, h, m).getTime(); if (this.value && at !== darkModeFinish) { darkModeFinish = at; changeSetting('theme', {mode: 'auto', darkModeStart: darkModeStart, darkModeFinish: darkModeFinish}); }"
                                                value="<%= ("0" + _endDate.getHours()).slice(-2) + ":" + ("0" + _endDate.getMinutes()).slice(-2) %>"
                                         >
                                     </label>

@@ -61,6 +61,8 @@
 - Opening Graderoom on a school network sometimes said "Too many requests"
 - Backgrounds didn't follow your device's light or dark mode when seasonal effects were off
 - Quick changes to weights or assignments on a slow connection were sometimes refused as changed on another device
+- <github issue="119">Typing a custom dark theme time reset it before you finished</github>
+- The final grade calculator's buttons didn't show a pointer cursor
 - Fixed a security issue
 
 ## [Stable 9.0.3] - 2026-12-14
