@@ -1693,7 +1693,7 @@ const _initUser = async (db, username) => {
     let user = res.data.value;
     await safe(__initUser, user);
 
-    return {success: true, data: {log: `Initialized ${username}`}};
+    return {success: true};
 };
 
 const __initUser = async (db, user) => {
@@ -1717,22 +1717,24 @@ const __initUser = async (db, user) => {
     }
 
     // Remove extra beta features
-    let betaFeatures = user.betaFeatures;
-    let existingFeatures = Object.keys(betaFeatures);
+    let current = user.betaFeatures;
+    let existingFeatures = Object.keys(current);
     let features = [];
 
     // Set all new beta features to true
-    if (betaFeatures.active) {
+    if (current.active) {
         for (let i = 0; i < betaFeatureKeys.length; i++) {
             if (!existingFeatures.includes(betaFeatureKeys[i])) {
                 features.push(betaFeatureKeys[i]);
-            } else if (betaFeatures[betaFeatureKeys[i]]) {
+            } else if (current[betaFeatureKeys[i]]) {
                 features.push(betaFeatureKeys[i]);
             }
         }
     }
 
-    await updateBetaFeatures(user.username, user.school, features);
+    if (!_.isEqual(betaFeatures(features, user.school), current)) {
+        await updateBetaFeatures(user.username, user.school, features);
+    }
 };
 
 const updateAllUsers = () => safe(_updateAllUsers);
