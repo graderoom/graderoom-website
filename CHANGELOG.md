@@ -52,22 +52,26 @@
 ## [Known Issues] - <em>Send bug reports in More > Send Feedback</em><br><em>Only issues in the stable version will be listed here</em>
 - None
 
-## [Stable 9.0.4] - 2026-12-14
+## [Stable 9.1.0] - 2026-12-14
+### Added
+- <github issue="131">Try out letter grades in GPA details to see how your GPA would change</github>
+- <github issue="139">Rename categories you added</github>
+
 ### Improved
 - The Hologlass background is now soft spotlights behind frosted glass
 - While Graderoom restarts for an update, the page now says so and loads on its own when it's back
+- <github issue="140">Graderoom asks before reverting or deleting everything in a class or category</github>
+- <github issue="134">Charts no longer zoom out past their data</github>
+- Pages load a little faster
 
 ### Fixed
+- Signing in on a school network sometimes said "Too many attempts"
 - Opening Graderoom on a school network sometimes said "Too many requests"
 - Backgrounds didn't follow your device's light or dark mode when seasonal effects were off
 - Quick changes to weights or assignments on a slow connection were sometimes refused as changed on another device
 - <github issue="119">Typing a custom dark theme time reset it before you finished</github>
 - The final grade calculator's buttons didn't show a pointer cursor
-- Fixed a security issue
-
-## [Stable 9.0.3] - 2026-12-14
-### Fixed
-- Signing in on a school network sometimes said "Too many attempts"
+- Fixed security issues
 
 ## [Stable 9.0.2] - 2026-12-13 - 🎁 A Christmas Present 🎄
 ### Improved
