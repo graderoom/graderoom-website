@@ -162,7 +162,7 @@
                     continue;
                 }
 
-                let card = `<div class="grade-changes-card" id="changes` + realIndex + `"><span class="class-name" style="color: ` + colors[realIndex] + `"><span>` + modifiedClasses[j];
+                let card = `<div class="grade-changes-card" id="changes` + realIndex + `"><span class="class-name" style="color: ` + colors[realIndex] + `"><span>` + _.escape(modifiedClasses[j]);
                 if (modifiedClasses[j] in overallChanges) {
                     if ("overall_percent" in overallChanges[modifiedClasses[j]]) {
                         let oldPercent = overallChanges[modifiedClasses[j]].overall_percent;
@@ -223,7 +223,7 @@
                             let newStatusIcons = ``;
                             if (newAssignment.missing) newStatusIcons += ` <span class="popup"><i class="fa fa-exclamation-circle" style="color:#e74c3c"><span class="popup-right">Missing</span></i></span>`;
                             if (newAssignment.late) newStatusIcons += ` <span class="popup"><i class="fa fa-clock-o" style="color:#e67e22"><span class="popup-right">Late</span></i></span>`;
-                            card += `<div><span>` + newStatusIcons + (newStatusIcons ? ` ` : ``) + newAssignment.assignment_name + `</span> <span class="score"><span>(` + newScore + `)</span></span></div>`;
+                            card += `<div><span>` + newStatusIcons + (newStatusIcons ? ` ` : ``) + _.escape(newAssignment.assignment_name) + `</span> <span class="score"><span>(` + newScore + `)</span></span></div>`;
                         }
                     }
                     card += `</div>`;
@@ -247,10 +247,10 @@
                                 newName = data[realIndex].grades[realAssignmentIndex].assignment_name;
                             }
                             if (oldName !== newName) {
-                                nameChange = `<span class="score">` + oldName + ` → <span>` + newName + `</span></span>`;
+                                nameChange = `<span class="score">` + _.escape(oldName) + ` → <span>` + _.escape(newName) + `</span></span>`;
                             }
                             if (!nameChange) {
-                                nameChange = `<span>` + newName + `</span>`;
+                                nameChange = `<span>` + _.escape(newName) + `</span>`;
                             }
                             let scoreChange;
                             let oldScore = parseScore(modifiedAssignments[modifiedClasses[j]][k].points_gotten, modifiedAssignments[modifiedClasses[j]][k].points_possible);
@@ -278,7 +278,7 @@
                                 newCategory = data[realIndex].grades[realAssignmentIndex].category;
                             }
                             if (oldCategory !== newCategory) {
-                                categoryChange = `<br><span class="score">[` + oldCategory + `] → <span>[` + newCategory + `]</span></span>`;
+                                categoryChange = `<br><span class="score">[` + _.escape(oldCategory) + `] → <span>[` + _.escape(newCategory) + `]</span></span>`;
                             }
                             let statusIcons = ``;
                             let oldMissing = modifiedAssignments[modifiedClasses[j]][k].missing;
@@ -299,7 +299,7 @@
                 if (modifiedClasses[j] in removedAssignments) {
                     card += `<div class="grade-changes-section"><div class="grade-changes-section-header">Removed</div><hr>`;
                     for (let k = 0; k < removedAssignments[modifiedClasses[j]].length; k++) {
-                        card += `<div><span>` + removedAssignments[modifiedClasses[j]][k].assignment_name + `</div>`;
+                        card += `<div><span>` + _.escape(removedAssignments[modifiedClasses[j]][k].assignment_name) + `</div>`;
                     }
                     card += `</div>`;
                 }

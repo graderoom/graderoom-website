@@ -98,7 +98,7 @@
                     continue;
                 }
                 let count = userCounts[index][teachers[i]];
-                _teachers += `<li>${teachers[i]} - ${count} Graderoom user${count !== 1 ? "s" : ""}</li>`;
+                _teachers += `<li>${_.escape(teachers[i])} - ${count} Graderoom user${count !== 1 ? "s" : ""}</li>`;
             }
 
             classInfoClassName.text(className);

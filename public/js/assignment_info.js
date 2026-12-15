@@ -32,7 +32,7 @@
         assignmentInfoCategory.text(assignmentCategory);
         assignmentInfoScore.text(assignmentScore);
         if (assignmentDescription) {
-            assignmentInfoDescription.html(assignmentDescription).parent("div").show();
+            assignmentInfoDescription.html(cleanHtml(assignmentDescription)).parent("div").show();
         } else {
             assignmentInfoDescription.parent("div").hide();
         }
@@ -134,3 +134,15 @@
 
         assignmentInfoLoading.hide();
     }
+
+// Descriptions are teachers' HTML from PowerSchool: keep the formatting, drop anything that could run code
+function cleanHtml(html) {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    doc.body.querySelectorAll("script, style, iframe, frame, object, embed, link, meta, base, form, svg, math, template").forEach(e => e.remove());
+    for (const e of doc.body.querySelectorAll("*")) {
+        for (const a of [...e.attributes]) {
+            if (/^on/i.test(a.name) || a.name === "srcdoc" || /^\s*(javascript|data|vbscript):/i.test(a.value)) e.removeAttribute(a.name);
+        }
+    }
+    return doc.body.innerHTML;
+}

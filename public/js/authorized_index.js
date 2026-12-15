@@ -2582,7 +2582,7 @@ $.get("/donationProgress", function (data) {
                 // Set up categories
                 $(dropdown).find("option").remove();
                 for (let j = 0; j < allCategories.length; j++) {
-                    dropdown.append($("<option>").html(allCategories[j] + `${j < addedCategories.length ? ` - (Added)` : ``}`));
+                    dropdown.append($("<option>").text(allCategories[j] + `${j < addedCategories.length ? ` - (Added)` : ``}`));
                 }
                 dropdown.append($("<option>").text("+ New Category"));
                 if (categories.length === 0) {
@@ -2757,7 +2757,7 @@ $.get("/donationProgress", function (data) {
                                                     class="fa fa-undo resetCategory${i} disabled"
                                                     onclick="{resetCategory(${i}, ${j})}">
                                                 <span class="popup-top-left">
-                                                    Revert ALL changes in <strong>${category}</strong>
+                                                    Revert ALL changes in <strong>${_.escape(category)}</strong>
                                                 </span>
                                             </i>
                                         </span>
@@ -2766,7 +2766,7 @@ $.get("/donationProgress", function (data) {
                                                     class="fa fa-trash trashCategory${i} disabled"
                                                     onclick="{trashCategory(${i}, ${j});}"><span
                                                         class="popup-top-left">
-                                                    Delete ALL added assignments in <strong>${category}</strong>
+                                                    Delete ALL added assignments in <strong>${_.escape(category)}</strong>
                                                 </span>
                                             </i>
                                         </span>
@@ -2775,7 +2775,7 @@ $.get("/donationProgress", function (data) {
                                                     class="fa fa-check saveCategory${i} disabled"
                                                     onclick="{saveCategory(${i}, ${j});}"><span
                                                         class="popup-top-left">
-                                                    Save ALL changes in <strong>${category}</strong>
+                                                    Save ALL changes in <strong>${_.escape(category)}</strong>
                                                 </span>
                                             </i>
                                         </span>
@@ -3221,10 +3221,10 @@ $.get("/donationProgress", function (data) {
                     let [overallGrade, overallLetter] = (correctCalc(i) || _data[i].ps_locked) ? [grade, _data[i].ps_locked ? getLetterGrade(grade) : (_data[i].overall_letter || getLetterGrade(grade))] : [_data[i].overall_percent, _data[i].overall_letter ?? getLetterGrade(_data[i].overall_percent)];
                     if (overallGrade) {
                         document.getElementById("overviewChart" + i).innerHTML = "<div class=\"overallGrade\">" + (Math.round(overallGrade * 100) / 100).toString() + "%" + "</div><div class=\"overallLetter\">" + overallLetter + "</div>";
-                        document.getElementById("link" + i).querySelectorAll("a")[0].innerHTML = _data[i].class_name + `<br>` + (Math.round(overallGrade * 100) / 100).toString() + "%" + ` (` + overallLetter + `)<span class="popup"><i id="incorrectOverviewGrade` + i + `" class="fa fa-exclamation-triangle" style="display: none; margin-left: 0.2rem"><span class="popup-top"></span></i></span>`;
+                        document.getElementById("link" + i).querySelectorAll("a")[0].innerHTML = _.escape(_data[i].class_name) + `<br>` + (Math.round(overallGrade * 100) / 100).toString() + "%" + ` (` + overallLetter + `)<span class="popup"><i id="incorrectOverviewGrade` + i + `" class="fa fa-exclamation-triangle" style="display: none; margin-left: 0.2rem"><span class="popup-top"></span></i></span>`;
                     } else {
                         document.getElementById("overviewChart" + i).innerHTML = "N/A";
-                        document.getElementById("link" + i).querySelectorAll("a")[0].innerHTML = _data[i].class_name + `<br>N/A<span class="popup"><i id="incorrectOverviewGrade` + i + `" class="fa fa-exclamation-triangle" style="display: none; margin-left: 0.2rem"><span class="popup-top"></span></i></span>`;
+                        document.getElementById("link" + i).querySelectorAll("a")[0].innerHTML = _.escape(_data[i].class_name) + `<br>N/A<span class="popup"><i id="incorrectOverviewGrade` + i + `" class="fa fa-exclamation-triangle" style="display: none; margin-left: 0.2rem"><span class="popup-top"></span></i></span>`;
                     }
                 }
             }
