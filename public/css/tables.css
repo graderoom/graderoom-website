@@ -602,3 +602,22 @@ th.toolTab {
 .armed {
     color: #E74C3C !important;
 }
+
+.rename-category {
+    cursor: pointer;
+    opacity: 0.5;
+    font-size: 0.8em;
+}
+
+.rename-category:hover, .rename-category:focus {
+    opacity: 1;
+    outline: none;
+}
+
+.rename-category-input {
+    width: 8rem !important;
+}
+
+.rename-category-input.is-invalid {
+    outline-color: #E74C3C !important;
+}

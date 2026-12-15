@@ -1861,6 +1861,26 @@ $.get("/donationProgress", function (data) {
             }
         }
 
+        function renameAddedCategory(classIndex, oldName, newName) {
+            const rename = a => {
+                if (a?.category === oldName) a.category = newName;
+            };
+            for (const list of [addedAssignments, _addedAssignments]) list[classIndex].data.forEach(rename);
+            for (const list of [editedAssignments, _editedAssignments]) Object.values(list[classIndex].data).forEach(rename);
+            addedWeights[classIndex].weights = Object.fromEntries(Object.entries(addedWeights[classIndex].weights).map(([k, v]) => [k === oldName ? newName : k, v]));
+            // Added assignments first: the server rebuilds added categories from them, then the weights restore the value
+            const post = (url, data) => saveEdit({url, data: {...data, term, semester}});
+            post("/updateAddedAssignments", {data: JSON.stringify(addedAssignments.slice(classIndex, classIndex + 1))});
+            post("/updateEditedAssignments", {data: JSON.stringify(editedAssignments.slice(classIndex, classIndex + 1))});
+            post("/updateWeights", {
+                className: _data[classIndex].class_name,
+                hasWeights: JSON.stringify(weights[classIndex].hasWeights),
+                newWeights: JSON.stringify(weights[classIndex].weights),
+                addedWeights: JSON.stringify(addedWeights[classIndex].weights)
+            });
+            refreshWithoutReload(classIndex, true);
+        }
+
         function setupAddedWeights(classIndex) {
             for (let i = 0; i < _data.length; i++) {
                 if (classIndex === undefined || classIndex === i) {
@@ -1879,7 +1899,7 @@ $.get("/donationProgress", function (data) {
                             categoryGrade = "--";
                         }
                         let row = $(`<tr>
-                            <td id="addedWeightCategory${i}_${count}">${weight}</td>
+                            <td id="addedWeightCategory${i}_${count}" class="form-group"><span></span> <i class="fa fa-pencil rename-category" role="button" tabindex="0" title="Rename category"></i></td>
                             <td id="addedWeightWeight${i}_${count}"
                                 class="form-group">
                                 <input style="${(weights[i].hasWeights && !value && value !== 0) ? "border-color: lightcoral !important; outline-color: lightcoral !important;" : ""}"
@@ -1895,6 +1915,33 @@ $.get("/donationProgress", function (data) {
                             <td id="addedWeightPoints${i}_${count}">${pointDisplay}</td>
                             <td id="addedWeightGrade${i}_${count}">${categoryGrade}</td>
                         </tr>`);
+                        let cell = row.find(`#addedWeightCategory${i}_${count}`);
+                        cell.find("span").text(weight);
+                        cell.find(".rename-category").on("click keydown", (e) => {
+                            if (e.type === "keydown" && e.key !== "Enter") return;
+                            let input = $(`<input class="number-input form-control text-view rename-category-input" aria-label="Category name">`).val(weight);
+                            cell.children().hide();
+                            cell.prepend(input);
+                            input.trigger("focus").trigger("select");
+                            const close = () => {
+                                input.off("blur").remove();
+                                cell.children().show();
+                            };
+                            const save = () => {
+                                let name = input.val().replace(/(<([^>]+)>)/gi, "").trim();
+                                if (!name || name === weight) return close();
+                                if (name in weights[i].weights || name in addedWeights[i].weights) {
+                                    return input.addClass("is-invalid").attr("title", `There's already a category named ${name}`);
+                                }
+                                cell.find("span").text(name);
+                                close();
+                                renameAddedCategory(i, weight, name);
+                            };
+                            input.on("keydown", (e) => {
+                                if (e.key === "Enter") save();
+                                if (e.key === "Escape") close();
+                            }).on("input", () => input.removeClass("is-invalid").removeAttr("title")).on("blur", save);
+                        });
                         count++;
                         div.append(row);
                     }
