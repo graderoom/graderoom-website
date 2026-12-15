@@ -2,9 +2,9 @@
 const LocalStrategy = require("passport-local").Strategy;
 const dbClient = require("./dbClient");
 const bcrypt = require("bcryptjs");
-const {SyncStatus, Schools} = require("./enums");
+const {SyncStatus} = require("./enums");
 const socketManager = require('./socketManager');
-const {nextSyncAllowed, nextSyncWhen} = require('./dbHelpers');
+const {nextSyncAllowed, nextSyncWhen, skipsServerSync} = require('./dbHelpers');
 module.exports = function (passport) {
 
     // =========================================================================
@@ -81,7 +81,7 @@ module.exports = function (passport) {
             let user = res.data.value;
             if (user && bcrypt.compareSync(password, user.password)) {
                 await dbClient.setLoggedIn(user.username);
-                if (user.school === Schools.BELL) {
+                if (skipsServerSync(user)) {
                     let lastUpdated = user.alerts.lastUpdated;
                     if (lastUpdated.length) {
                         if (!nextSyncAllowed(lastUpdated.slice(-1)[0].timestamp, user.donoData)) {

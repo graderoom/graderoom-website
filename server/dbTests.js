@@ -171,6 +171,48 @@ module.exports = {
         }]);
         customAssert(res.success, true, "A non-numeric points_gotten doesn't reject the sync");
         customAssert(res.data.value[0].grades.map(g => g.points_gotten), [false, false, false, 9], "Non-numeric points_gotten become ungraded");
+        let texts = require("./dbHelpers").processClasses([{
+            extension_version: "1.7.3", class_name: "Math", teacher_name: "Sally G", overall_percent: 95,
+            overall_letter: "A", student_id: "1", section_id: "2", ps_locked: false,
+            grades: [{...grade(9), description: "<p>Read ch. 3</p>", comment: "Nice"}, grade(9), {...grade(9), description: false, comment: 5}]
+        }]).data.value[0].grades.map(g => [g.description, g.comment]);
+        customAssert(texts, [["<p>Read ch. 3</p>", "Nice"], [false, false], [false, false]], "Description and comment are kept, and anything else is false");
+    }, testExtensionSchools: async () => {
+        let {usesExtension, skipsServerSync, processClasses} = require("./dbHelpers");
+        customAssert(["bellarmine", "ndsj", "basis"].map(school => usesExtension({school})), [true, false, false], "Only Bellarmine syncs with the extension");
+        customAssert(["bellarmine", "ndsj"].map(school => skipsServerSync({school})), [true, false], "Only Bellarmine skips the server sync at login");
+        let letter = (overall_letter) => processClasses([{
+            extension_version: "1.8.0", class_name: "Math", teacher_name: "Sally G", overall_percent: 95,
+            overall_letter, student_id: "1", section_id: "2", ps_locked: false, grades: []
+        }]).data.value?.[0].overall_letter;
+        customAssert([letter("A-"), letter("E"), letter("NG"), letter(false)], ["A-", false, false, false], "An unknown letter grade counts as none instead of failing the sync");
+    }, testExperimentsOptIn: async () => {
+        const helpers = require("./dbHelpers");
+        let username = randomString(16).toLowerCase();
+        await db.addUser("bellarmine", username, "123ThisIsAPassword", `${randomString(8)}.${randomString(8)}28@bcp.org`.toLowerCase(), false);
+        let features = async () => (await db.getUser(username, {betaFeatures: 1})).data.value.betaFeatures;
+        helpers.betaFeatureKeys.push("testOne");
+        helpers.betaFeatureSchoolRestrictions.testOne = ["bellarmine"];
+        try {
+            await db.leaveBeta(username);
+            await db.initUser(username);
+            customAssert(await features(), {active: false}, "Boot leaves Experiments off for someone who left them");
+            await db.joinBeta(username, "bellarmine");
+            customAssert((await features()).testOne, true, "Joining Experiments turns every Experiment on");
+            await db.updateBetaFeatures(username, "bellarmine", []);
+            await db.initUser(username);
+            customAssert((await features()).testOne, false, "Boot keeps an Experiment someone turned off");
+            helpers.betaFeatureKeys.push("testTwo");
+            helpers.betaFeatureSchoolRestrictions.testTwo = ["bellarmine"];
+            await db.initUser(username);
+            let after = await features();
+            customAssert([after.testOne, after.testTwo], [false, true], "Boot turns a new Experiment on and leaves the turned-off one off");
+        } finally {
+            helpers.betaFeatureKeys.length = 0;
+            delete helpers.betaFeatureSchoolRestrictions.testOne;
+            delete helpers.betaFeatureSchoolRestrictions.testTwo;
+            await db.removeUser(username);
+        }
     }, testPromoThemes: async () => {
         let {Constants} = require("./enums");
         let username = randomString(16).toLowerCase();

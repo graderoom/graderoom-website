@@ -60,7 +60,7 @@ const {
     ERRORS_COLLECTION_NAME,
     GENERAL_ERRORS_COLLECTION_NAME, minUsersForAverageCalc, SCHOOL_USERNAME_LOOKUP_COLLECTION_NAME, COSTS_COLLECTION_NAME, hash,
     checkValidTerm, checkValidSemester, processClasses, nextSyncWhen, syncPeriodOptions, defaultSyncPeriod, WRAPPED_BUILT_COLLECTION_NAME,
-    minSyncPeriod, appearanceKeys, computeWrapped, wrappedSemesters
+    minSyncPeriod, appearanceKeys, computeWrapped, wrappedSemesters, usesExtension
 } = require("./dbHelpers");
 
 const config = async (url, prod, beta, testing = false) => {
@@ -1717,23 +1717,13 @@ const __initUser = async (db, user) => {
     }
 
     // Remove extra beta features
+    // Experiments stay opt-in, but anyone in them gets each new one on
     let current = user.betaFeatures;
-    let existingFeatures = Object.keys(current);
-    let features = [];
-
-    // Set all new beta features to true
-    if (current.active) {
-        for (let i = 0; i < betaFeatureKeys.length; i++) {
-            if (!existingFeatures.includes(betaFeatureKeys[i])) {
-                features.push(betaFeatureKeys[i]);
-            } else if (current[betaFeatureKeys[i]]) {
-                features.push(betaFeatureKeys[i]);
-            }
+    if (current?.active) {
+        let features = betaFeatureKeys.filter(k => !(k in current) || current[k]);
+        if (!_.isEqual(betaFeatures(features, user.school), current)) {
+            await updateBetaFeatures(user.username, user.school, features);
         }
-    }
-
-    if (!_.isEqual(betaFeatures(features, user.school), current)) {
-        await updateBetaFeatures(user.username, user.school, features);
     }
 };
 
@@ -1916,6 +1906,29 @@ const __version45 = async (db, user) => {
     }
 }
 
+const _version46 = async (db, username) => {
+    let res = await getUser(username, {version: 1});
+    if (!res.success) {
+        return res;
+    }
+
+    let user = res.data.value;
+    await safe(__version46, user);
+
+    return {success: true, data: {log: `Updated ${username} to version 46`}};
+}
+
+// A boot bug turned Experiments on for every account, so on stable nobody's choice is known: start everyone off
+const __version46 = async (db, user) => {
+    if (user.version === 45) {
+        let update = {version: 46};
+        if (!_beta) {
+            update.betaFeatures = {active: false};
+        }
+        await _users(db, user.username).updateOne({username: user.username}, {$set: update});
+    }
+}
+
 // _versionN brings a user from N-1 up to N, so the list is indexed by N-1.
 // Adding a migration means writing it above and appending it here
 const versionUpdaters = [
@@ -1925,7 +1938,7 @@ const versionUpdaters = [
     _version23, _version24, _version25, _version26, _version27, _version28, _version29,
     _version30, _version31, _version32, _version33, _version34, _version35, _version36,
     _version37, _version38, _version39, _version40, _version41, _version42, _version43,
-    _version44, _version45
+    _version44, _version45, _version46
 ];
 
 if (versionUpdaters.length !== dbUserVersion) {
@@ -3462,13 +3475,13 @@ const _logGeneralError = async (db, errorString) => {
 
 const updateGradesFromUser = (username, data) => safe(_updateGradesFromUser, lower(username), data);
 const _updateGradesFromUser = async (db, username, data) => {
-    let res = await getUser(username, {"alerts.lastUpdated": {$slice: -1}, grades: 1, donoData: 1, school: 1, updatedGradeHistory: {$slice: -1}});
+    let res = await getUser(username, {"alerts.lastUpdated": {$slice: -1}, grades: 1, donoData: 1, school: 1, betaFeatures: 1, updatedGradeHistory: {$slice: -1}});
     if (!res.success) {
         return res;
     }
     let user = res.data.value;
 
-    if (user.school !== Schools.BELL) {
+    if (!usesExtension(user)) {
         return {success: false, data: {message: 'Local scraping is not enabled'}};
     }
 
@@ -3532,9 +3545,10 @@ const _updateGradesFromUser = async (db, username, data) => {
             newGrades[index].class_name,
             newPSAIDs[index].filter(psaid => newToOldIndex[index] === -1 ? true : !oldPSAIDs[newToOldIndex[index]].includes(psaid))
         ]).filter(data => data[1].length));
+        const gradeFields = (a) => a && _.omit(a, ['description', 'comment']);
         modified = Object.fromEntries(oldGrades.map((classData, index) => [
             classData.class_name,
-            classData.grades.filter(assignmentData => oldToNewIndex[index] === -1 ? false : newPSAIDs[oldToNewIndex[index]].includes(assignmentData['psaid']) && oldToNewIndex[index] !== -1 && !_.isEqual(assignmentData, newGrades[oldToNewIndex[index]].grades.find(assignment => assignment['psaid'] === assignmentData['psaid'])))
+            classData.grades.filter(assignmentData => oldToNewIndex[index] === -1 ? false : newPSAIDs[oldToNewIndex[index]].includes(assignmentData['psaid']) && oldToNewIndex[index] !== -1 && !_.isEqual(gradeFields(assignmentData), gradeFields(newGrades[oldToNewIndex[index]].grades.find(assignment => assignment['psaid'] === assignmentData['psaid']))))
         ]).filter(data => data[1].length));
         removed = Object.fromEntries(oldGrades.map((classData, index) => [
             classData.class_name,
@@ -4777,14 +4791,7 @@ const _removeBetaKey = async (db, betaKey) => {
 };
 
 const joinBeta = (username, school) => safe(_joinBeta, lower(username), lower(school));
-const _joinBeta = async (db, username, school) => {
-    let featureObject = betaFeatures([], school);
-    let res = await _users(db, username).updateOne({username: username}, {$set: {betaFeatures: featureObject}});
-    if (res.matchedCount === 1) {
-        return {success: true, data: {log: `Joined beta for ${username}`}};
-    }
-    return {success: false, data: {log: `Error joining beta for ${username}`}};
-};
+const _joinBeta = async (db, username, school) => _updateBetaFeatures(db, username, school, betaFeatureKeys);
 
 const updateBetaFeatures = (username, school, features) => safe(_updateBetaFeatures, lower(username), lower(school), features);
 const _updateBetaFeatures = async (db, username, school, features) => {

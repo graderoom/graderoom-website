@@ -235,7 +235,7 @@ $.get("/donationProgress", function (data) {
                                 syncInterval = settings[key];
                                 $("#syncPeriodPreset").val(syncInterval);
                                 setupSyncPeriodHint();
-                                if (school === "bellarmine") syncControl(null);
+                                if (extensionSync) syncControl(null);
                                 break;
                             case "showFps":
                                 appearance.showFps = settings[key];
@@ -440,7 +440,7 @@ $.get("/donationProgress", function (data) {
                         showChangelog(false, true);
                         setupIncorrectGradeMessages();
                     }
-                    if (school === "bellarmine" && !accountInactive) {
+                    if (extensionSync && !accountInactive) {
                         maybeAutoSync();
                     }
                     break;
@@ -485,19 +485,19 @@ $.get("/donationProgress", function (data) {
                         clearTimeout(checkLastUpdated);
                         if (!updateData(newData).updated) {
                             $(formMessagesDiv).find(".messageTxt").text("Refresh to see the latest updates.");
-                            if (school !== "bellarmine") $(".updateGradesMessage").removeClass("alert-info").removeClass("alert-danger").addClass("alert-success");
+                            if (!extensionSync) $(".updateGradesMessage").removeClass("alert-info").removeClass("alert-danger").addClass("alert-success");
                             setTimeout(() => window.reload(), 400);
                         } else {
                             alerts.lastUpdated.push(JSON.parse(data.updateData));
-                            if (school === "bellarmine") syncBlocked(null);
+                            if (extensionSync) syncBlocked(null);
                             setupGradeChanges();
                             showChangelog(false, true);
                             refreshWithoutReload(undefined, true);
                             setupLastUpdated();
-                            if (school !== "bellarmine") {
+                            if (!extensionSync) {
                                 setTimeout(() => closeForm("updateGradesDisplay"), 250);
                             }
-                            if (school === "bellarmine") {
+                            if (extensionSync) {
                                 disconnectPort();
                             }
                         }
@@ -530,7 +530,7 @@ $.get("/donationProgress", function (data) {
                     break;
                 case "sync-limit":
                     clearTimeout(checkLastUpdated);
-                    if (school === "bellarmine") syncBlocked(data.timestamp);
+                    if (extensionSync) syncBlocked(data.timestamp);
                     $(".updateGradesMessage > span").css("opacity", "");
                     syncMessage(getLimitMessage(data.timestamp));
                     $("#gradeSyncForm, #syncGradesForm").find("button").prop("disabled", false).find("div").removeClass("loading");
@@ -658,7 +658,7 @@ $.get("/donationProgress", function (data) {
         }
 
         function syncMessage(text, danger = false) {
-            if (school === "bellarmine") {
+            if (extensionSync) {
                 if (danger) syncError(text);
                 return setupLastUpdated();
             }
@@ -667,7 +667,7 @@ $.get("/donationProgress", function (data) {
         }
 
         function syncFailed(message) {
-            if (school === "bellarmine") {
+            if (extensionSync) {
                 return syncError(message);
             }
             $(".updateGradesMessage").removeClass("alert-info").removeClass("alert-success").addClass("alert-danger");
@@ -1834,7 +1834,7 @@ $.get("/donationProgress", function (data) {
                     let delta;
                     let color;
                     if (latestChange) {
-                        if (latestChange.overall && _data[i].class_name in latestChange.overall && "overall_percent" in latestChange.overall[_data[i].class_name]) {
+                        if (latestChange.overall && _data[i].class_name in latestChange.overall && typeof latestChange.overall[_data[i].class_name].overall_percent === "number") {
                             delta = Math.round(((_data[i].overall_percent || overallGrade) - latestChange.overall[_data[i].class_name].overall_percent) * 100) / 100;
                         }
                         if (delta > 0) {

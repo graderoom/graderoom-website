@@ -99,7 +99,15 @@ Two parallel communication paths:
 Grade syncing uses the Socket.io path. For Bellarmine, a browser extension on the client scrapes Powerschool and sends grade data to the server via socket. For other schools, the server spawns the Python scraper directly.
 
 Bellarmine has no sync card. Its sync UI is `#syncControl`, a chip first in the navbar row
-(left of More), driven by `public/js/sync_control.js`.
+(left of More), driven by `public/js/sync_control.js`. Whether a user syncs this way is `usesExtension()`
+(`dbHelpers.js`, rendered as `extensionSync`; every "uses the extension" check goes through it, not the school).
+From extension 1.8.0 every PowerSchool host is an optional host permission, Bellarmine's included (an update keeps a
+grant the user already gave): `get-version` reports `access` per school, and without it the chip shows `access`, whose
+click has the extension open its `grant.html` tab in the page's theme colors. Each school's login scripts
+(`LOGIN_SCRIPTS` in the extension's `scraper.js`) are registered at runtime with `scripting.registerContentScripts`
+once access is granted, since static `content_scripts` matches would make the host required.
+Experiments are opt-in (`betaFeatures.active`, reset to off for every stable account in user version 46): joining
+turns every Experiment on, and boot turns new ones on for anyone in Experiments.
 
 - States set `data-state`: `waiting`, `ready`, `syncing`, `login`, `awaiting`, `install`,
   `installed`, `reload`, `unsupported`, `error`, `unchanged`, `offline`. `offline` (`syncOffline()`: the

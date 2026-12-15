@@ -13,7 +13,11 @@
     let openedStore = false;
     let installWatcher;
 
-    const powerschoolLoginUrl = 'https://powerschool.bcp.org/public/#graderoom';
+    // school is declared further down the page, so read it only once the page has loaded
+    const POWERSCHOOL_LOGIN_URLS = {
+        bellarmine: 'https://powerschool.bcp.org/public/#graderoom',
+        ndsj: 'https://ps.ndsj.org/public/home.html',
+    };
     let needsLogin = false;
     let awaitingLogin = false;
 
@@ -75,6 +79,14 @@
             label: 'Waiting', sub: 'For install',
             popup: 'Waiting for the Graderoom Extension to install.'
         },
+        access: {
+            label: 'Allow', sub: 'Access needed',
+            popup: 'The Graderoom Extension needs your permission to read PowerSchool. Click to allow it.'
+        },
+        granting: {
+            label: 'Waiting', sub: 'For permission',
+            popup: 'Click Allow in the tab the Graderoom Extension opened.'
+        },
         reload: {
             label: 'Reload', sub: 'To finish',
             popup: 'Firefox only sees the extension on a fresh page. Click to reload.'
@@ -90,10 +102,10 @@
         },
         error: {
             label: 'Retry', sub: 'Sync failed',
-            popup: () => 'Sync failed' + (syncErrorMessage ? ': ' + syncErrorMessage : '') + '. Click to try again.'
+            popup: () => 'Sync failed' + (syncErrorMessage ? ': ' + syncErrorMessage : '') + '. Click to try again, and if it keeps failing, tell us in More > Send Feedback.'
         }
     };
-    const STICKY_STATES = ['ready', 'login', 'awaiting', 'install', 'installed', 'reload', 'error'];
+    const STICKY_STATES = ['ready', 'login', 'awaiting', 'install', 'installed', 'access', 'granting', 'reload', 'error'];
 
     let syncProgressPct = 0;
     let syncStatusMessage = 'Working…';
@@ -196,6 +208,8 @@
                 return powerschoolLogin();
             case 'install':
                 return installExtension();
+            case 'access':
+                return requestAccess();
             case 'reload':
                 return window.location.reload();
             case 'error':
@@ -244,11 +258,13 @@
 
     const CLASS_KEYS = ['class_name', 'teacher_name', 'overall_percent', 'overall_letter', 'student_id', 'section_id', 'ps_locked'];
     const GRADE_KEYS = ['assignment_name', 'date', 'category', 'grade_percent', 'points_gotten', 'points_possible', 'exclude', 'missing', 'late', 'psaid'];
+    const TEXT_KEYS = ['description', 'comment'];
 
     // Same fields processClasses() keeps, so a scrape compares equal to what the server stored from it
     function comparableGrades(classes) {
         let pick = (o, keys) => Object.fromEntries(keys.map(k => [k, o[k] ?? null]));
-        return classes.map(c => ({...pick(c, CLASS_KEYS), grades: c.grades.map(g => pick(g, GRADE_KEYS))}));
+        let text = (o) => Object.fromEntries(TEXT_KEYS.map(k => [k, typeof o[k] === 'string' && o[k] ? o[k] : false]));
+        return classes.map(c => ({...pick(c, CLASS_KEYS), grades: c.grades.map(g => ({...pick(g, GRADE_KEYS), ...text(g)}))}));
     }
 
     function matchesStoredGrades(scrapeTerm, scrapeSemester, classes) {
@@ -328,7 +344,7 @@
     // between them, and the server records only one upload
     function autoSync() {
         // accountInactive only exists on the grades page, the one page that handles sync results
-        if (typeof accountInactive === 'undefined' || accountInactive || school !== 'bellarmine' || !extensionSupported()) return;
+        if (typeof accountInactive === 'undefined' || accountInactive || !extensionSync || !extensionSupported()) return;
         if (!checkVersion(actualExtensionVersion, [1, 7, 3])) return;
         initSync();
     }
@@ -358,9 +374,9 @@
         }
 
         if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
-            window.open(powerschoolLoginUrl, '_blank', 'noopener');
+            window.open(POWERSCHOOL_LOGIN_URLS[school], '_blank', 'noopener');
         } else {
-            loginWindow = window.open(powerschoolLoginUrl, null, 'width=600,height=700');
+            loginWindow = window.open(POWERSCHOOL_LOGIN_URLS[school], null, 'width=600,height=700');
             watchLoginWindow();
         }
         awaitingLogin = true;
@@ -402,7 +418,9 @@
         extensionIDs.test = testExtensionID;
     }
     let activeExtensionID = null;
-    const requiredExtensionVersion = [1, 5, 4];
+    const requiredExtensionVersion = () => school === 'ndsj' ? [1, 8, 0] : [1, 5, 4];
+    // Which schools' PowerSchool the extension can read; extensions before 1.8.0 don't say
+    let extensionAccess = null;
     let firefoxExtensionInstalled = false;
     // The old Firefox listing's id, typo'd graderom.me
     let legacyExtension = false;
@@ -538,6 +556,7 @@
             return sendMessageToExtension({type: 'get-version'}).then((response) => {
                 if (response) {
                     showExtensionVersion(response.version, 'firefox');
+                    extensionAccess = response.access ?? null;
                     // Before 1.7.4 the old add-on can't remove itself, so it keeps syncing until it updates
                     legacyExtension = response.id === 'extension@graderom.me' && checkVersion(response.version, [1, 7, 4]);
                     if (legacyExtension) return false;
@@ -568,6 +587,7 @@
                 if (response) {
                     activeExtensionID = id;
                     showExtensionVersion(response.version, source);
+                    extensionAccess = response.access ?? null;
                     if (!checkVersion(response.version)) {
                         alert('Your Graderoom Extension is out of date');
                         return false;
@@ -598,7 +618,7 @@
         });
     }
 
-    function checkVersion(version, requiredVersion = requiredExtensionVersion) {
+    function checkVersion(version, requiredVersion = requiredExtensionVersion()) {
         if (typeof version !== 'string') return false;
 
         let installedVersion = version.split('.').map(x => parseInt(x));
@@ -622,11 +642,16 @@
             return false;
         }
 
+        if (extensionAccess?.[school] === false) {
+            syncControl('access');
+            return false;
+        }
+
         syncErrorMessage = null;
         syncStatus(0, 'Starting…');
 
         connectPort();
-        let resp = await sendMessageToExtension({type: 'get-present', target: 'offscreen'});
+        let resp = await sendMessageToExtension({type: 'get-present', target: 'offscreen', school});
         if (!resp.data.success) {
             if (resp.data.message !== 'Not logged in.') {
                 console.error(resp.data.message);
@@ -657,12 +682,23 @@
         }
     }
 
+    async function requestAccess() {
+        syncControl('granting');
+        let css = getComputedStyle(document.documentElement);
+        let theme = Object.fromEntries(['bg', 'surface', 'surface-alt', 'text', 'text-2', 'border', 'btn', 'btn-text']
+            .map((k) => [k, css.getPropertyValue('--clr-' + k).trim()]));
+        let resp = await sendMessageToExtension({type: 'request-access', school, theme}).catch(() => null);
+        if (resp?.granted) return syncPresent();
+        syncControl('access');
+    }
+
     async function syncHistory(token) {
         if (!await checkExtensionInstalled()) return false;
         if (!checkVersion(actualExtensionVersion, [1, 6])) return false;
+        if (extensionAccess?.[school] === false) return false;
 
         connectPort();
-        let resp = await sendMessageToExtension({type: 'get-history', target: 'offscreen'});
+        let resp = await sendMessageToExtension({type: 'get-history', target: 'offscreen', school});
 
         if (!resp.data.success) {
             console.error(resp.data.message);

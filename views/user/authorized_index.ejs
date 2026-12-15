@@ -263,9 +263,9 @@
                                                 <div id="overviewChart<%= i + offset; %>"
                                                      style="display:block; font-weight:bolder">
                                                     <div style="color: <%= _appearance.classColors[i]; %> !important">
-                                                        <div class="overallLetter"><%= _gradeData[i].overall_letter %></div>
-                                                        <div class="overallGrade"><%= _gradeData[i].overall_percent %>
-                                                            %
+                                                        <div class="overallLetter"><%= _gradeData[i].overall_letter || "" %></div>
+                                                        <div class="overallGrade"><% if (_gradeData[i].overall_percent !== false) { %><%= _gradeData[i].overall_percent %>
+                                                            %<% } %>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -301,9 +301,9 @@
                                                 <div id="overviewChart<%= i + offset; %>"
                                                      style="display:block; font-weight:bolder">
                                                     <div style="color: <%= _appearance.classColors[i]; %> !important">
-                                                        <div class="overallLetter"><%= _gradeData[i].overall_letter %></div>
-                                                        <div class="overallGrade"><%= _gradeData[i].overall_percent %>
-                                                            %
+                                                        <div class="overallLetter"><%= _gradeData[i].overall_letter || "" %></div>
+                                                        <div class="overallGrade"><% if (_gradeData[i].overall_percent !== false) { %><%= _gradeData[i].overall_percent %>
+                                                            %<% } %>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -727,6 +727,7 @@
     <script>
         let enableLogging = <%= enableLogging %>;
         let school = "<%= school %>";
+        let extensionSync = <%= !!locals.extensionSync %>;
         let alerts = <%- json(_alerts); %>;
         let updatedGradeHistory = <%- json(_updatedGradeHistory); %>;
         let personalInfo = <%- json(_personalInfo); %>;

@@ -1052,11 +1052,11 @@ div.assignment-info > span > span:last-child {
     margin-bottom: 1rem;
 }
 
-#assignmentInfoBody div:not(#infoAverage) > span:not(#assignmentInfoDescription):not(:nth-child(2)) {
+#assignmentInfoBody div:not(#infoAverage) > span:not(#assignmentInfoDescription, #assignmentInfoComments):not(:nth-child(2)) {
     display: inline-block;
 }
 
-#assignmentInfoBody div:not(#infoAverage) > span:not(#assignmentInfoDescription, .label-background) {
+#assignmentInfoBody div:not(#infoAverage) > span:not(#assignmentInfoDescription, #assignmentInfoComments, .label-background) {
     width: 100%;
     font-weight: bold;
     margin-bottom: 1rem;

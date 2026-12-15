@@ -141,7 +141,8 @@ function cleanHtml(html) {
     doc.body.querySelectorAll("script, style, iframe, frame, object, embed, link, meta, base, form, svg, math, template").forEach(e => e.remove());
     for (const e of doc.body.querySelectorAll("*")) {
         for (const a of [...e.attributes]) {
-            if (/^on/i.test(a.name) || a.name === "srcdoc" || /^\s*(javascript|data|vbscript):/i.test(a.value)) e.removeAttribute(a.name);
+            // Browsers drop tabs, newlines and control characters inside a URL, so "jav&#9;ascript:" still runs
+            if (/^on/i.test(a.name) || a.name === "srcdoc" || /^(javascript|data|vbscript):/i.test(a.value.replace(/[\u0000- ]/g, ""))) e.removeAttribute(a.name);
         }
     }
     return doc.body.innerHTML;

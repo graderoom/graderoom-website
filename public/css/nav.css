@@ -323,6 +323,8 @@ nav .navbar-toggler:hover {
 .sync-sub {
     overflow: hidden;
     text-overflow: ellipsis;
+    /* overflow: hidden clips descenders at the parent's 1.15 */
+    line-height: 1.4;
     font-size: 0.7rem;
     letter-spacing: 0.03em;
     color: var(--clr-text-2);
@@ -338,6 +340,8 @@ nav .navbar-toggler:hover {
 }
 
 .sync-popup:has([data-state="install"]),
+.sync-popup:has([data-state="access"]),
+.sync-popup:has([data-state="granting"]),
 .sync-popup:has([data-state="installed"]),
 .sync-popup:has([data-state="reload"]),
 .sync-popup:has([data-state="syncing"]) {
@@ -377,13 +381,15 @@ nav .navbar-toggler:hover {
 
 .sync-control[data-state="syncing"] .sync-icon,
 .sync-control[data-state="awaiting"] .sync-icon,
-.sync-control[data-state="installed"] .sync-icon {
+.sync-control[data-state="installed"] .sync-icon,
+.sync-control[data-state="granting"] .sync-icon {
     animation: sync-spin 1s linear infinite;
 }
 
 .sync-control[data-state="ready"],
 .sync-control[data-state="login"],
 .sync-control[data-state="install"],
+.sync-control[data-state="access"],
 .sync-control[data-state="reload"],
 .sync-control[data-state="awaiting"],
 .sync-control[data-state="error"] {
@@ -393,6 +399,7 @@ nav .navbar-toggler:hover {
 .sync-control[data-state="ready"]:hover,
 .sync-control[data-state="login"]:hover,
 .sync-control[data-state="install"]:hover,
+.sync-control[data-state="access"]:hover,
 .sync-control[data-state="reload"]:hover,
 .sync-control[data-state="awaiting"]:hover,
 .sync-control[data-state="error"]:hover {
@@ -403,6 +410,7 @@ nav .navbar-toggler:hover {
 .sync-control[data-state="waiting"],
 .sync-control[data-state="syncing"],
 .sync-control[data-state="installed"],
+.sync-control[data-state="granting"],
 .sync-control[data-state="unsupported"],
 .sync-control[data-state="offline"] {
     --sync-bg: var(--clr-surface-alt);
@@ -416,6 +424,7 @@ nav .navbar-toggler:hover {
 .sync-popup:has([data-state="waiting"]) #syncControlPopup,
 .sync-popup:has([data-state="syncing"]) #syncControlPopup,
 .sync-popup:has([data-state="installed"]) #syncControlPopup,
+.sync-popup:has([data-state="granting"]) #syncControlPopup,
 .sync-popup:has([data-state="unsupported"]) #syncControlPopup,
 .sync-popup:has([data-state="offline"]) #syncControlPopup {
     color: var(--clr-text-3);

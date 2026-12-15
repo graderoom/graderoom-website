@@ -4,7 +4,7 @@ const emailSender = require("./emailSender.js");
 const _ = require("lodash");
 const socketManager = require("./socketManager");
 
-const {changelog, changelogLegend, latestVersion, donoAttributes, discordDisplay, fetchDiscordUser, effectiveSyncPeriod, minSyncPeriod, syncPeriodOptions, sessionRememberPeriod, resetLink, visitsTrackedFrom, wrappedSemesters, wrappedMinDays, newBadge} = require("./dbHelpers");
+const {changelog, changelogLegend, latestVersion, donoAttributes, discordDisplay, fetchDiscordUser, effectiveSyncPeriod, minSyncPeriod, syncPeriodOptions, sessionRememberPeriod, resetLink, visitsTrackedFrom, wrappedSemesters, wrappedMinDays, newBadge, usesExtension} = require("./dbHelpers");
 const {Schools, PrettySchools, SchoolAbbr, Constants} = require("./enums");
 const {checkReturnTo, isLoggedIn, isAdmin, isInternalApiAuthenticated, inRecentTerm, deviceOf, authRateLimit} = require("./middleware");
 
@@ -72,6 +72,7 @@ async function buildUserPayload(req, term, semester, gradeSync, history) {
         _updatedGradeHistory: user.updatedGradeHistory,
         _discord: discordDisplay(user.discord),
         gradeSync: gradeSync,
+        extensionSync: usesExtension(user),
         _gradeData: gradeData,
         // Compared against extension scrapes so unchanged grades aren't uploaded. Grades are left out
         // when they're already the page's _gradeData
@@ -406,6 +407,7 @@ module.exports = function (app, passport) {
                     _updatedGradeHistory: user.updatedGradeHistory,
                     _discord: discordDisplay(user.discord),
                     gradeSync: user.school === Schools.BELL || user.schoolPassword,
+                    extensionSync: usesExtension(user),
                     _gradeData: user.grades[term][semester],
                     _weightData: user.weights[term][semester],
                     _addedWeights: user.addedWeights[term][semester],
@@ -443,6 +445,7 @@ module.exports = function (app, passport) {
                     _updatedGradeHistory: user.updatedGradeHistory,
                     _discord: discordDisplay(user.discord),
                     gradeSync: user.school === Schools.BELL || user.schoolPassword,
+                    extensionSync: usesExtension(user),
                     _gradeData: [],
                     _weightData: {},
                     _addedWeights: {},

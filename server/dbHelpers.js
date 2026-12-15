@@ -26,7 +26,7 @@ exports.SCHOOL_USERNAME_LOOKUP_COLLECTION_NAME = 'school_username_lookup';
 exports.COSTS_COLLECTION_NAME = 'costs';
 
 // Change this when updateDB changes
-exports.dbUserVersion = 45;
+exports.dbUserVersion = 46;
 exports.dbClassVersion = 4;
 
 exports.sessionIdlePeriod = 8 * 60 * 60 * 1000;
@@ -60,6 +60,10 @@ exports.tutorialSeenByDefault = (key, school) => key === 'syncChipSeen' && schoo
 // Update this list with new beta features
 exports.betaFeatureKeys = [];
 exports.betaFeatureSchoolRestrictions = {};
+
+exports.usesExtension = (user) => user.school === Schools.BELL;
+
+exports.skipsServerSync = (user) => user.school === Schools.BELL;
 
 exports.classesCollection = (school) => {
     return school + '_' + this.CLASSES_COLLECTION_NAME;
@@ -939,8 +943,9 @@ exports.processClasses = function (classes, forHistory=false) {
         if (typeof overall_percent !== 'number' && overall_percent !== false) {
             return {success: false, data: {message: 'Invalid classes', log: 'Invalid overall_percent'}};
         }
-        if (overall_letter !== false && (typeof overall_letter !== 'string' || !Constants.validLetterGradeRegex.test(overall_letter))) {
-            return {success: false, data: {message: 'Invalid classes', log: `Invalid overall_letter`}};
+        // A letter we don't know (another school's scale) counts as no letter rather than failing the sync
+        if (typeof overall_letter !== 'string' || !Constants.validLetterGradeRegex.test(overall_letter)) {
+            overall_letter = false;
         }
         if (typeof student_id !== 'string' && !(forHistory && student_id === false)) {
             return {success: false, data: {message: 'Invalid classes', log: 'Invalid student id'}};
@@ -963,7 +968,7 @@ exports.processClasses = function (classes, forHistory=false) {
         let expectLateAndMissing = exports.checkVersion(extension_version, [1, 6, 1]);
 
         for (let grade of grades) {
-            let {date, category, assignment_name, exclude, points_possible, points_gotten, grade_percent, psaid, late, missing} = grade;
+            let {date, category, assignment_name, exclude, points_possible, points_gotten, grade_percent, psaid, late, missing, description, comment} = grade;
 
             // Make sure date is MM/DD/YYYY
             if (typeof date !== 'string') {
@@ -1015,6 +1020,8 @@ exports.processClasses = function (classes, forHistory=false) {
                 missing: missing,
                 late: late,
                 psaid: psaid,
+                description: typeof description === 'string' && description ? description : false,
+                comment: typeof comment === 'string' && comment ? comment : false,
             });
         }
 

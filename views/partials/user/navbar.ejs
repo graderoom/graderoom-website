@@ -75,7 +75,7 @@
     <div class="navbar-collapse collapse w-50" id="collapsingNav">
         <ul class="navbar-nav w-100 justify-content-end align-items-end ml-auto">
             <% if (page === "home") { %>
-                <% if (school === "bellarmine") { %>
+                <% if (locals.extensionSync) { %>
                     <li id="syncGrades" class="nav-item" style="position: relative">
                         <span class="popup sync-popup">
                             <div id="syncControl" class="sync-control" data-state="waiting" role="button" tabindex="0"
@@ -145,7 +145,7 @@
                         </li>
                     </ul>
                 </li>
-                <% if (school !== "bellarmine") { %>
+                <% if (!locals.extensionSync) { %>
                     <li id="syncGrades" class="nav-item popup needs-online">
                         <btn class="btn btn-med"
                              onclick="showCard('#updateGradesDisplay'); $('#inputPassword').trigger('focus')">
@@ -234,7 +234,7 @@
 <% if (page === "home") { %>
     <%- include('sync_grades_card.ejs', {theme: theme}); %>
 <% } %>
-<% if (page === "home" && school === "bellarmine") { %>
+<% if (page === "home" && locals.extensionSync) { %>
     <% if (testExtensionID) { %>
         <script>let testExtensionID = '<%= testExtensionID %>';</script>
     <% } %>
