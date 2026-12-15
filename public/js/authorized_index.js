@@ -2255,6 +2255,38 @@ $.get("/donationProgress", function (data) {
             }
         }
 
+        // Bulk reverts and deletes run on a second click within 3 seconds
+        // How many rows a bulk revert (or delete, with trash) would touch, in a class or one of its categories
+        function bulkCount(classIndex, trash, categoryIndex) {
+            let category = categoryIndex === undefined ? undefined : [...Object.keys(addedWeights[classIndex].weights), ...Object.keys(weights[classIndex].weights)][categoryIndex];
+            const inCategory = (c) => category === undefined || c === category;
+            if (trash) {
+                return _addedAssignments[classIndex].data.filter(a => inCategory(a.category)).length;
+            }
+            return _data[classIndex].grades.filter(g => _editedAssignments[classIndex].data[g.psaid] && inCategory(_editedAssignments[classIndex].data[g.psaid].category ?? g.category)).length;
+        }
+
+        function confirmTwice(el, count, action) {
+            if (count <= 1) {
+                return action();
+            }
+            let tip = $(el).find("[class^=popup-]");
+            const disarm = () => {
+                clearTimeout(el.armed);
+                $(el).removeClass("armed");
+                tip.html(tip.data("html"));
+            };
+            if ($(el).hasClass("armed")) {
+                clearTimeout(el.armed);
+                $(el).one("mouseleave", disarm);
+                return action();
+            }
+            if (tip.data("html") === undefined) tip.data("html", tip.html());
+            tip.text("Click again to confirm");
+            $(el).addClass("armed");
+            el.armed = setTimeout(disarm, 3000);
+        }
+
         function resetAll(classIndex) {
             for (let i = 0; i < _data[classIndex].grades.length; i++) {
                 resetRow(classIndex, i, false);
@@ -2755,7 +2787,7 @@ $.get("/donationProgress", function (data) {
                                         <span class="popup">
                                             <i
                                                     class="fa fa-undo resetCategory${i} disabled"
-                                                    onclick="{resetCategory(${i}, ${j})}">
+                                                    onclick="{confirmTwice(this, bulkCount(${i}, false, ${j}), () => resetCategory(${i}, ${j}))}">
                                                 <span class="popup-top-left">
                                                     Revert ALL changes in <strong>${_.escape(category)}</strong>
                                                 </span>
@@ -2764,7 +2796,7 @@ $.get("/donationProgress", function (data) {
                                         <span class="popup">
                                             <i
                                                     class="fa fa-trash trashCategory${i} disabled"
-                                                    onclick="{trashCategory(${i}, ${j});}"><span
+                                                    onclick="{confirmTwice(this, bulkCount(${i}, true, ${j}), () => trashCategory(${i}, ${j}));}"><span
                                                         class="popup-top-left">
                                                     Delete ALL added assignments in <strong>${_.escape(category)}</strong>
                                                 </span>

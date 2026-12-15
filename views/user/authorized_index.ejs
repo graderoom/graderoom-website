@@ -681,7 +681,7 @@
                                         <span class="popup">
                                             <i id="resetAll<%= i + displayedStuffIndexOffset %>"
                                                class="fa fa-undo disabled"
-                                               onclick="{resetAll(<%= i + displayedStuffIndexOffset %>)}">
+                                               onclick="{confirmTwice(this, bulkCount(<%= i + displayedStuffIndexOffset %>, false), () => resetAll(<%= i + displayedStuffIndexOffset %>))}">
                                                 <span class="popup-top-left">
                                                     Revert ALL changes
                                                 </span>
@@ -690,7 +690,7 @@
                                         <span class="popup">
                                             <i id="trashAll<%= i + displayedStuffIndexOffset %>"
                                                class="fa fa-trash disabled"
-                                               onclick="{trashAll(<%= i + displayedStuffIndexOffset %>);}">
+                                               onclick="{confirmTwice(this, bulkCount(<%= i + displayedStuffIndexOffset %>, true), () => trashAll(<%= i + displayedStuffIndexOffset %>));}">
                                                 <span class="popup-top-left">
                                                     Delete ALL added assignments
                                                 </span>

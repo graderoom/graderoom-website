@@ -598,3 +598,7 @@ th.toolTab {
     justify-content: center;
     font-weight: bold;
 }
+
+.armed {
+    color: #E74C3C !important;
+}
