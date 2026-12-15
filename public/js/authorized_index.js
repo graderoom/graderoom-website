@@ -80,6 +80,13 @@ $.get("/donationProgress", function (data) {
             const className = params.get("className") ?? JSON.parse(params.get("data"))[0]?.className;
             return {params, className, key: [url, params.get("term"), params.get("semester"), className].join("|")};
         };
+        // One save per class at a time, so each carries the stamp the one before it got back and they land in order
+        const editQueues = {};
+        const saveEdit = (options) => {
+            const {className} = editOf(options.url, $.param(options.data));
+            const send = () => $.ajax({type: "POST", ...options});
+            return editQueues[className] = (editQueues[className] ?? $.when()).then(send, send);
+        };
         const refused = new Set();
         const editBanner = (text) => {
             $("#editConflictBanner").remove();
@@ -1996,8 +2003,8 @@ $.get("/donationProgress", function (data) {
 
             _addedAssignments[classIndex].data.push(JSON.parse(JSON.stringify(assignmentObject)));
             addedAssignments[classIndex].data.push(JSON.parse(JSON.stringify(assignmentObject)));
-            $.ajax({
-                type: "POST", url: "/updateAddedAssignments", data: {
+            saveEdit({
+                url: "/updateAddedAssignments", data: {
                     data: JSON.stringify(addedAssignments.slice(classIndex, classIndex + 1)),
                     term: term,
                     semester: semester
@@ -2252,8 +2259,8 @@ $.get("/donationProgress", function (data) {
             for (let i = 0; i < _data[classIndex].grades.length; i++) {
                 resetRow(classIndex, i, false);
             }
-            $.ajax({
-                type: "POST", url: "/updateEditedAssignments", data: {
+            saveEdit({
+                url: "/updateEditedAssignments", data: {
                     data: JSON.stringify(editedAssignments.slice(classIndex, classIndex + 1)),
                     term: term,
                     semester: semester
@@ -2274,8 +2281,8 @@ $.get("/donationProgress", function (data) {
                 resetRow(classIndex, i, false);
             }
             if (!_.isEqual(_editedAssignments[classIndex], editedAssignments[classIndex])) {
-                $.ajax({
-                    type: "POST", url: "/updateEditedAssignments", data: {
+                saveEdit({
+                    url: "/updateEditedAssignments", data: {
                         data: JSON.stringify(editedAssignments.slice(classIndex, classIndex + 1)),
                         term: term,
                         semester: semester
@@ -2317,8 +2324,8 @@ $.get("/donationProgress", function (data) {
             }
             delete _editedAssignments[classIndex].data[_data[classIndex].grades[assignmentIndex].psaid];
             if (post) {
-                $.ajax({
-                    type: "POST", url: "/updateEditedAssignments", data: {
+                saveEdit({
+                    url: "/updateEditedAssignments", data: {
                         data: JSON.stringify(editedAssignments.slice(classIndex, classIndex + 1)),
                         term: term,
                         semester: semester
@@ -2332,8 +2339,8 @@ $.get("/donationProgress", function (data) {
             for (let i = 0; i < _data[classIndex].grades.length; i++) {
                 trashRow(classIndex, i, false);
             }
-            $.ajax({
-                type: "POST", url: "/updateAddedAssignments", data: {
+            saveEdit({
+                url: "/updateAddedAssignments", data: {
                     data: JSON.stringify(addedAssignments.slice(classIndex, classIndex + 1)),
                     term: term,
                     semester: semester
@@ -2352,8 +2359,8 @@ $.get("/donationProgress", function (data) {
             for (let i = startIndex; i < startIndex + numOfCategory; i++) {
                 trashRow(classIndex, i, false);
             }
-            $.ajax({
-                type: "POST", url: "/updateAddedAssignments", data: {
+            saveEdit({
+                url: "/updateAddedAssignments", data: {
                     data: JSON.stringify(addedAssignments.slice(classIndex, classIndex + 1)),
                     term: term,
                     semester: semester
@@ -2378,8 +2385,8 @@ $.get("/donationProgress", function (data) {
             addedAssignments[classIndex].data.splice(addedAssignmentIndex, 1);
 
             if (post) {
-                $.ajax({
-                    type: "POST", url: "/updateAddedAssignments", data: {
+                saveEdit({
+                    url: "/updateAddedAssignments", data: {
                         data: JSON.stringify(addedAssignments.slice(classIndex, classIndex + 1)),
                         term: term,
                         semester: semester
@@ -2406,15 +2413,15 @@ $.get("/donationProgress", function (data) {
             for (let i = 0; i < _data[classIndex].grades.length; i++) {
                 saveRow(classIndex, i, false);
             }
-            $.ajax({
-                type: "POST", url: "/updateEditedAssignments", data: {
+            saveEdit({
+                url: "/updateEditedAssignments", data: {
                     data: JSON.stringify(editedAssignments.slice(classIndex, classIndex + 1)),
                     term: term,
                     semester: semester
                 }, async: true
             });
-            $.ajax({
-                type: "POST", url: "/updateAddedAssignments", data: {
+            saveEdit({
+                url: "/updateAddedAssignments", data: {
                     data: JSON.stringify(addedAssignments.slice(classIndex, classIndex + 1)),
                     term: term,
                     semester: semester
@@ -2433,15 +2440,15 @@ $.get("/donationProgress", function (data) {
             for (let i = startIndex; i < startIndex + numOfCategory; i++) {
                 saveRow(classIndex, i, false);
             }
-            $.ajax({
-                type: "POST", url: "/updateEditedAssignments", data: {
+            saveEdit({
+                url: "/updateEditedAssignments", data: {
                     data: JSON.stringify(editedAssignments.slice(classIndex, classIndex + 1)),
                     term: term,
                     semester: semester
                 }, async: true
             });
-            $.ajax({
-                type: "POST", url: "/updateAddedAssignments", data: {
+            saveEdit({
+                url: "/updateAddedAssignments", data: {
                     data: JSON.stringify(addedAssignments.slice(classIndex, classIndex + 1)),
                     term: term,
                     semester: semester
@@ -2466,8 +2473,8 @@ $.get("/donationProgress", function (data) {
             if (aData[classIndex][assignmentIndex] !== undefined) {
                 addedAssignments[classIndex].data[aData[classIndex][assignmentIndex]] = JSON.parse(JSON.stringify(_addedAssignments[classIndex].data[aData[classIndex][assignmentIndex]]));
                 if (post) {
-                    $.ajax({
-                        type: "POST", url: "/updateAddedAssignments", data: {
+                    saveEdit({
+                        url: "/updateAddedAssignments", data: {
                             data: JSON.stringify(addedAssignments.slice(classIndex, classIndex + 1)),
                             term: term,
                             semester: semester
@@ -2482,8 +2489,8 @@ $.get("/donationProgress", function (data) {
                     delete editedAssignments[classIndex].data[_data[classIndex].grades[assignmentIndex].psaid];
                 }
                 if (post) {
-                    $.ajax({
-                        type: "POST", url: "/updateEditedAssignments", data: {
+                    saveEdit({
+                        url: "/updateEditedAssignments", data: {
                             data: JSON.stringify(editedAssignments.slice(classIndex, classIndex + 1)),
                             term: term,
                             semester: semester
@@ -4470,8 +4477,8 @@ $.get("/donationProgress", function (data) {
                             "semester": semester
                         };
 
-                        $.ajax({
-                            type: "POST", url: "/updateWeights", data: formData
+                        saveEdit({
+                            url: "/updateWeights", data: formData
                         }).always((response, status) => {
                             let saved = status === "success";
                             if (!saved && !unanswered(response)) return;

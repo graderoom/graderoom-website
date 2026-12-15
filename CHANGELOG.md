@@ -59,6 +59,7 @@
 
 ### Fixed
 - Backgrounds didn't follow your device's light or dark mode when seasonal effects were off
+- Quick changes to weights or assignments on a slow connection were sometimes refused as changed on another device
 - Fixed a security issue
 
 ## [Stable 9.0.3] - 2026-12-14
