@@ -3218,7 +3218,7 @@ $.get("/donationProgress", function (data) {
             for (let i = 0; i < parsedData.length; i++) {
                 if (changedClassIndex === undefined || changedClassIndex === i) {
                     let grade = getOverallGrade(i);
-                    let [overallGrade, overallLetter] = (correctCalc(i) || _data[i].ps_locked) ? [grade, _data[i].ps_locked ? getLetterGrade(grade) : (_data[i].overall_letter || getLetterGrade(grade))] : [_data[i].overall_percent, _data[i].overall_letter ?? getLetterGrade(_data[i].overall_percent)];
+                    let [overallGrade, overallLetter] = (correctCalc(i) || _data[i].ps_locked) ? [grade, _data[i].overall_letter || getLetterGrade(grade)] : [_data[i].overall_percent, _data[i].overall_letter ?? getLetterGrade(_data[i].overall_percent)];
                     if (overallGrade) {
                         document.getElementById("overviewChart" + i).innerHTML = "<div class=\"overallGrade\">" + (Math.round(overallGrade * 100) / 100).toString() + "%" + "</div><div class=\"overallLetter\">" + overallLetter + "</div>";
                         document.getElementById("link" + i).querySelectorAll("a")[0].innerHTML = _data[i].class_name + `<br>` + (Math.round(overallGrade * 100) / 100).toString() + "%" + ` (` + overallLetter + `)<span class="popup"><i id="incorrectOverviewGrade` + i + `" class="fa fa-exclamation-triangle" style="display: none; margin-left: 0.2rem"><span class="popup-top"></span></i></span>`;
