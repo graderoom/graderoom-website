@@ -41,7 +41,7 @@
         display: none;
     }
 
-    #offlineBanner, #newGradesBanner, #editConflictBanner {
+    #offlineBanner, #newGradesBanner, #editConflictBanner, #syncMoveBanner {
         position: fixed;
         bottom: 1rem;
         left: 50%;
@@ -58,7 +58,7 @@
         pointer-events: none;
     }
 
-    #offlineBanner::before, #newGradesBanner::before, #editConflictBanner::before {
+    #offlineBanner::before, #newGradesBanner::before, #editConflictBanner::before, #syncMoveBanner::before {
         content: "";
         display: inline-block;
         width: 0.5rem;
@@ -73,8 +73,59 @@
         border-color: var(--clr-btn);
     }
 
-    #newGradesBanner, #editConflictBanner {
+    #newGradesBanner, #editConflictBanner, #syncMoveBanner {
         pointer-events: auto;
+        cursor: pointer;
+    }
+
+    #syncMoveBanner {
+        bottom: 6rem;
+        font-size: 1rem;
+        white-space: normal;
+        width: max-content;
+        max-width: calc(100vw - 2rem);
+        text-align: center;
+    }
+
+    #syncMoveBanner strong {
+        font-weight: 600;
+    }
+
+    #syncMoveBanner .more {
+        color: var(--clr-text-2);
+        text-decoration: underline;
+        white-space: nowrap;
+    }
+
+    #syncMoveBanner[aria-expanded="true"] .more {
+        display: none;
+    }
+
+    #syncMoveBanner .details {
+        max-width: 26rem;
+        margin-top: 0.5rem;
+        line-height: 1.45;
+        color: var(--clr-text-2);
+    }
+
+    #syncMoveBanner .details p {
+        margin: 0 0 0.5rem;
+        font-size: inherit;
+    }
+
+    #syncMoveBanner .actions {
+        display: flex;
+        justify-content: center;
+        gap: 1.25rem;
+    }
+
+    #syncMoveBanner button {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--clr-text-2);
+        font: inherit;
+        text-decoration: underline;
         cursor: pointer;
     }
 

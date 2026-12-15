@@ -723,6 +723,43 @@
     <footer id="site-footer">
         <span id="footer-supporters"></span>
     </footer>
+    <% if (school === "ndsj") { %>
+        <script>
+            // Only where server sync is the only way to sync (phones, Safari): the same check as extensionSupported()
+            (() => {
+                const key = "syncMoveBannerHidden:<%= username %>";
+                const supported = typeof window.GestureEvent === "undefined"
+                    && (!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || /EdgA\/|Android.*Firefox\//.test(navigator.userAgent));
+                try {
+                    if (supported || localStorage.getItem(key)) return;
+                } catch {
+                }
+                const banner = $(`<div id="syncMoveBanner" role="button" tabindex="0" aria-expanded="false">
+                    <strong>Starting in 2027, syncing will move to the Graderoom Extension.</strong> <span class="more">Learn more</span>
+                    <div class="details" hidden>
+                        <p>To keep syncing, you'll need to install the extension in Chrome, Edge, or Firefox on a computer.</p>
+                        <div class="actions"><button type="button" data-close>Close</button><button type="button" data-hide>I understand</button></div>
+                    </div>
+                </div>`);
+                banner.on("click keydown", (e) => {
+                    if (e.type === "keydown" && e.key !== "Enter") return;
+                    if ($(e.target).closest("button").length) return;
+                    const open = banner.find(".details").prop("hidden");
+                    banner.find(".details").prop("hidden", !open);
+                    banner.attr("aria-expanded", open);
+                });
+                banner.find("[data-close]").on("click", () => banner.remove());
+                banner.find("[data-hide]").on("click", () => {
+                    try {
+                        localStorage.setItem(key, "1");
+                    } catch {
+                    }
+                    banner.remove();
+                });
+                $(() => banner.appendTo("body"));
+            })();
+        </script>
+    <% } %>
     <!-- Server data bridge -->
     <script>
         let enableLogging = <%= enableLogging %>;
