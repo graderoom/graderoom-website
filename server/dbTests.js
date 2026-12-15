@@ -185,7 +185,7 @@ module.exports = {
             extension_version: "1.8.0", class_name: "Math", teacher_name: "Sally G", overall_percent: 95,
             overall_letter, student_id: "1", section_id: "2", ps_locked: false, grades: []
         }]).data.value?.[0].overall_letter;
-        customAssert([letter("A-"), letter("E"), letter("NG"), letter(false)], ["A-", false, false, false], "An unknown letter grade counts as none instead of failing the sync");
+        customAssert([letter("A-"), letter("NP"), letter("INC"), letter("E"), letter("NG"), letter(false)], ["A-", "NP", "INC", false, false, false], "An unknown letter grade counts as none instead of failing the sync");
     }, testExperimentsOptIn: async () => {
         const helpers = require("./dbHelpers");
         let username = randomString(16).toLowerCase();

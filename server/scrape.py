@@ -6,6 +6,7 @@ import sys
 import time
 import traceback
 from datetime import datetime
+from urllib.parse import parse_qs, urlsplit
 
 import requests
 from bs4 import BeautifulSoup as bS
@@ -270,6 +271,7 @@ class PowerschoolScraper(Scraper):
     def __init__(self, _school: str) -> None:
         super().__init__()
         self.school = _school
+        self.logged_fields = False
         if _school == "ndsj":
             self.base_url = ndsj_url
         elif _school == "bellarmine":
@@ -674,12 +676,22 @@ class PowerschoolScraper(Scraper):
 
         if self.school == "ndsj":
             try:
-                # Temporary, anonymous: which grade cells NDSJ's home page has, to fix its overall grades.
-                # Only link codes and cell kinds; no username, class or teacher names, or grades
-                debug_log("home", [[{
-                    "fg": str(link['href']).split('&fg=')[1][:2] if '&fg=' in str(link['href']) else None,
-                    "cell": "[ i ]" if link.text == '[ i ]' else "grade" if link.has_attr('class') and link['class'] == ['bold'] else "other"
-                } for link in row.find_all("a") if str(link.get('href', ''))[:5] == 'score'] for row in class_rows])
+                # Temporary, anonymous: whether NDSJ's grade links carry each term's dates, to split the year by them.
+                # Only parameter names, term dates and column headers; no username, class or teacher names, or grades
+                rows = [[parse_qs(urlsplit(str(link['href'])).query) for link in row.find_all("a")
+                         if str(link.get('href', ''))[:5] == 'score'] for row in class_rows]
+                queries = [query for row in rows for query in row]
+                # Whether a row's S1 and S2 links are the same enrollment (frn). Only how many are, never the frn
+                pairs = [[query.get("frn") for query in row if query.get("fg", [""])[0] in ("S1", "S2")] for row in rows]
+                pairs = [pair for pair in pairs if len(pair) == 2]
+                debug_log("links", {
+                    "params": sorted({name for query in queries for name in query}),
+                    "dates": sorted({" ".join(query.get(name, ["?"])[0][:10] for name in ("fg", "begdate", "enddate"))
+                                     for query in queries}),
+                    "s1_s2_same_class": sum(pair[0] is not None and pair[0] == pair[1] for pair in pairs),
+                    "s1_s2_different_class": sum(pair[0] != pair[1] for pair in pairs),
+                    "headers": [th.get_text(' ', strip=True)[:20] for th in main_table.find_all("th")][:30],
+                })
             except Exception:
                 pass  # logging must never fail a sync
 
@@ -707,12 +719,16 @@ class PowerschoolScraper(Scraper):
                 if ((link.has_attr('class') and link['class'] == ['bold']) or link.text == '[ i ]') \
                         and link['href'][:5] == 'score':
 
-                    # make sure it's not a quarter
+                    # make sure it's not a quarter (Q) or one of NDSJ's reporting periods (R)
                     semester = str(link['href']).split('&fg=')[1][:2]
-                    if semester.startswith("Q"):
+                    if semester.startswith(("Q", "R")):
                         continue
 
                     assignments_link = link['href']
+
+                    # NDSJ's year-long classes have S1 and S2 in one row, and S2 is [ i ] all fall
+                    if self.school == "ndsj" and link.text == '[ i ]' and isinstance(overall_percent, float):
+                        continue
 
                     # Split combined letter grade and percent text
                     # into two separate values
@@ -728,7 +744,7 @@ class PowerschoolScraper(Scraper):
                                 break
                         # Temporary, anonymous: letters the extension's validation wouldn't know. Only the letter
                         try:
-                            if self.school == "ndsj" and overall_letter and not re.fullmatch(r'NC|CR|P|W|F|[A-D][+-]?', overall_letter):
+                            if self.school == "ndsj" and overall_letter and not re.fullmatch(r'NC|CR|P|W|NP|INC|F|[A-D][+-]?', overall_letter):
                                 debug_log("letter", overall_letter)
                         except Exception:
                             pass  # logging must never fail a sync
@@ -812,7 +828,23 @@ class PowerschoolScraper(Scraper):
         local_class.student_id = student_id
         local_class.section_id = section_id
 
-        local_class = parse_ps_class(local_class, self.get_class(url, local_class))
+        raw_class = self.get_class(url, local_class)
+        if self.school == "ndsj" and not self.logged_fields:
+            try:
+                # Temporary, anonymous: field names PowerSchool sends with an assignment, in case one is its term.
+                # Only the names, from one assignment per sync; never their values
+                info = next((a for a in json.loads(raw_class.text) if a.get("_assignmentsections")), None)
+                if info is not None:
+                    section = info["_assignmentsections"][0]
+                    debug_log("fields", {
+                        "assignment": sorted(info),
+                        "section": sorted(section),
+                        "score": sorted((section.get("_assignmentscores") or [{}])[0]),
+                    })
+                    self.logged_fields = True
+            except Exception:
+                pass  # logging must never fail a sync
+        local_class = parse_ps_class(local_class, raw_class)
 
         all_classes.append(local_class)
         return True
@@ -986,7 +1018,7 @@ class PowerschoolScraper(Scraper):
                 debug_log("schedule", {
                     "first_cells": [term.strip(), semester.strip()],
                     "headers": [th.text.strip()[:20] for th in table.find_all("th")][:12],
-                    "terms": sorted({t for t in re.findall(r'\b(?:[SQY]\d|\d{2}-\d{2})\b', table.get_text(' '))}),
+                    "terms": re.findall(r'\b(?:[SQYR]\d|\d{2}-\d{2})\b', table.get_text(' '))[:20],
                 })
             except Exception:
                 pass  # logging must never fail a sync

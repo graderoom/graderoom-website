@@ -40,7 +40,7 @@ module.exports.SchoolAbbr = {
     "Notre Dame High School": "NDSJ",
 }
 
-const _noGpaLetters = ["NC", "CR", "P", "W", false];
+const _noGpaLetters = ["NC", "CR", "P", "W", "NP", "INC", false];
 const _noGpaLetterStrings = _noGpaLetters.filter(l => typeof l === "string");
 const _themeNames = {
     dark: ["dark", "oled-dark", "tokyo-night", "midnight-blue", "forest", "terminal", "nord", "dracula", "monokai", "gruvbox", "cyberpunk", "evergreen"],

@@ -58,6 +58,7 @@
 
 ### Fixed
 - Bellarmine assignments stopped showing their descriptions and teacher comments, and they're back after your next sync (comments require Graderoom Extension v1.8.0+)
+- Notre Dame classes that run all year were missing their PowerSchool grade
 - The grade change under a class's weights showed the whole grade when PowerSchool had no grade before
 - The bottom of letters like "g" was cut off in the sync button subtitle
 - Fixed security issues
