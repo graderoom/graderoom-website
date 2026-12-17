@@ -52,6 +52,11 @@
 ## [Known Issues] - <em>Send bug reports in More > Send Feedback</em><br><em>Only issues in the stable version will be listed here</em>
 - None
 
+## [Stable 9.1.2] - 2026-12-17
+### Fixed
+- Notre Dame's spring grades were saved under the fall semester
+- Notre Dame's past semesters were missing their grades
+
 ## [Stable 9.1.1] - 2026-12-15
 ### Added
 - Notre Dame students on phones and Safari now see that syncing will move to the Graderoom Extension in 2027

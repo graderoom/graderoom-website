@@ -60,7 +60,7 @@ const {
     ERRORS_COLLECTION_NAME,
     GENERAL_ERRORS_COLLECTION_NAME, minUsersForAverageCalc, SCHOOL_USERNAME_LOOKUP_COLLECTION_NAME, COSTS_COLLECTION_NAME, hash,
     checkValidTerm, checkValidSemester, processClasses, nextSyncWhen, syncPeriodOptions, defaultSyncPeriod, WRAPPED_BUILT_COLLECTION_NAME,
-    minSyncPeriod, appearanceKeys, computeWrapped, wrappedSemesters, usesExtension
+    minSyncPeriod, appearanceKeys, computeWrapped, wrappedSemesters, usesExtension, historyVersions, needsHistorySync
 } = require("./dbHelpers");
 
 const config = async (url, prod, beta, testing = false) => {
@@ -3475,7 +3475,7 @@ const _logGeneralError = async (db, errorString) => {
 
 const updateGradesFromUser = (username, data) => safe(_updateGradesFromUser, lower(username), data);
 const _updateGradesFromUser = async (db, username, data) => {
-    let res = await getUser(username, {"alerts.lastUpdated": {$slice: -1}, grades: 1, donoData: 1, school: 1, betaFeatures: 1, updatedGradeHistory: {$slice: -1}});
+    let res = await getUser(username, {"alerts.lastUpdated": {$slice: -1}, grades: 1, donoData: 1, school: 1, betaFeatures: 1, historyVersion: 1, updatedGradeHistory: {$slice: -1}});
     if (!res.success) {
         return res;
     }
@@ -3608,7 +3608,7 @@ const _updateGradesFromUser = async (db, username, data) => {
     await updateClassesForUser(username, term, semester);
 
     let time = Date.now();
-    let updateHistory = user.updatedGradeHistory.length === 0;
+    let updateHistory = user.updatedGradeHistory.length === 0 || (needsHistorySync(user) && !ps_locked);
     if (term !== oldTerm || semester !== oldSemester) {
         await resetSortData(username);
         if (!ps_locked) {
@@ -3673,7 +3673,7 @@ const _canIUpdate = async (db, username) => {
 
 const updateGrades = (username, schoolPassword, userPassword, gradeSync) => safe(_updateGrades, lower(username), schoolPassword, userPassword, gradeSync);
 const _updateGrades = async (db, username, schoolPassword, userPassword, gradeSync) => {
-    let res = await getUser(username, {"alerts.lastUpdated": {$slice: -1}, betaFeatures: 1, grades: 1, school: 1, schoolUsername: 1, donoData: 1});
+    let res = await getUser(username, {"alerts.lastUpdated": {$slice: -1}, betaFeatures: 1, grades: 1, school: 1, schoolUsername: 1, donoData: 1, historyVersion: 1});
     if (!res.success) {
         return res;
     }
@@ -3851,7 +3851,7 @@ const _updateGrades = async (db, username, schoolPassword, userPassword, gradeSy
             await updateClassesForUser(username, newTerm, newSemester);
 
             let time = Date.now();
-            let updateHistory = false;
+            let updateHistory = needsHistorySync(user) && !ps_locked;
             if (newTerm !== oldTerm || newSemester !== oldSemester) {
                 await resetSortData(username);
                 if (!ps_locked) {
@@ -4005,7 +4005,8 @@ const _updateGradeHistoryFromUser = async (db, username, data) => {
     await _users(db, username).updateOne({username: username}, {
         $push: {
             updatedGradeHistory: time,
-        }
+        },
+        $set: {historyVersion: historyVersions[user.school] ?? 0}
     });
 
     await initAddedWeights(username);
@@ -4076,7 +4077,8 @@ const _updateGradeHistory = async (db, username, schoolPassword) => {
                 await _users(db, username).updateOne({username: username}, {
                     $push: {
                         updatedGradeHistory: time,
-                    }
+                    },
+                    $set: {historyVersion: historyVersions[user.school] ?? 0}
                 });
                 await initAddedAssignments(username);
                 await initEditedAssignments(username);

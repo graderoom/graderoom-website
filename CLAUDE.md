@@ -98,6 +98,15 @@ Two parallel communication paths:
 
 Grade syncing uses the Socket.io path. For Bellarmine, a browser extension on the client scrapes Powerschool and sends grade data to the server via socket. For other schools, the server spawns the Python scraper directly.
 
+NDSJ's PowerSchool returns a year-long class's whole year and lists both semesters all year, so both scrapers
+(`scrape.py` and the extension's `scraper.js`, keep them in step) decide the semester by date: S1 runs through the last
+day on its home page's S1 links (`ndsj_s1_end()` / `ndsjS1End()`), and S2 keeps only work due after it. A semester's first
+sync also fetches past years, this year included, so that gets the same split.
+NDSJ's past grades page marks class rows `align="left"` (Bellarmine's use `table-element-text-align-start`) and has a
+section per progress report (R1, R2, R4, R5) between S1 and S2, so the past-years parsers take rows only under S headers.
+The past-years sync runs on a user's first sync, a semester change, or when `historyVersions` (`dbHelpers.js`) has a
+higher number for their school than their `historyVersion`. Raise it after fixing a school's past-years parsing.
+
 Bellarmine has no sync card. Its sync UI is `#syncControl`, a chip first in the navbar row
 (left of More), driven by `public/js/sync_control.js`. Whether a user syncs this way is `usesExtension()`
 (`dbHelpers.js`, rendered as `extensionSync`; every "uses the extension" check goes through it, not the school).

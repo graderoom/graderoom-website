@@ -186,6 +186,11 @@ module.exports = {
             overall_letter, student_id: "1", section_id: "2", ps_locked: false, grades: []
         }]).data.value?.[0].overall_letter;
         customAssert([letter("A-"), letter("NP"), letter("INC"), letter("E"), letter("NG"), letter(false)], ["A-", "NP", "INC", false, false, false], "An unknown letter grade counts as none instead of failing the sync");
+    }, testHistoryVersion: async () => {
+        let {needsHistorySync} = require("./dbHelpers");
+        customAssert(needsHistorySync({school: "ndsj"}), true, "NDSJ reruns the past-years sync after its fix");
+        customAssert(needsHistorySync({school: "ndsj", historyVersion: 1}), false, "Once is enough");
+        customAssert(needsHistorySync({school: "bellarmine"}), false, "Other schools don't rerun it");
     }, testExperimentsOptIn: async () => {
         const helpers = require("./dbHelpers");
         let username = randomString(16).toLowerCase();

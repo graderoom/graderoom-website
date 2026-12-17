@@ -32,10 +32,6 @@ module.exports = {
                 let queue = new AutoQueue();
 
                 pyshell.on("message", (data) => {
-                    if ("debug" in data) {
-                        console.log("[scrape-debug]", JSON.stringify(data.debug));
-                        return;
-                    }
                     queue.enqueue(async () => await processor(data), data.message);
                     if ('success' in data) {
                         queue.enqueue(async () => resolve());

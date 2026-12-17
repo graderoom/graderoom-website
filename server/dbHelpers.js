@@ -61,6 +61,10 @@ exports.tutorialSeenByDefault = (key, school) => key === 'syncChipSeen' && schoo
 exports.betaFeatureKeys = [];
 exports.betaFeatureSchoolRestrictions = {};
 
+// Raise a school's number to have every user's next sync rerun the past-years sync (1: NDSJ's past grades page fix)
+exports.historyVersions = {[Schools.NDSJ]: 1};
+exports.needsHistorySync = (user) => (user.historyVersion ?? 0) < (exports.historyVersions[user.school] ?? 0);
+
 exports.usesExtension = (user) => user.school === Schools.BELL;
 
 exports.skipsServerSync = (user) => user.school === Schools.BELL;

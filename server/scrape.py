@@ -16,9 +16,18 @@ ndsj_url = "ps.ndsj.org"
 bcp_url = "powerschool.bcp.org"
 
 
-def debug_log(kind, data):
-    """Logged by scrape.js on the server, never sent to the user"""
-    print(json.dumps({'debug': {'kind': kind, 'data': data}}))
+def ndsj_s1_end(soup) -> str:
+    """Last day of NDSJ's fall semester (YYYY-MM-DD), from the S1 links on its home page"""
+    queries = [parse_qs(urlsplit(link['href']).query) for link in soup.find_all("a", href=True)]
+    return max(datetime.strptime(query["enddate"][0], "%m/%d/%Y").strftime("%Y-%m-%d")
+               for query in queries if query.get("fg") == ["S1"] and "enddate" in query)
+
+
+def keep_semester(classes: list, semester: str, s1_end: str) -> None:
+    """NDSJ's year-long classes return the whole year's assignments, so keep only the semester's"""
+    for class_ in classes:
+        class_['grades'] = [a for a in class_['grades']
+                            if (f"{a['date'][6:]}-{a['date'][:2]}-{a['date'][3:5]}" <= s1_end) == (semester == "S1")]
 
 
 def json_format(success: bool, message_or_grades: str or dict, weights: dict or None = None) -> str:
@@ -271,7 +280,6 @@ class PowerschoolScraper(Scraper):
     def __init__(self, _school: str) -> None:
         super().__init__()
         self.school = _school
-        self.logged_fields = False
         if _school == "ndsj":
             self.base_url = ndsj_url
         elif _school == "bellarmine":
@@ -565,6 +573,12 @@ class PowerschoolScraper(Scraper):
         year_list = soup_resp.find("ul", class_='tabs')
         year_links = year_list.find_all("li")
 
+        # This list has NDSJ's current year too, which needs the same split
+        current_year = None
+        if self.school == "ndsj":
+            current_year = self.get_term_and_semester_data()[0]
+            s1_end = ndsj_s1_end(bS(self.get_with_retries('https://' + self.base_url + '/guardian/home.html').text, "html.parser"))
+
         total_term_count = len(year_links)
         scraped_term_count = 0
         initial_progress = self.progress
@@ -605,19 +619,20 @@ class PowerschoolScraper(Scraper):
             semester_classes = []
             year_data = {}
             for row in main_table_rows:
-                # Identify what semester we are under
+                # Identify what term we are under. NDSJ also lists its progress reports (R1, R2...), which are skipped
                 th = row.find("th")
-                if th is not None and th.text in ["S0", "S1", "S2"]:
-                    if semester_classes:
+                if th is not None and re.fullmatch(r'[A-Z]\d', th.text.strip()):
+                    if title in ("S0", "S1", "S2") and semester_classes:
                         # Add data when all classes for a semester
                         # have been scraped
                         year_data["S3" if title == "S0" else title] = semester_classes
-                    # Reset for a new semester
-                    title = th.text
+                    # Reset for a new term
+                    title = th.text.strip()
                     semester_classes = []
 
-                # Check if the current row has class data
-                if title != "" and row.find("td", class_="table-element-text-align-start"):
+                # Check if the current row has class data. NDSJ's rows still use align="left"
+                if title in ("S0", "S1", "S2") and (row.find("td", class_="table-element-text-align-start")
+                                                    or row.find("td", align="left")):
                     data = row.find_all("td")
 
                     class_name = clean_string(data[0].text)
@@ -637,8 +652,12 @@ class PowerschoolScraper(Scraper):
                         semester_classes.append(local_class.as_dict())
 
             # Finalize data for the selected year
-            if title != "":
+            if title in ("S0", "S1", "S2") and semester_classes:
                 year_data["S3" if title == "S0" else title] = semester_classes
+            if year_data:
+                if year == current_year:
+                    for name in ("S1", "S2"):
+                        keep_semester(year_data.get(name, []), name, s1_end)
                 all_history[year] = year_data
                 scraped_term_count += 1
             else:
@@ -652,33 +671,6 @@ class PowerschoolScraper(Scraper):
             print(json_format(False, "No class data."))
         else:
             print(json_format(True, all_history))
-
-    def log_history_page(self):
-        """Temporary, anonymous: how NDSJ's past grades page is laid out, since get_history finds no classes on it.
-        Only year and term labels, cell attributes, link dates and counts; no username, class or teacher names, or grades"""
-        guardian = 'https://' + self.base_url + '/guardian/'
-        soup = bS(self.session.get(guardian + 'termgrades.html', timeout=10).text, "html.parser")
-        tabs = [tab for tab in soup.find("ul", class_='tabs').find_all("li") if tab.find("a", href=True)]
-        years = []
-        for tab in tabs[:3]:
-            page = bS(self.session.get(guardian + tab.find("a")['href'], timeout=10).text, "html.parser")
-            table = page.find("table")
-            rows = table.find_all("tr") if table else []
-            layouts = {}
-            for row in rows:
-                layout = " | ".join(f"{cell.name} class={' '.join(cell.get('class', []))} align={cell.get('align', '')} "
-                                    f"{'link' if cell.find('a') else 'number' if clean_number(cell.text) is not False else 'text' if cell.text.strip() else 'empty'}"
-                                    for cell in row.find_all(["th", "td"])[:8])
-                layouts[layout] = layouts.get(layout, 0) + 1
-            queries = [parse_qs(urlsplit(link['href']).query) for link in (table.find_all("a", href=True) if table else [])]
-            years.append({
-                "year": re.sub(r'[^0-9S-]', '?', tab.text.strip()[:5]),
-                "tables": len(page.find_all("table")),
-                "terms": [th.text.strip() for row in rows for th in row.find_all("th") if re.fullmatch(r'[A-Z]\d', th.text.strip())][:12],
-                "rows": dict(sorted(layouts.items(), key=lambda item: -item[1])[:8]),
-                "dates": sorted({" ".join(query.get(name, ["?"])[0][:10] for name in ("fg", "begdate", "enddate")) for query in queries})[:12],
-            })
-        debug_log("history", {"tabs": [re.sub(r'[^0-9S-]', '?', tab.text.strip()[:5]) for tab in tabs], "years": years})
 
     def get_present(self):
         """Uses a session to grab current semester grade data"""
@@ -701,27 +693,6 @@ class PowerschoolScraper(Scraper):
             if row.has_attr('class') and row['class'] == ['center']:
                 class_rows.append(row)
 
-        if self.school == "ndsj":
-            try:
-                # Temporary, anonymous: whether NDSJ's grade links carry each term's dates, to split the year by them.
-                # Only parameter names, term dates and column headers; no username, class or teacher names, or grades
-                rows = [[parse_qs(urlsplit(str(link['href'])).query) for link in row.find_all("a")
-                         if str(link.get('href', ''))[:5] == 'score'] for row in class_rows]
-                queries = [query for row in rows for query in row]
-                # Whether a row's S1 and S2 links are the same enrollment (frn). Only how many are, never the frn
-                pairs = [[query.get("frn") for query in row if query.get("fg", [""])[0] in ("S1", "S2")] for row in rows]
-                pairs = [pair for pair in pairs if len(pair) == 2]
-                debug_log("links", {
-                    "params": sorted({name for query in queries for name in query}),
-                    "dates": sorted({" ".join(query.get(name, ["?"])[0][:10] for name in ("fg", "begdate", "enddate"))
-                                     for query in queries}),
-                    "s1_s2_same_class": sum(pair[0] is not None and pair[0] == pair[1] for pair in pairs),
-                    "s1_s2_different_class": sum(pair[0] != pair[1] for pair in pairs),
-                    "headers": [th.get_text(' ', strip=True)[:20] for th in main_table.find_all("th")][:30],
-                })
-            except Exception:
-                pass  # logging must never fail a sync
-
         total_course_count = len(class_rows)
         scraped_course_count = 0
         initial_progress = self.progress
@@ -730,9 +701,20 @@ class PowerschoolScraper(Scraper):
         self.progress = initial_progress + (max_progress - initial_progress) * scraped_course_count / (
             1 if total_course_count == 0 else total_course_count)
 
+        # NDSJ's schedule lists both semesters all year, so the date decides which one this is
+        term_data = None
+        s1_end = None
+        if self.school == "ndsj":
+            term, semester = self.get_term_and_semester_data()
+            if term and semester in ("S1", "S2"):
+                s1_end = ndsj_s1_end(soup_resp)
+                semester = "S1" if datetime.now().strftime("%Y-%m-%d") <= s1_end else "S2"
+            term_data = term, semester
+
         # Iterate over each row and fetch data for that class
         for class_row in class_rows:
             assignments_link = None
+            link_semester = None
             overall_percent = None
             overall_letter = None
 
@@ -747,15 +729,16 @@ class PowerschoolScraper(Scraper):
                         and link['href'][:5] == 'score':
 
                     # make sure it's not a quarter (Q) or one of NDSJ's reporting periods (R)
-                    semester = str(link['href']).split('&fg=')[1][:2]
-                    if semester.startswith(("Q", "R")):
+                    fg = str(link['href']).split('&fg=')[1][:2]
+                    if fg.startswith(("Q", "R")):
                         continue
 
+                    # NDSJ's year-long classes have both semesters in one row
+                    if s1_end and link_semester == term_data[1]:
+                        continue
+
+                    link_semester = fg
                     assignments_link = link['href']
-
-                    # NDSJ's year-long classes have S1 and S2 in one row, and S2 is [ i ] all fall
-                    if self.school == "ndsj" and link.text == '[ i ]' and isinstance(overall_percent, float):
-                        continue
 
                     # Split combined letter grade and percent text
                     # into two separate values
@@ -769,12 +752,10 @@ class PowerschoolScraper(Scraper):
                                 overall_letter = letter_and_percent[:i]
                                 overall_percent = float(letter_and_percent[i:])
                                 break
-                        # Temporary, anonymous: letters the extension's validation wouldn't know. Only the letter
-                        try:
-                            if self.school == "ndsj" and overall_letter and not re.fullmatch(r'NC|CR|P|W|NP|INC|F|[A-D][+-]?', overall_letter):
-                                debug_log("letter", overall_letter)
-                        except Exception:
-                            pass  # logging must never fail a sync
+
+            # A fall class isn't part of spring
+            if s1_end and term_data[1] == "S2" and link_semester == "S1":
+                assignments_link = None
 
             # Ensure link for assignments exists
             if assignments_link is None:
@@ -798,27 +779,13 @@ class PowerschoolScraper(Scraper):
 
         # Fetch the current term and semester
         self.progress = 95
-        term, semester = self.get_term_and_semester_data()
+        term, semester = term_data or self.get_term_and_semester_data()
 
         if term is None or semester is None:
             raise Exception("Error getting term and semester data")
 
-        if self.school == "ndsj":
-            try:
-                # Temporary, anonymous: which classes' links have dates, by row shape. No names or grades
-                shapes = {}
-                for row in class_rows:
-                    shape = []
-                    for link in row.find_all("a", href=True):
-                        if link['href'][:5] == 'score':
-                            query = parse_qs(urlsplit(link['href']).query)
-                            shape.append(f"{query.get('fg', ['?'])[0]} {'empty' if link.text == '[ i ]' else 'graded'}"
-                                         f"{' dated' if 'enddate' in query else ''}")
-                    shapes[", ".join(shape)] = shapes.get(", ".join(shape), 0) + 1
-                debug_log("rows", shapes)
-                self.log_history_page()
-            except Exception:
-                pass  # logging must never fail a sync
+        if s1_end and semester == "S2":
+            keep_semester(all_classes, semester, s1_end)
 
         # Print out the result
         if not all_classes:
@@ -872,23 +839,7 @@ class PowerschoolScraper(Scraper):
         local_class.student_id = student_id
         local_class.section_id = section_id
 
-        raw_class = self.get_class(url, local_class)
-        if self.school == "ndsj" and not self.logged_fields:
-            try:
-                # Temporary, anonymous: field names PowerSchool sends with an assignment, in case one is its term.
-                # Only the names, from one assignment per sync; never their values
-                info = next((a for a in json.loads(raw_class.text) if a.get("_assignmentsections")), None)
-                if info is not None:
-                    section = info["_assignmentsections"][0]
-                    debug_log("fields", {
-                        "assignment": sorted(info),
-                        "section": sorted(section),
-                        "score": sorted((section.get("_assignmentscores") or [{}])[0]),
-                    })
-                    self.logged_fields = True
-            except Exception:
-                pass  # logging must never fail a sync
-        local_class = parse_ps_class(local_class, raw_class)
+        local_class = parse_ps_class(local_class, self.get_class(url, local_class))
 
         all_classes.append(local_class)
         return True
@@ -1055,17 +1006,6 @@ class PowerschoolScraper(Scraper):
         table_cells = table.find_all("td")
         term = table_cells[0].text
         semester = table_cells[1].text
-        if self.school == "ndsj":
-            try:
-                # Temporary, anonymous: what NDSJ's schedule page says the term is, to fix spring syncs landing in S1.
-                # Only term labels and column headers; no username, class or teacher names
-                debug_log("schedule", {
-                    "first_cells": [term.strip(), semester.strip()],
-                    "headers": [th.text.strip()[:20] for th in table.find_all("th")][:12],
-                    "terms": re.findall(r'\b(?:[SQYR]\d|\d{2}-\d{2})\b', table.get_text(' '))[:20],
-                })
-            except Exception:
-                pass  # logging must never fail a sync
         if term.startswith("SS"):
             semester = "S0"
             start_year = int(term[4:]) - 1
