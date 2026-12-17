@@ -653,6 +653,33 @@ class PowerschoolScraper(Scraper):
         else:
             print(json_format(True, all_history))
 
+    def log_history_page(self):
+        """Temporary, anonymous: how NDSJ's past grades page is laid out, since get_history finds no classes on it.
+        Only year and term labels, cell attributes, link dates and counts; no username, class or teacher names, or grades"""
+        guardian = 'https://' + self.base_url + '/guardian/'
+        soup = bS(self.session.get(guardian + 'termgrades.html', timeout=10).text, "html.parser")
+        tabs = [tab for tab in soup.find("ul", class_='tabs').find_all("li") if tab.find("a", href=True)]
+        years = []
+        for tab in tabs[:3]:
+            page = bS(self.session.get(guardian + tab.find("a")['href'], timeout=10).text, "html.parser")
+            table = page.find("table")
+            rows = table.find_all("tr") if table else []
+            layouts = {}
+            for row in rows:
+                layout = " | ".join(f"{cell.name} class={' '.join(cell.get('class', []))} align={cell.get('align', '')} "
+                                    f"{'link' if cell.find('a') else 'number' if clean_number(cell.text) is not False else 'text' if cell.text.strip() else 'empty'}"
+                                    for cell in row.find_all(["th", "td"])[:8])
+                layouts[layout] = layouts.get(layout, 0) + 1
+            queries = [parse_qs(urlsplit(link['href']).query) for link in (table.find_all("a", href=True) if table else [])]
+            years.append({
+                "year": re.sub(r'[^0-9S-]', '?', tab.text.strip()[:5]),
+                "tables": len(page.find_all("table")),
+                "terms": [th.text.strip() for row in rows for th in row.find_all("th") if re.fullmatch(r'[A-Z]\d', th.text.strip())][:12],
+                "rows": dict(sorted(layouts.items(), key=lambda item: -item[1])[:8]),
+                "dates": sorted({" ".join(query.get(name, ["?"])[0][:10] for name in ("fg", "begdate", "enddate")) for query in queries})[:12],
+            })
+        debug_log("history", {"tabs": [re.sub(r'[^0-9S-]', '?', tab.text.strip()[:5]) for tab in tabs], "years": years})
+
     def get_present(self):
         """Uses a session to grab current semester grade data"""
         url = 'https://' + self.base_url + '/guardian/home.html'
@@ -775,6 +802,23 @@ class PowerschoolScraper(Scraper):
 
         if term is None or semester is None:
             raise Exception("Error getting term and semester data")
+
+        if self.school == "ndsj":
+            try:
+                # Temporary, anonymous: which classes' links have dates, by row shape. No names or grades
+                shapes = {}
+                for row in class_rows:
+                    shape = []
+                    for link in row.find_all("a", href=True):
+                        if link['href'][:5] == 'score':
+                            query = parse_qs(urlsplit(link['href']).query)
+                            shape.append(f"{query.get('fg', ['?'])[0]} {'empty' if link.text == '[ i ]' else 'graded'}"
+                                         f"{' dated' if 'enddate' in query else ''}")
+                    shapes[", ".join(shape)] = shapes.get(", ".join(shape), 0) + 1
+                debug_log("rows", shapes)
+                self.log_history_page()
+            except Exception:
+                pass  # logging must never fail a sync
 
         # Print out the result
         if not all_classes:
