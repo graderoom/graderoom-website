@@ -82,13 +82,11 @@ unset, so a new appearance setting has to be added to one of those or it is wipe
 `/charts` data is rebuilt once a day by `server/process_chart_data.js` (forked from `getChartData()`).
 Active Users counts users per day with a `visitDays` entry (added by `recordVisit()` whenever
 `buildUserPayload()` runs: the grades page and the app payload), a login or a sync, since either
-means a visit. Weekly and Monthly Active count distinct users over the trailing 7 and 30 days.
-Days through `visitsTrackedFrom` (`dbHelpers.js`, the day v8.3.2 shipped visit tracking) are only that lower
-bound, as is any window reaching back into them; the page draws those dashed or hatched as
-inferred. Grades Synced counts each assignment (`school:psaid`) once, on the day the first sync
-picked it up, skipping each user's first sync, and is rebuilt from all history every day. A chart
-doc without one of these series is backfilled from all history on the next rebuild. Logins, syncs
-and the school breakdown are still computed but no longer shown.
+means a visit. Weekly and Monthly Active count distinct users over the trailing 7 and 30 days, and
+`schoolActiveData` splits Monthly Active by school (BASIS left out). Days through `visitsTrackedFrom`
+(`dbHelpers.js`, the day v8.3.2 shipped visit tracking) are only that lower bound, as is any window reaching
+back into them; the page draws those dashed as inferred. Users by graduation year is drawn on the days in
+Active Users. A chart doc without one of these series is backfilled from all history on the next rebuild.
 
 ### Request Flow
 

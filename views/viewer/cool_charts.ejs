@@ -3,7 +3,7 @@
 <head>
     <title>Usage Statistics | Graderoom</title>
     <%- include('../partials/pwa_head.ejs'); %>
-    <meta name="description" content="Graderoom activity over time: active users, grades synced and users by graduation year.">
+    <meta name="description" content="Graderoom activity over time: active users, users by graduation year and active users by school.">
     <link rel="icon" href="/public/resources/common/icon-128.png">
     <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css">
@@ -86,13 +86,13 @@
             }
         }
 
-        /* Wide screens fit all four charts in one screen: two per row, each sized to half the viewport */
+        /* Wide screens fit every chart in one screen: Activity on top, the other two side by side, each row half the viewport */
         @media (min-width: 1400px) {
             .container.charts-page {
                 max-width: min(1800px, 96vw);
             }
 
-            .charts-grid > .wide {
+            .charts-grid > .wide:not(:first-child) {
                 grid-column: auto;
             }
 
@@ -192,15 +192,22 @@
             </button>
             <div class="chart-box"><canvas id="users"></canvas></div>
         </div>
-        <div class="chart-container chart">
-            <div class="chart-title">Activity by day of the week</div>
-            <div class="chart-subtitle" id="weekday-desc"></div>
-            <div class="chart-box"><canvas id="chart-weekdays"></canvas></div>
-        </div>
-        <div class="chart-container chart">
-            <div class="chart-title">Grades synced by day of the week</div>
-            <div class="chart-subtitle">New assignments all time, dated by the first sync that picked them up</div>
-            <div class="chart-box"><canvas id="posted"></canvas></div>
+        <div class="chart-container chart wide">
+            <div class="chart-title">Monthly active users by school</div>
+            <div class="chart-subtitle">Users active in the 30 days up to each day</div>
+            <div class="chart-tab tab" style="border-radius: 0.5rem">
+                <btn class="tablinks" onclick="setBounds(0, schoolChart)">5D</btn>
+                <btn class="tablinks" onclick="setBounds(1, schoolChart)">1M</btn>
+                <btn class="tablinks" onclick="setBounds(2, schoolChart)">6M</btn>
+                <btn class="tablinks" onclick="setBounds(3, schoolChart)">YTD</btn>
+                <btn class="tablinks" onclick="setBounds(4, schoolChart)">1Y</btn>
+                <btn class="tablinks active" onclick="setBounds(5, schoolChart)">2Y</btn>
+                <btn class="tablinks" onclick="setBounds(6, schoolChart)">MAX</btn>
+            </div>
+            <button style="display:none; position: absolute; right: 0"
+                    class="btn btn-sm" onclick="resetZoom(schoolChart); $(this).hide()">Reset
+            </button>
+            <div class="chart-box"><canvas id="schools"></canvas></div>
         </div>
     </div>
 </div>
@@ -309,18 +316,22 @@
     let uniqueVisitData = <%- json(_uniqueVisitData); %>;
     let weeklyActiveData = <%- json(_weeklyActiveData); %>;
     let monthlyActiveData = <%- json(_monthlyActiveData); %>;
-    let gradesPostedData = <%- json(_gradesPostedData); %>;
     let userData = <%- json(_userData); %>;
+    // BASIS is left out of the school breakdown
+    let schoolNames = [["bellarmine", "Bellarmine"], ["ndsj", "Notre Dame"]];
+    let schoolActiveData = <%- json(_schoolActiveData); %>;
+    let schoolData = schoolNames.map(([school]) => schoolActiveData.map(d => ({x: d.x, y: d.y[school] ?? 0})));
 
 
     // Fill in holes
-    let series = [uniqueVisitData, weeklyActiveData, monthlyActiveData, userData].filter(d => d.length);
+    let series = [uniqueVisitData, weeklyActiveData, monthlyActiveData, userData, ...schoolData].filter(d => d.length);
     let minDate = Math.min(...series.map(d => new Date(d[0].x).getTime()));
     let maxDate = Math.max(...series.map(d => new Date(d.slice(-1)[0].x).getTime()));
     fillHoles(uniqueVisitData);
     fillHoles(weeklyActiveData);
     fillHoles(monthlyActiveData);
     fillHoles(userData, true);
+    schoolData.forEach(d => fillHoles(d));
 
     // Days before visits were tracked only have a lower bound, and so does the first tracked day, which
     // tracking started partway through, and any rolling window that reaches back into them. Those parts are drawn dashed
@@ -330,27 +341,14 @@
     let estimated = (data, days) => data.map(d => ({x: d.x, y: new Date(d.x).getTime() > accurateFrom(days) ? null : d.y}));
     let measured = (data, days) => data.map(d => ({x: d.x, y: tracked(d, days) ? d.y : null}));
 
-    // Active Users on each weekday, all time, split into tracked days and estimated ones
-    let weekdayActiveData = Array(7).fill(0);
-    let weekdayInferredData = Array(7).fill(0);
-    for (let d of uniqueVisitData) {
-        (tracked(d) ? weekdayActiveData : weekdayInferredData)[new Date(d.x).getDay()] += d.y;
-    }
-
     let updated = new Date(<%= lastUpdated - 24 * 60 * 60 * 1000 %>);
     let count = <%- json(_loggedInData.data.value) %>;
     $("#user-desc").text(`${Object.values(userData.slice(-1)[0].y).reduce((a, b) => a + b, 0)} total real user(s) as of ${updated.toDateString()}.`);
     $("#curr-logins").text(`${count.uniqueCount} user(s) online now, in ${count.count} tab(s).`);
-    let weekdayPostedData = Array(7).fill(0);
-    for (let d of gradesPostedData) {
-        weekdayPostedData[new Date(d.x).getDay()] += d.y;
-    }
-    $("#weekday-desc").text(`Active users all time. Days through ${new Date(visitsTrackedFrom).toDateString()} are inferred from logins and syncs`);
 
     let chart;
-    let postedChart;
-    let weekdayLoginChart;
     let gradYearChart;
+    let schoolChart;
 
     function fillHoles(data, fillWithPreviousValue=false) {
         if (!data.length) {
@@ -407,9 +405,8 @@
 
     function setupAllCharts() {
         setupChart();
-        setupPostedChart();
-        setupWeekdayChart();
         setupGradYearChart();
+        setupSchoolChart();
     }
 
     setupChart();
@@ -501,42 +498,44 @@
         });
     }
 
+    let areaDataset = (label, color, data) => ({
+        label: label,
+        pointBackgroundColor: color,
+        pointBorderColor: "transparent",
+        spanGaps: false,
+        pointRadius: 1,
+        pointHoverRadius: 0,
+        pointHoverBackgroundColor: color,
+        pointHoverBorderColor: color,
+        pointHoverBorderWidth: 0,
+        backgroundColor: color,
+        borderColor: color,
+        borderWidth: 1,
+        data: data,
+        fill: true
+    });
+
     setupGradYearChart();
     function setupGradYearChart() {
-        let ctx = document.getElementById("users");
-        if (gradYearChart) {
-            gradYearChart.destroy();
-        }
+        gradYearChart = setupStackedChart("users", (["Freshman", "Sophomore", "Junior", "Senior", "Graduate", "Other", "Unknown"]).map((g, i) =>
+            ({...areaDataset(g, borders[i], userData.map(u => ({x: u.x, y: u.y[g]}))), hidden: i > 3})), "total users");
+    }
+
+    setupSchoolChart();
+    function setupSchoolChart() {
+        schoolChart = setupStackedChart("schools", schoolNames.map(([, name], i) => areaDataset(name, borders[[4, 1][i]], schoolData[i])), "active users");
+    }
+
+    function setupStackedChart(id, datasets, total) {
+        let ctx = document.getElementById(id);
+        Chart.getChart(ctx)?.destroy();
+        let reset = $(ctx).closest(".chart-container").find("button");
         let now = Date.now();
         const dayLength = 24 * 60 * 60 * 1000;
         now = (now - (now % dayLength));
-        let gradData = (["Freshman", "Sophomore", "Junior", "Senior", "Graduate", "Other", "Unknown"]).map((g, i) => {
-            return {
-                label: g,
-                pointBackgroundColor: borders[i],
-                pointBorderColor: "transparent",
-                spanGaps: false,
-                pointRadius: 1,
-                pointHoverRadius: 0,
-                pointHoverBackgroundColor: borders[i],
-                pointHoverBorderColor: borders[i],
-                pointHoverBorderWidth: 0,
-                backgroundColor: borders[i],
-                borderColor: borders[i],
-                borderWidth: 1,
-                hidden: i > 3,
-                data: userData.map(u => {
-                    return {
-                        x: u.x,
-                        y: u.y[g]
-                    }
-                }),
-                fill: true,
-            };
-        });
-        gradYearChart = new Chart(ctx, {
+        return new Chart(ctx, {
             type: "line", data: {
-                datasets: gradData
+                datasets: datasets
             }, options: {
                 hover: {
                     mode: "index", intersect: false
@@ -579,7 +578,7 @@
                                 return new Date(tooltipItems[0].label).toDateString();
                             },
                             footer: function (tooltipItems) {
-                                return `${tooltipItems.reduce((a, b) => a + b.parsed.y, 0)} total users`;
+                                return `${tooltipItems.reduce((a, b) => a + b.parsed.y, 0)} ${total}`;
                             },
                             label: function (tooltipItem) {
                                 if (!tooltipItem.parsed.y) return null;
@@ -587,7 +586,7 @@
                             }
                         }
                     }, zoom: {
-                        limits: {xAxis: {min: dataStart(gradData), max: now}},
+                        limits: {xAxis: {min: dataStart(datasets), max: now}},
                         zoom: {
                             wheel: {
                                 enabled: true, speed: 0.05
@@ -597,12 +596,12 @@
                                 enabled: true,
                                 backgroundColor: "rgba(127, 127, 127, 0.25)"
                             }, mode: "xy", onZoom: ({chart}) => {
-                                $("#reset-zoom0").show();
+                                reset.show();
 
                                 // Disable hovering to make animation smoother
                                 chart.options.hover.mode = null;
                             }, onZoomComplete: ({chart}) => {
-                                $("#reset-zoom0").show();
+                                reset.show();
                                 chart.options.hover.mode = "index";
                             }
                         }
@@ -675,125 +674,5 @@
         $(_chart.canvas).closest(".chart-container").find("button").hide();
     }
 
-    let barDataset = (label, color, data) => ({
-        label: label,
-        backgroundColor: colors[color],
-        borderColor: borders[color],
-        borderWidth: 1,
-        data: data
-    });
-
-    // Diagonal lines, for bars that are estimated
-    let hatch = color => {
-        let canvas = document.createElement("canvas");
-        canvas.width = canvas.height = 8;
-        let ctx = canvas.getContext("2d");
-        ctx.strokeStyle = color;
-        ctx.globalAlpha = 0.5;
-        ctx.beginPath();
-        // The corner strokes keep the lines continuous across tiles
-        ctx.moveTo(0, 8);
-        ctx.lineTo(8, 0);
-        ctx.moveTo(-2, 2);
-        ctx.lineTo(2, -2);
-        ctx.moveTo(6, 10);
-        ctx.lineTo(10, 6);
-        ctx.stroke();
-        return ctx.createPattern(canvas, "repeat");
-    };
-
-    // Chart.js 3 can't dash bar borders, so datasets marked dashed get their hatch and outline drawn here
-    let dashedBars = {
-        id: "dashedBars",
-        afterDatasetsDraw(chart) {
-            let ctx = chart.ctx;
-            let area = chart.chartArea;
-            chart.data.datasets.forEach((dataset, i) => {
-                let meta = chart.getDatasetMeta(i);
-                if (!dataset.dashed || !meta.visible) return;
-                ctx.save();
-                ctx.beginPath();
-                ctx.rect(area.left, area.top, area.right - area.left, area.bottom - area.top);
-                ctx.clip();
-                ctx.fillStyle = dataset.hatch;
-                ctx.strokeStyle = dataset.borderColor;
-                ctx.setLineDash([4, 4]);
-                for (let bar of meta.data) {
-                    let {x, y, base, width} = bar.getProps(["x", "y", "base", "width"]);
-                    if (base - y <= 0) continue;
-                    ctx.fillRect(x - width / 2, y, width, base - y);
-                    ctx.strokeRect(x - width / 2, y, width, base - y);
-                }
-                ctx.restore();
-            });
-        }
-    };
-
-    setupWeekdayChart();
-    function setupWeekdayChart() {
-        weekdayLoginChart = setupWeekdayBarChart("chart-weekdays", [
-            {...barDataset("Active Users (inferred)", 5, weekdayInferredData), backgroundColor: "transparent", borderWidth: 0, dashed: true, hatch: hatch(borders[5])},
-            barDataset("Active Users", 5, weekdayActiveData)
-        ]);
-    }
-
-    setupPostedChart();
-    function setupPostedChart() {
-        postedChart = setupWeekdayBarChart("posted", [barDataset("Grades Synced", 1, weekdayPostedData)]);
-    }
-
-    function setupWeekdayBarChart(id, datasets) {
-        let ctx = document.getElementById(id);
-        Chart.getChart(ctx)?.destroy();
-        return new Chart(ctx, {
-            type: "bar", data: {
-                labels: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], datasets: datasets
-            }, plugins: [dashedBars], options: {
-                maintainAspectRatio: false,
-                scales: {
-                    y: {
-                        stacked: true, beginAtZero: true, ticks: {
-                            color: (isDarkThemeStylesheet() ? "white" : "black"),
-                        }, grid: {
-                            color: (isDarkThemeStylesheet() ? "#555555" : "#CCCCCC")
-                        }
-                    }, x: {
-                        stacked: true, ticks: {
-                            color: (isDarkThemeStylesheet() ? "white" : "black"),
-                        }, grid: {
-                            color: (isDarkThemeStylesheet() ? "#555555" : "#CCCCCC")
-                        }
-                    }
-                }, plugins: {
-                    legend: {
-                        display: true, position: "top", labels: {
-                            color: (isDarkThemeStylesheet() ? "white" : "black"),
-                            boxWidth: 20,
-                            filter: (item, data) => !data.datasets[item.datasetIndex].dashed,
-                            generateLabels: chart => Chart.defaults.plugins.legend.labels.generateLabels(chart)
-                                .map(label => ({...label, hidden: !!chart.data.datasets[label.datasetIndex].off}))
-                        }, onClick: function (e, item, legend) {
-                            // Hiding a dataset only fades it in place while the axis jumps, so instead its bars
-                            // animate down to 0 and back. Active Users also toggles Active Users (inferred)
-                            let chart = legend.chart;
-                            let off = !chart.data.datasets[item.datasetIndex].off;
-                            for (let d of chart.data.datasets.filter(d => d.label.startsWith(item.text))) {
-                                d.full ??= d.data;
-                                d.off = off;
-                                d.data = off ? d.full.map(() => 0) : d.full;
-                            }
-                            chart.update();
-                        }
-                    }, tooltip: {
-                        mode: "index", intersect: false,
-                        filter: item => item.parsed.y !== 0,
-                        callbacks: {
-                            footer: items => items.length > 1 ? `Total: ${items.reduce((sum, item) => sum + item.parsed.y, 0)}` : ""
-                        }
-                    }
-                }
-            }
-        });
-    }
 </script>
 </body>

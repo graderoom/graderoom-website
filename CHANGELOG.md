@@ -53,10 +53,16 @@
 - None
 
 ## [Stable 9.1.2] - 2026-12-17
+### Added
+- Monthly active users by school on the charts page
+
 ### Fixed
 - Notre Dame's spring grades were saved under the fall semester
 - Notre Dame's past semesters were missing their grades
 - Notre Dame's past spring assignments were listed under fall
+
+### Removed
+- The day of the week charts on the charts page
 
 ## [Stable 9.1.1] - 2026-12-15
 ### Added

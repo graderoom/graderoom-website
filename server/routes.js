@@ -1191,7 +1191,7 @@ module.exports = function (app, passport) {
 
     app.get("/charts", async (req, res) => {
 
-        let {success, data: {uniqueVisitData, weeklyActiveData, monthlyActiveData, gradesPostedData, userData, lastUpdated}} = await dbClient.getChartData();
+        let {success, data: {uniqueVisitData, weeklyActiveData, monthlyActiveData, schoolActiveData, userData, lastUpdated}} = await dbClient.getChartData();
         if (!success) {
             return renderWithConstants(res, "viewer/loading_charts.ejs", {page: "charts-logged-out",
                 _appearance: loggedOutAppearance(),
@@ -1211,7 +1211,7 @@ module.exports = function (app, passport) {
                 _uniqueVisitData: uniqueVisitData ?? [],
                 _weeklyActiveData: weeklyActiveData ?? [],
                 _monthlyActiveData: monthlyActiveData ?? [],
-                _gradesPostedData: gradesPostedData ?? [],
+                _schoolActiveData: schoolActiveData ?? [],
                 visitsTrackedFrom: visitsTrackedFrom,
                 _userData: userData,
                 _loggedInData: await dbClient.getLoggedInData(true, req.user.username),
@@ -1226,7 +1226,7 @@ module.exports = function (app, passport) {
                 _uniqueVisitData: uniqueVisitData ?? [],
                 _weeklyActiveData: weeklyActiveData ?? [],
                 _monthlyActiveData: monthlyActiveData ?? [],
-                _gradesPostedData: gradesPostedData ?? [],
+                _schoolActiveData: schoolActiveData ?? [],
                 visitsTrackedFrom: visitsTrackedFrom,
                 _userData: userData,
                 _loggedInData: await dbClient.getLoggedInData(false, null),
