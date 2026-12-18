@@ -191,6 +191,20 @@ module.exports = {
         customAssert(needsHistorySync({school: "ndsj"}), true, "NDSJ reruns the past-years sync after its fix");
         customAssert(needsHistorySync({school: "ndsj", historyVersion: 1}), false, "Once is enough");
         customAssert(needsHistorySync({school: "bellarmine"}), false, "Other schools don't rerun it");
+    }, testSplitPastSemester: async () => {
+        let {splitPastSemester} = require("./dbHelpers");
+        let a = (psaid, date) => ({psaid, date});
+        let s1 = [
+            {class_name: "Art", overall_percent: 90, overall_letter: "A-", grades: [a(1, "12/10/2024")]},
+            {class_name: "Math", overall_percent: 88, overall_letter: "B+", grades: [a(2, "01/21/2025"), a(3, "01/22/2025"), a(4, "03/01/2025")]},
+            {class_name: "English", overall_percent: 95, overall_letter: "A", teacher_name: "T", grades: [a(5, "09/01/2024"), a(6, "02/01/2025")]}
+        ];
+        let s2 = [{class_name: "Math", overall_percent: 91, overall_letter: "A-", grades: [a(4, "03/01/2025")]}];
+        let {s1: fall, s2: spring, moved} = splitPastSemester(s1, s2, "2025-01-21");
+        customAssert(fall.map(c => c.grades.map(g => g.psaid)), [[1], [2], [5]], "Fall keeps work due on or before its last day");
+        customAssert(spring.map(c => [c.class_name, c.overall_percent, c.grades.map(g => g.psaid)]),
+            [["Math", 91, [4, 3]], ["English", false, [6]]], "Spring gets the rest once, with no made-up grade for a class it lacked");
+        customAssert([moved, spring[1].teacher_name, s1[1].grades.length], [3, "T", 3], "It counts what moved and leaves its input alone");
     }, testExperimentsOptIn: async () => {
         const helpers = require("./dbHelpers");
         let username = randomString(16).toLowerCase();

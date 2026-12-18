@@ -56,6 +56,7 @@
 ### Fixed
 - Notre Dame's spring grades were saved under the fall semester
 - Notre Dame's past semesters were missing their grades
+- Notre Dame's past spring assignments were listed under fall
 
 ## [Stable 9.1.1] - 2026-12-15
 ### Added

@@ -60,7 +60,7 @@ const {
     ERRORS_COLLECTION_NAME,
     GENERAL_ERRORS_COLLECTION_NAME, minUsersForAverageCalc, SCHOOL_USERNAME_LOOKUP_COLLECTION_NAME, COSTS_COLLECTION_NAME, hash,
     checkValidTerm, checkValidSemester, processClasses, nextSyncWhen, syncPeriodOptions, defaultSyncPeriod, WRAPPED_BUILT_COLLECTION_NAME,
-    minSyncPeriod, appearanceKeys, computeWrapped, wrappedSemesters, usesExtension, historyVersions, needsHistorySync
+    minSyncPeriod, appearanceKeys, computeWrapped, wrappedSemesters, usesExtension, historyVersions, needsHistorySync, splitPastSemester
 } = require("./dbHelpers");
 
 const config = async (url, prod, beta, testing = false) => {
@@ -1929,6 +1929,37 @@ const __version46 = async (db, user) => {
     }
 }
 
+const _version47 = async (db, username) => {
+    let res = await getUser(username, {version: 1, school: 1, grades: 1});
+    if (!res.success) {
+        return res;
+    }
+
+    let user = res.data.value;
+    await safe(__version47, user);
+
+    return {success: true, data: {log: `Updated ${username} to version 47`}};
+}
+
+// NDSJ's spring work was saved under fall until 9.1.2. Each fall's last day is inferred from its semester-end assignments
+const __version47 = async (db, user) => {
+    if (user.version === 46) {
+        let update = {version: 47};
+        let fallEnds = {"22-23": "2023-01-17", "23-24": "2024-01-16", "24-25": "2025-01-21", "25-26": "2026-01-06"};
+        if (user.school === Schools.NDSJ) {
+            for (let [year, fallEnd] of Object.entries(fallEnds)) {
+                let s1 = user.grades?.[year]?.S1;
+                if (!s1) continue;
+                let split = splitPastSemester(s1, user.grades[year].S2 ?? [], fallEnd);
+                if (!split.moved) continue;
+                update[`grades.${year}.S1`] = split.s1;
+                update[`grades.${year}.S2`] = split.s2;
+            }
+        }
+        await _users(db, user.username).updateOne({username: user.username}, {$set: update});
+    }
+}
+
 // _versionN brings a user from N-1 up to N, so the list is indexed by N-1.
 // Adding a migration means writing it above and appending it here
 const versionUpdaters = [
@@ -1938,7 +1969,7 @@ const versionUpdaters = [
     _version23, _version24, _version25, _version26, _version27, _version28, _version29,
     _version30, _version31, _version32, _version33, _version34, _version35, _version36,
     _version37, _version38, _version39, _version40, _version41, _version42, _version43,
-    _version44, _version45, _version46
+    _version44, _version45, _version46, _version47
 ];
 
 if (versionUpdaters.length !== dbUserVersion) {

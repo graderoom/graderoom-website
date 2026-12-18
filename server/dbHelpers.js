@@ -26,7 +26,7 @@ exports.SCHOOL_USERNAME_LOOKUP_COLLECTION_NAME = 'school_username_lookup';
 exports.COSTS_COLLECTION_NAME = 'costs';
 
 // Change this when updateDB changes
-exports.dbUserVersion = 46;
+exports.dbUserVersion = 47;
 exports.dbClassVersion = 4;
 
 exports.sessionIdlePeriod = 8 * 60 * 60 * 1000;
@@ -64,6 +64,27 @@ exports.betaFeatureSchoolRestrictions = {};
 // Raise a school's number to have every user's next sync rerun the past-years sync (1: NDSJ's past grades page fix)
 exports.historyVersions = {[Schools.NDSJ]: 1};
 exports.needsHistorySync = (user) => (user.historyVersion ?? 0) < (exports.historyVersions[user.school] ?? 0);
+
+// Moves assignments due after fallEnd from S1 classes into their S2 class, creating one with no grade if missing
+exports.splitPastSemester = (s1, s2, fallEnd) => {
+    const due = (a) => a.date.replace(/(\d+)\/(\d+)\/(\d+)/, "$3-$1-$2");
+    s2 = [...s2];
+    let moved = 0;
+    s1 = s1.map(cls => {
+        let spring = cls.grades.filter(a => a.date && due(a) > fallEnd);
+        if (!spring.length) return cls;
+        let i = s2.findIndex(c => c.class_name === cls.class_name);
+        if (i === -1) {
+            s2.push({...cls, overall_percent: false, overall_letter: false, grades: []});
+            i = s2.length - 1;
+        }
+        let have = new Set(s2[i].grades.map(a => a.psaid));
+        s2[i] = {...s2[i], grades: [...s2[i].grades, ...spring.filter(a => !have.has(a.psaid))]};
+        moved += spring.length;
+        return {...cls, grades: cls.grades.filter(a => !spring.includes(a))};
+    });
+    return {s1, s2, moved};
+};
 
 exports.usesExtension = (user) => user.school === Schools.BELL;
 
