@@ -52,6 +52,10 @@
 ## [Known Issues] - <em>Send bug reports in More > Send Feedback</em><br><em>Only issues in the stable version will be listed here</em>
 - None
 
+## [Stable 9.1.3] - 2026-12-19
+### Fixed
+- Syncing works again for Bellarmine students who have synced this semester at least once before
+
 ## [Stable 9.1.2] - 2026-12-17
 ### Added
 - Monthly active users by school on the charts page

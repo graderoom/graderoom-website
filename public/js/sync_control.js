@@ -101,8 +101,10 @@
                 : "You're offline.") + ' Syncing picks up again once you reconnect.'
         },
         error: {
-            label: 'Retry', sub: 'Sync failed',
-            popup: () => 'Sync failed' + (syncErrorMessage ? ': ' + syncErrorMessage : '') + '. Click to try again, and if it keeps failing, tell us in More > Send Feedback.'
+            label: 'Retry', sub: () => syncErrorMessage === 'No class data.' ? 'No classes yet' : 'Sync failed',
+            popup: () => syncErrorMessage === 'No class data.'
+                ? "PowerSchool shows no classes until your school posts next semester's, so there's nothing to sync yet. Check back once they're up."
+                : 'Sync failed' + (syncErrorMessage ? ': ' + syncErrorMessage : '') + '. Click to try again, and if it keeps failing, tell us in More > Send Feedback.'
         }
     };
     const STICKY_STATES = ['ready', 'login', 'awaiting', 'install', 'installed', 'access', 'granting', 'reload', 'error'];
@@ -651,7 +653,12 @@
         syncStatus(0, 'Starting…');
 
         connectPort();
-        let resp = await sendMessageToExtension({type: 'get-present', target: 'offscreen', school});
+        // Locked PowerSchool lists no classes, so the extension reuses these stored ids
+        let seed = typeof syncedGrades !== 'undefined' && syncedGrades?.grades ? {
+            classData: syncedGrades.grades.map(c => _.pick(c, CLASS_KEYS)),
+            termData: {term: syncedGrades.term, semester: syncedGrades.semester}
+        } : {};
+        let resp = await sendMessageToExtension({type: 'get-present', target: 'offscreen', school, ...seed});
         if (!resp.data.success) {
             if (resp.data.message !== 'Not logged in.') {
                 console.error(resp.data.message);

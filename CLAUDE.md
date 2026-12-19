@@ -295,6 +295,10 @@ and backgrounds). The Discord bot (graderoomba) reads only `donoData.premium` fr
   (`CLASS_KEYS` / `GRADE_KEYS` in `sync_control.js`; add new fields there too). The server renders
   it as `_syncedGrades` with `grades: null` when the latest term is the one being viewed, and the
   page fills in its unfiltered `data`. `sync-success` replaces it with the stored copy.
+- `get-present` also sends `syncedGrades` as `classData`/`termData`. When PowerSchool is locked (Grade History says
+  final grades are disabled), the extension's `getLocked()` reuses their `student_id`/`section_id` if the term
+  matches, since between semesters (mid Dec) BCP is on an empty S2 and no page lists S1's sections. Without them
+  the extension returns "No class data.", which the chip shows as "No classes yet".
 - A match skips the upload, so no sync is spent, and writes `syncLastChecked:<username>` to
   localStorage. Auto-sync and "Auto in" count from it as well as from the last upload. For
   `CHECK_COOLDOWN` (60s) the chip shows `unchanged` ("Up to date", its own color, a fill that
