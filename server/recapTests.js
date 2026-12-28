@@ -18,7 +18,11 @@ exports.run = (check) => {
     check(line(userFrom([{at: D(8, 14), term: "25-26", semester: "S2", classes: [{name: "Chem", percent: 60, grades: [a(90, "05/01/2026")]}]},
         {at: D(8, 20), term: "25-26", semester: "S2", classes: [{name: "Chem", percent: 65, grades: [a(90, "05/01/2026"), a(91, "05/02/2026")]}]}, ...steps])),
         [88, 76.4, 91.2], "Last semester's class of the same name stays out");
-    check(line(userFrom([steps[0], {...steps[1], locked: true}, steps[2]])).at(-1), 91.2, "A locked sync doesn't break the line");
+    let locked = (at, classes) => ({at, locked: true, classes: classes.map(c => ({...c, percent: false}))});
+    let early = {at: D(8, 25), classes: [{name: "Chem", percent: 85, grades: [a(1, "08/31/2026")]}]};
+    check(line(userFrom([early, steps[0], locked(steps[1].at, steps[1].classes), steps[2]])), [85, 91.2], "Grades hidden by a locked sync are left out, not guessed");
+    // The past-years sync can fill in a percent that a locked sync stored as false
+    check(line(userFrom([steps[0], steps[1], {...steps[2], locked: true}])), [88, 91.2], "A locked newest sync still ends the line with the stored final");
     check(line(userFrom([{at: D(8, 20), classes: [{name: "Chem", percent: false, grades: []}]}, ...steps])), [88, 76.4, 91.2], "No grade yet starts the line later");
 
     let weeks = weekStarts([{grades: [a(1, "10/15/2026"), a(2, "10/15/2062")]}], range);

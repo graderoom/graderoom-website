@@ -61,8 +61,10 @@ function gradeHistory(user, cls, range) {
         .filter(e => e.timestamp >= range.start && e.timestamp < range.end)
         .sort((a, b) => b.timestamp - a.timestamp);
     let after = cls.overall_percent, unseen = new Set(cls.grades.map(g => g.psaid)), points = [];
-    for (let {timestamp, changeData} of entries) {
-        if (typeof after === "number") points.unshift({t: timestamp, percent: round1(after)});
+    for (let {timestamp, changeData, ps_locked} of entries) {
+        let newest = timestamp === entries[0].timestamp;
+        if (typeof after === "number" && (newest || !ps_locked)) points.unshift({t: timestamp, percent: round1(after)});
+        if (ps_locked) after = undefined;   // it stored no percent, and didn't save the one it replaced
         let before = changeData.overall?.[cls.class_name]?.overall_percent;
         if (before !== undefined) after = before;
         for (let id of changeData.added?.[cls.class_name] ?? []) unseen.delete(id);
