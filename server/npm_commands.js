@@ -104,13 +104,13 @@ module.exports = {
         for (let {school, term, semester} of allSemesters()) {
             let {success, data} = await dbClient.countRecapTypes(school, term, semester);
             if (!success) throw new Error(data.message);
-            let {total, counts, tooFewAssignments, noFinal} = data;
+            let {total, counts, tooFewAssignments, noFinal, failed} = data;
             console.log(`\n${school} ${term} ${semester}: ${total} students with a Recap`);
             for (let {id} of TYPES) {
                 let count = counts[id] ?? 0;
                 console.log(`  ${id.padEnd(12)} ${String(count).padStart(6)}  ${total ? (count / total * 100).toFixed(1) : "0.0"}%`);
             }
-            console.log(`  No Recap: ${tooFewAssignments} with too few assignments, ${noFinal} with no final percent`);
+            console.log(`  No Recap: ${tooFewAssignments} with too few assignments, ${noFinal} with no final percent, ${failed} failed`);
         }
         process.exit();
     },

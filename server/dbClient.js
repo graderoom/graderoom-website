@@ -2694,10 +2694,18 @@ const countRecapTypes = (school, term, semester) => safe(_countRecapTypes, lower
 const _countRecapTypes = async (db, school, term, semester) => {
     let nonAcademic = await nonAcademicClasses(db, school, term, semester);
     let collections = [..."0123456789"].map(n => `${USERS_COLLECTION_NAME}_${n}`).concat(ARCHIVED_USERS_COLLECTION_NAME);
-    let total = 0, counts = {}, tooFewAssignments = 0, noFinal = 0;
+    let total = 0, counts = {}, tooFewAssignments = 0, noFinal = 0, failed = 0;
     for (let collection of collections) {
         for await (let user of db.collection(collection).find({school, [`grades.${term}.${semester}.0`]: {$exists: true}}, {projection: recapProjection(term, semester)})) {
-            let story = buildStory(user, term, semester, nonAcademic);
+            let story;
+            try {
+                story = buildStory(user, term, semester, nonAcademic);
+            } catch (e) {
+                // One odd doc shouldn't keep a whole school from having its counts
+                console.log(`Recap failed for ${user._id}: ${e.message}`);
+                failed++;
+                continue;
+            }
             if (story?.eligible) {
                 total++;
                 counts[story.type.id] = (counts[story.type.id] ?? 0) + 1;
@@ -2708,7 +2716,7 @@ const _countRecapTypes = async (db, school, term, semester) => {
             }
         }
     }
-    return {success: true, data: {total, counts, tooFewAssignments, noFinal}};
+    return {success: true, data: {total, counts, tooFewAssignments, noFinal, failed}};
 };
 
 const recapsToBuild = async (db) => {

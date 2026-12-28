@@ -112,12 +112,14 @@
 
     // The newest one opens by itself, once per browser
     (() => {
-        let newest = recapSemesters[0];
-        if (localStorage.getItem(`recapSeen:${recapUser}:${recapKey(newest)}`)) return;
+        let newest = recapSemesters[0], seenKey = `recapSeen:${recapUser}:${recapKey(newest)}`, today = new Date().toDateString();
+        // Holds "1" once it has played, or the last day there wasn't enough for one, so that isn't worked out on every page load
+        if (["1", today].includes(localStorage.getItem(seenKey))) return;
         let busy = () => cardsDisplayed.length || document.documentElement.classList.contains("offline");
         window.addEventListener("load", () => setTimeout(async () => {
             if (busy()) return;
             let story = await loadRecap(newest).catch(() => null);
+            if (story && !story.eligible) localStorage.setItem(seenKey, today);
             if (story?.eligible && !busy()) showRecap(recapKey(newest));
         }, 1500));
     })();

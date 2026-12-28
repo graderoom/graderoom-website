@@ -227,7 +227,10 @@ semester once after its `drop`. The "% of students" line shows from 50 students 
   saved. Syncs made while PowerSchool is locked have no percent, so it is worked out from the assignments and the student's saved weights
   (`calculatePercent()`, the same sum as `getOverallGrade()` in `authorized_index.js`: change both together), and only if those weights
   reproduce a percent PowerSchool did give. Added assignments and edited scores are never read.
-- The big test slide names an assignment only when it was the only one to change in its class that sync.
+- `classSyncs()` tells a class's own syncs from another semester's by whose assignments they touch. Work entered after `end` counts toward
+  finals but never toward an earlier day. Weeks without a sync hold the last grade for drawing; rules only count weeks with one (`synced`).
+- The big test slide names the assignment the final grade would miss most (the final, less the final without it), in classes whose saved
+  weights reproduce PowerSchool's final. How far a grade moved on the day isn't used: early on, any homework moves it a lot.
 - Copy never comments on a falling or low grade. The share image (`recap_share.js`) is given only the type, semester and stats, so no
   grade or name can reach it.
 - `recap_card.ejs` is the shell (More > Your Recap, and opening by itself once per browser: `recapSeen:<username>:<term><semester>`). It loads

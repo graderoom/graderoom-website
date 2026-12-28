@@ -285,8 +285,11 @@ module.exports = {
         customAssert([story.type, story.stats.assignments, story.race.lanes.length], [{id: "comeback", share: null}, 143, 5], "Recap loads a story from the database");
         customAssert((await db.getRecap(active, "26-27", "S2")).data.value, undefined, "No Recap for a semester without grades");
         customAssert((await db.getRecap(active, "26-27", "S1.x")).success, false, "Recap refuses an invalid semester");
-        customAssert(await db.countRecapTypes("bellarmine", "26-27", "S1"), {success: true, data: {total: 2, counts: {comeback: 2}, tooFewAssignments: 1, noFinal: 0}},
-            "Types count active and archived users, and why others have none");
+        let users = client.db(TEST_DATABASE_NAME).collection("users_0");
+        await users.insertOne({username: "recapbroken", school: "bellarmine", grades: {"26-27": {S1: [{class_name: "No grades list"}]}}});
+        customAssert(await db.countRecapTypes("bellarmine", "26-27", "S1"), {success: true, data: {total: 2, counts: {comeback: 2}, tooFewAssignments: 1, noFinal: 0, failed: 1}},
+            "Types count active and archived users, why others have none, and carry on past a broken account");
+        await users.deleteOne({username: "recapbroken"});
 
         await db.buildRecap();
         customAssert(await built.countDocuments(), 0, "Nothing is built before the drop");

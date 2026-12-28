@@ -107,14 +107,25 @@ function undoSync(grades, changeData, className) {
     return [...grades.filter(g => !added.has(g.psaid) && !replaced.has(g.psaid)), ...old];
 }
 
-// Each sync of the semester, oldest first, with PowerSchool's percent after it (undefined when a lock hid it)
-// and the one worked out from the assignments at the time. Only the values before a sync are saved, so walk back.
+// The syncs of the class's own semester, oldest first. Entries don't say which semester they were, and another one can have a
+// class of the same name, so go by whose assignments they touch. One that touches none belongs with the one before it
+function classSyncs(user, cls) {
+    let {class_name: name, grades} = cls, own = new Set(grades.map(g => g.psaid)), mine = true;
+    return [...user.alerts?.lastUpdated ?? []].sort((a, b) => a.timestamp - b.timestamp).filter(({changeData}) => {
+        let ids = [...changeData.added?.[name] ?? [], ...[...changeData.modified?.[name] ?? [], ...changeData.removed?.[name] ?? []].map(g => g.psaid)];
+        if (ids.length) mine = ids.some(id => own.has(id));
+        return mine;
+    });
+}
+
+// Each sync in range, oldest first, with PowerSchool's percent after it (undefined when a lock hid it) and the one worked out
+// from the assignments at the time. Only the values before a sync are saved, so walk back from today, through any after the range
 function walkSyncs(user, cls, range, weights) {
-    let entries = user.alerts.lastUpdated
-        .filter(e => e.timestamp >= range.start && e.timestamp < range.end)
-        .sort((a, b) => b.timestamp - a.timestamp);
-    let grades = cls.grades, after = cls.overall_percent, steps = [];
-    let unseen = new Set(cls.grades.map(g => g.psaid));
+    let entries = classSyncs(user, cls).reverse(), steps = [];
+    let synced = new Set(entries.flatMap(e => e.changeData.added?.[cls.class_name] ?? []));
+    // The past-years sync adds work without an entry. When it did isn't known, so neither is what the percent was before it
+    let grades = cls.grades.filter(g => synced.has(g.psaid));
+    let after = grades.length === cls.grades.length ? cls.overall_percent : undefined;
     for (let entry of entries) {
         let {changeData} = entry, percent = after;
         if (entry.ps_locked) {
@@ -124,28 +135,34 @@ function walkSyncs(user, cls, range, weights) {
             // A locked sync keeps the last percent it had, or false
             if (after === false || filled) after = undefined;
         }
-        steps.unshift({entry, percent, worked: calculatePercent(grades, weights)});
+        if (entry.timestamp >= range.start && entry.timestamp < range.end) {
+            steps.unshift({entry, percent, worked: calculatePercent(grades, weights)});
+        }
 
         let before = changeData.overall?.[cls.class_name]?.overall_percent;
         if (before !== undefined) after = before;
         grades = undoSync(grades, changeData, cls.class_name);
-        for (let id of changeData.added?.[cls.class_name] ?? []) unseen.delete(id);
-        if (!unseen.size) break;   // everything older is another semester
     }
     return steps;
 }
 
-// Worked-out percents are used only if they agree with PowerSchool's latest one, to its own decimals
-function weightsCheckOut(steps) {
+// Whether a worked-out percent is PowerSchool's, to its own decimals
+function agrees(worked, percent) {
+    let decimals = String(percent).split(".")[1]?.length ?? 0;
+    return worked !== null && Math.abs(Number(worked.toFixed(decimals)) - percent) < 0.1 + 1e-9;
+}
+
+// Worked-out percents are used only if they agree with PowerSchool's latest one. With none to compare, the weights must be complete
+function weightsCheckOut(steps, weights) {
     let known = steps.findLast(s => typeof s.percent === "number");
-    if (!known) return true;
-    let decimals = String(known.percent).split(".")[1]?.length ?? 0;
-    return known.worked !== null && Math.abs(Number(known.worked.toFixed(decimals)) - known.percent) < 0.1 + 1e-9;
+    if (known) return agrees(known.worked, known.percent);
+    let values = Object.values(weights?.weights ?? {});
+    return weights?.hasWeights === false || values.length > 0 && values.every(v => typeof v === "number");
 }
 
 function percentSteps(user, cls, range, weights) {
     let steps = walkSyncs(user, cls, range, weights);
-    let trusted = weightsCheckOut(steps);
+    let trusted = weightsCheckOut(steps, weights);
     return steps.map(({entry, percent, worked}) => {
         if (percent === undefined) percent = trusted ? worked : null;
         return {entry, percent: percent === false ? null : percent};
@@ -161,11 +178,16 @@ function gradeHistory(user, cls, range, weights) {
 
 function finalPercent(user, cls, range, weights) {
     if (!cls.ps_locked) return typeof cls.overall_percent === "number" ? cls.overall_percent : null;
-    return weightsCheckOut(walkSyncs(user, cls, range, weights)) ? calculatePercent(cls.grades, weights) : null;
+    return weightsCheckOut(walkSyncs(user, cls, range, weights), weights) ? calculatePercent(cls.grades, weights) : null;
 }
 
 function weekly(history, weeks) {
     return weeks.map(monday => history.findLast(p => p.t < addDays(monday, 7))?.percent ?? null);
+}
+
+// Work posted after the last sync in range still counts toward the final, so the line ends on it
+function endingOn(final, history, range) {
+    return history.at(-1)?.percent === final ? history : [...history, {t: range.end - 1, percent: final}];
 }
 
 // The classes slides 4 to 7 can talk about. Syncs are saved by class name, so two classes sharing one can't be told apart
@@ -176,10 +198,13 @@ function makeTracks(user, classes, range, weeks, weights, nonAcademic) {
         let classWeights = weights.find(w => w.className === className);
         let final = finalPercent(user, cls, range, classWeights);
         if (final === null) return [];
-        let history = gradeHistory(user, cls, range, classWeights);
+        let history = endingOn(round1(final), gradeHistory(user, cls, range, classWeights), range);
+        let seen = percentSteps(user, cls, range, classWeights).filter(step => step.percent !== null).map(step => step.entry.timestamp);
         return [{
             className, classIndex, final: round1(final), history, weekly: weekly(history, weeks), grades: cls.grades,
-            steps: percentSteps(user, cls, range, classWeights)
+            // Weeks with a sync. weekly holds the last grade through the others, so they prove nothing
+            synced: weeks.map(monday => seen.some(t => t >= monday && t < addDays(monday, 7))),
+            weights: classWeights, checksOut: cls.ps_locked || agrees(calculatePercent(cls.grades, classWeights), final)
         }];
     });
 }
@@ -227,13 +252,19 @@ function findComeback(track, weeks) {
     let dipped = track.history.some(p => p.t < low.t && round1(p.percent - low.percent) >= RULES.comebackDip);
     let change = round1(track.final - low.percent);
     if (!dipped || change < RULES.comebackRise) return null;
-    return {track, change, low: {date: isoDate(low.t), percent: low.percent}, weeks: Math.round((track.history.at(-1).t - low.t) / (7 * 24 * 60 * 60 * 1000))};
+    return {track, change, low, weeks: Math.max(1, Math.round((track.history.at(-1).t - low.t) / (7 * 24 * 60 * 60 * 1000)))};
+}
+
+// How much a class rose over the last weeks, or null if no sync shows where it was as they began
+function lateRise(track) {
+    let start = track.weekly.length - 1 - RULES.finishWeeks;
+    let seen = track.synced[start] || track.synced[start - 1];
+    return seen && track.weekly[start] !== null ? round1(track.final - track.weekly[start]) : null;
 }
 
 function findFinish(track) {
-    let before = track.weekly.at(-1 - RULES.finishWeeks) ?? null;
-    if (before === null || track.final < RULES.praiseMin) return null;
-    let change = round1(track.final - before);
+    let change = lateRise(track);
+    if (change === null || track.final < RULES.praiseMin) return null;
     return change >= RULES.finishRise ? {track, change, weeks: RULES.finishWeeks} : null;
 }
 
@@ -246,9 +277,9 @@ function findRun(track) {
     return longest >= RULES.runMin ? {track, run: longest} : null;
 }
 
-// How far apart a class's highest and lowest weeks were once grades had settled, or null with too few weeks to say
+// How far apart a class's highest and lowest weeks were once grades had settled, or null with too few synced weeks to say
 function spread(track) {
-    let settled = track.weekly.slice(RULES.steadyFrom).filter(p => p !== null);
+    let settled = track.weekly.filter((p, week) => week >= RULES.steadyFrom && track.synced[week] && p !== null);
     return settled.length >= RULES.steadyWeeks ? round1(Math.max(...settled) - Math.min(...settled)) : null;
 }
 
@@ -264,39 +295,39 @@ function graphSlide(tracks, weeks) {
         if (!best) continue;
         let {track, low = null, change = null, run = null, weeks: lasted = null} = best;
         let first = track.history[0]?.t, span = track.history.at(-1)?.t - first;
+        let x = (t) => span ? (t - first) / span : 0;
         return {
-            kind, className: track.className, classIndex: track.classIndex, low, final: track.final, change, weeks: lasted, run,
+            kind, className: track.className, classIndex: track.classIndex, low: low && {date: isoDate(low.t), percent: low.percent, x: x(low.t)}, final: track.final, change, weeks: lasted, run,
             settled: monthName(weeks[Math.min(RULES.steadyFrom, weeks.length - 1)]),
-            points: track.history.map(p => ({x: span ? (p.t - first) / span : 0, percent: p.percent}))
+            points: track.history.map(p => ({x: x(p.t), percent: p.percent}))
         };
     }
     return null;
 }
 
-// Only when a single assignment changed in the class that sync, or nobody can say which one did it
+// The assignment a final grade would miss most: the final, less what it would be without it. When it was handed in makes no
+// difference, unlike how far the grade moved that day, which is mostly a matter of how little else was in yet
 function moverSlide(tracks) {
-    let moves = tracks.flatMap(({className, classIndex, grades, steps}) => steps.slice(1).flatMap(({entry, percent}, i) => {
-        let before = steps[i].percent, {added, modified, removed} = entry.changeData;
-        if (before === null || percent === null || removed?.[className]?.length) return [];
-        let find = (id) => grades.find(g => g.psaid === id);
-        let ids = [...(added?.[className] ?? []).filter(id => !find(id) || isGraded(find(id))), ...(modified?.[className] ?? []).map(g => g.psaid)];
-        let g = ids.length === 1 && find(ids[0]);
-        let change = round1(round1(percent) - round1(before));
-        if (!g || !isGraded(g) || change < RULES.moverRise) return [];
-        return [{name: g.assignment_name, className, classIndex, gotten: g.points_gotten, possible: g.points_possible, change}];
-    }));
-    return highest(moves, "change");
+    let moves = tracks.filter(t => t.checksOut).flatMap(({className, classIndex, grades, weights}) => {
+        let total = calculatePercent(grades, weights);
+        return grades.filter(isGraded).map(g => {
+            let without = calculatePercent(grades.filter(other => other !== g), weights);
+            return {name: g.assignment_name, className, classIndex, gotten: g.points_gotten, possible: g.points_possible, change: without === null ? 0 : round1(total - without)};
+        });
+    });
+    return highest(moves.filter(m => m.change >= RULES.moverRise), "change");
 }
 
 function raceSlide(tracks, weeks) {
-    let lanes = tracks.filter(t => t.weekly.filter(p => p !== null).length >= RULES.raceWeeks)
-        .sort((a, b) => b.final - a.final).slice(0, RULES.raceMaxLanes).sort((a, b) => a.classIndex - b.classIndex)
-        .map(({className, classIndex, weekly, final}) => ({className, classIndex, percents: [...weekly.slice(0, -1), final], final}));
+    let racing = tracks.filter(t => t.weekly.filter((p, week) => p !== null && t.synced[week]).length >= RULES.raceWeeks)
+        .sort((a, b) => b.final - a.final).slice(0, RULES.raceMaxLanes).sort((a, b) => a.classIndex - b.classIndex);
+    let lanes = racing.map(({className, classIndex, weekly, final}) => ({className, classIndex, percents: [...weekly.slice(0, -1), final], final}));
     if (lanes.length < RULES.raceMinLanes) return null;
     let top = Math.max(...lanes.map(l => l.final));
     let winners = lanes.filter(l => l.final === top);
     let passed = null;
     for (let week = weeks.length - 2; week >= weeks.length - 1 - RULES.passWeeks && winners.length === 1 && !passed; week--) {
+        if (!racing.some(t => t.synced[week])) continue;
         let leader = highest(lanes.map(l => ({className: l.className, percent: l.percents[week] ?? -1})), "percent");
         if (leader.percent > (winners[0].percents[week] ?? -1)) passed = leader.className;
     }
@@ -321,15 +352,15 @@ function longestStreak(days) {
 }
 
 function averageRise(tracks) {
-    let rises = tracks.map(t => [t.weekly.at(-1 - RULES.finishWeeks) ?? null, t.final]).filter(([before]) => before !== null).map(([before, final]) => final - before);
+    let rises = tracks.map(lateRise).filter(rise => rise !== null);
     return rises.length ? round1(rises.reduce((a, b) => a + b, 0) / rises.length) : 0;
 }
 
-// The largest share of the race's weeks any one class led, ties included
-function leadShare(race) {
+// The largest share of the race's synced weeks any one class led, ties included
+function leadShare(race, tracks) {
     if (!race) return 0;
     let weeks = race.lanes[0].percents.map((_, week) => race.lanes.map(l => l.percents[week]))
-        .filter(percents => percents.filter(p => p !== null).length >= RULES.leadMinClasses);
+        .filter((percents, week) => tracks.some(t => t.synced[week]) && percents.filter(p => p !== null).length >= RULES.leadMinClasses);
     let led = race.lanes.map((_, lane) => weeks.filter(percents => percents[lane] === Math.max(...percents)).length);
     return weeks.length ? Math.max(...led) / weeks.length : 0;
 }
@@ -342,7 +373,7 @@ const TYPES = [
         let perfect = graded.filter(isPerfect).length;
         return perfect >= RULES.perfectMin && perfect / graded.length >= RULES.perfectShare;
     }},
-    {id: "frontrunner", fits: ({race}) => leadShare(race) >= RULES.leadShare},
+    {id: "frontrunner", fits: ({race, tracks}) => leadShare(race, tracks) >= RULES.leadShare},
     {id: "streak", fits: ({days}) => longestStreak(days) >= RULES.streakDays},
     {id: "steady", fits: ({tracks}) => tracks.length > 0 && tracks.map(spread).every(range => range !== null && range <= RULES.steadyRange)},
     {id: "juggler", fits: () => true}
@@ -361,14 +392,15 @@ function buildStory(user, term, semester, nonAcademic = new Set()) {
     if (pile.count < RULES.minAssignments) return {eligible: false, reason: "assignments"};
     if (!tracks.length) return {eligible: false, reason: "final"};
 
-    let week = weekSlide(classes, weeks), graph = graphSlide(tracks, weeks), race = raceSlide(tracks, weeks);
+    let week = weekSlide(classes, weeks), graph = graphSlide(tracks, weeks), race = raceSlide(tracks, weeks), mover = moverSlide(tracks);
     let graded = classes.flatMap(c => c.grades.filter(isGraded)), days = activeDays(user, range);
     let top = [...tracks].sort((a, b) => b.final - a.final || b.grades.filter(isGraded).length - a.grades.filter(isGraded).length)[0];
     return {
         eligible: true, term, semester,
         name: user.personalInfo?.firstName || null,
         since: monthName(range.start),
-        pile, week, graph, mover: moverSlide(tracks), race,
+        pile, week, graph,
+        mover: mover && {...mover, continues: graph?.kind === "comeback" && graph.classIndex === mover.classIndex}, race,
         type: {id: pickType({graph, race, tracks, graded, days}), share: null},
         stats: {assignments: pile.count, worstWeek: week?.count ?? null, perfect: graded.filter(isPerfect).length, days: days.length, topClass: top.className}
     };

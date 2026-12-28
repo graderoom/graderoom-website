@@ -180,7 +180,7 @@ window.RecapSlides = (() => {
 
     const GRAPHS = {
         comeback: (g) => ["Then there was {class}.", `Up ${g.change} points in ${word(g.weeks)} week${g.weeks === 1 ? "" : "s"}.`, "Comeback"],
-        finish: (g) => ["{class} saved its best for last.", `Up ${g.change} points in the final ${word(g.weeks)} weeks.`, "Strong finish"],
+        finish: (g) => ["{class} closed strong.", `Up ${g.change} points in the final ${word(g.weeks)} weeks.`, "Strong finish"],
         run: (g) => ["You could not miss in {class}.", `${capital(word(g.run))} perfect scores in a row.`, "Perfect run"],
         steady: (g) => ["Nothing shook {class}.", `It barely moved after ${g.settled}.`, "Rock solid"]
     };
@@ -218,10 +218,10 @@ window.RecapSlides = (() => {
                 let place = ({x, percent}) => [7 + x * 85, 40 - (percent - middle) / range * 56];
                 parts.push(svg("svg", {viewBox: "0 0 100 100", class: "rc-plot", "aria-hidden": "true"}, pen(smooth(graph.points.map(place)), "#1a3fae", 2.6)));
                 if (graph.low) {
-                    let bottom = graph.points.reduce((a, b) => b.percent < a.percent ? b : a), [x, y] = place(bottom), end = place(graph.points.at(-1));
+                    let [x, y] = place(graph.low), end = place(graph.points.at(-1));
                     let label = make("div", "rc-tag rc-hand rc-low", `${graph.low.percent}%, ${shortDate(graph.low.date)}`), last = make("div", "rc-tag rc-hand rc-final", `${graph.final}%`);
                     label.style.cssText = `left: ${Math.min(50, Math.max(4, x - 22))}cqw; top: calc(37cqh + ${y + 4}cqw)`;
-                    last.style.cssText = `right: ${100 - end[0] + 5}cqw; top: calc(37cqh + ${end[1] - 5}cqw)`;
+                    last.style.cssText = `right: ${100 - end[0] + 5}cqw; top: calc(37cqh + ${end[1] - 9}cqw)`;
                     label.dataset.x = x;
                     parts.push(label, last);
                 }
@@ -266,7 +266,8 @@ window.RecapSlides = (() => {
                 pen("M60 5 C20 0 2 18 5 38 S40 70 68 63 S102 30 88 14 S48 0 28 10", "#d3261f", 3)));
             paper.append(make("div", "rc-paper-name", mover.name), make("div", "rc-paper-class", mover.className), score);
             [92, 78, 86, 40, 94, 70, 88, 55].forEach(width => paper.append(Object.assign(make("div", "rc-rule"), {style: `width: ${width}%`})));
-            return [heading("This one did a lot of the lifting.", `It pulled ${mover.className} up ${mover.change} point${mover.change === 1 ? "" : "s"} on its own.`), paper];
+            return [heading(mover.continues ? "This one did a lot of the lifting." : "This one carried its weight.",
+                `Without it, you'd have finished ${mover.className} ${mover.change} point${mover.change === 1 ? "" : "s"} lower.`), paper];
         },
         enter(el) {
             fit(el.querySelector(".rc-big"), 11.5, 7, 28);

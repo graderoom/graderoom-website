@@ -62,7 +62,7 @@ Definitions:
 | 2 | The pile | Count of listed assignments, one falling sheet each in its class color, and the weekly average. Draw at most 200 sheets; the number is always exact. | never |
 | 3 | The worst week | The week with the most listed assignments due, on a calendar. Each note has the assignment's own name, cut to two lines with "…", in its class color (decided). More than 4 in a day shows "+n". Ties go to the later week. | its most is under 5 |
 | 4 | The comeback | The class with the biggest rise from its lowest point to its final grade, drawn as a pen line, with both percentages. | no option below fits |
-| 5 | The one that did it | The assignment that raised a class grade most, with its score circled. | no clear one of at least 0.5 points |
+| 5 | The one that did it | The assignment a final grade would miss most, with its score circled. | no clear one of at least 0.5 points |
 | 6 | The race | Guess the top class, then the classes race week by week. Final percentages show at the end. | under 3 classes with grade history over 6 weeks or more |
 | 7 | Your type | Foil card with the type and its share of students. Flips to the stats. | never |
 
@@ -75,9 +75,12 @@ Definitions:
 
 Options 2 and 4 need a final grade of 80% or more; praising a steady 62% would read as a joke. Options 2 to 4 need their own headline and drawing in the same graph-paper style.
 
-**Slide 5** only claims an assignment when it is the only graded one in its class that was added or changed in that sync.
-If several changed at once, nobody can say which did it. If it is in the slide 4 class, the copy
-continues that story; otherwise it stands alone.
+**Slide 5** compares each class's final grade with what it would be without each assignment, and names the one that costs the most
+(owner's point: by how far the grade moved that day, an early homework beats a big test). It needs weights that reproduce the class's final. If it is in the slide 4
+class, the copy continues that story; otherwise it stands alone.
+
+**Weeks nobody saw.** A grade holds from one sync to the next when drawn, but only weeks with a sync count as evidence: for steady
+classes, a strong finish, the race, who led it and who passed whom.
 
 **Slide 6** goes by highest final percent. A tie to the displayed decimal is a photo finish, and either guess is right.
 At most 8 lanes, keeping the highest finals. "Passed X at the end" is said only if the lead changed in the last 3 weeks. The stats on the card name one top class, so there a tie goes to
@@ -143,12 +146,12 @@ oldest, and at each entry with an old `overall_percent` for the class, that is i
 value and holds it until the next. A `false` percent means no grade yet and starts the line there.
 
 Traps:
-- Entries don't store a term. Use those between `start` and `end`, newest first, and stop at the sync by which every assignment
-  the class has now has appeared in `added`. Anything older is last semester, which can have a class of the same name.
+- Entries don't store a term. Go by whose assignments a sync touches, since another semester can have a class of the same
+  name; one that touches none belongs with the one before it.
 - Syncs made while PowerSchool is locked (`ps_locked`) have assignments but no percent. Work it out from the assignments and the student's saved
   weights, as the grades page does (decided by the owner: it is accurate as long as the weights are). If those weights don't reproduce a percent PowerSchool did
   give, leave the locked stretch out (call), so wrong weights can't invent a comeback. A final grade that is still locked works the same way.
-- A grade changing with no assignment change never counts for slide 5.
+- Work entered after `end` is in the stored grades and the final. The walk goes back through those syncs too, so it is never credited to an earlier day.
 - Someone who syncs rarely has few points. The rules above then drop slides 4 to 6 and leave a shorter, still true story.
 - Past-year history syncs don't go through `alerts.lastUpdated`.
 
@@ -175,7 +178,7 @@ Constraints:
 ## Testing
 
 In `dbTests.js`, with built user docs: grade history rebuilt correctly, including a locked sync and a semester change; each
-slide's rule at its threshold and just under; several assignments in one sync claiming nothing; ties; each type;
+slide's rule at its threshold and just under; work entered after `end`; weeks without a sync; ties; each type;
 eligibility; no copy about a falling or low grade; `/recap` before `drop` and for another school. In a browser: every
 slide at 375 x 667, 375 x 812 and desktop, reduced motion, long names, and the shared image checked for grades.
 

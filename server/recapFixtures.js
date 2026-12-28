@@ -97,29 +97,31 @@ const PERCENTS = {
 // Day of the week (0 is Monday), class and name
 const WORST_WEEK = [
     [0, "Chemistry", "Chem lab"], [0, "English", "Essay draft"], [1, "Spanish", "Vocab quiz"], [2, "Algebra", "Problem set"], [2, "History", "Reading"],
-    [2, "Chemistry", "Lab notes"], [3, "History", "Map quiz"], [4, "Chemistry", "Unit test"], [4, "English", "Essay"], [4, "Spanish", "Oral exam"],
+    [2, "Chemistry", "Lab notes"], [3, "History", "Map quiz"], [4, "Chemistry", "Unit 4 Test"], [4, "English", "Essay"], [4, "Spanish", "Oral exam"],
     [4, "Algebra", "Problem set 2"]
 ];
 
-// The student in the mockup: 143 assignments, a comeback in Chemistry, and Spanish passing English at the end
+// The student in the mockup: 143 assignments, a comeback in Chemistry, and Spanish passing English at the end.
+// Chemistry's scores and weights add up to its final 91.2, and to 88.8 without the Unit 6 Test
 function full(extra = {}) {
     let names = Object.keys(PERCENTS), all = [], id = 0, perfect = 0;
-    let add = (week, day, className, name, gotten, possible) => {
+    let add = (week, day, className, name, gotten, possible, category = "Homework") => {
         let due = new Date(2026, 7, 17 + week * 7 + day);
         let date = `${String(due.getMonth() + 1).padStart(2, "0")}/${String(due.getDate()).padStart(2, "0")}/${due.getFullYear()}`;
-        all.push({className, due, grade: assignment(++id, date, gotten, possible, {assignment_name: name})});
+        all.push({className, due, grade: assignment(++id, date, gotten, possible, {assignment_name: name, category})});
     };
     for (let week = 0; week < 18; week++) {
         if (week === 8) {
-            WORST_WEEK.forEach(([day, className, name]) => add(week, day, className, name, 9, 10));
+            WORST_WEEK.forEach(([day, className, name]) => name === "Unit 4 Test"
+                ? add(week, day, className, name, 44, 50, "Tests") : add(week, day, className, name, 9, 10));
             continue;
         }
         // The Unit 6 Test is Chemistry's only work that week
         let unitTest = week === 12, count = week < 4 ? 7 : 8;
-        if (unitTest) add(week, 3, "Chemistry", "Unit 6 Test", 48, 50);
+        if (unitTest) add(week, 3, "Chemistry", "Unit 6 Test", 48, 50, "Tests");
         for (let i = unitTest ? 1 : 0; i < count; i++) {
             let className = unitTest ? names[1 + i % 4] : names[(week + i) % 5];
-            let isPerfect = (week + i) % 4 === 0 && perfect < 27;
+            let isPerfect = className !== "Chemistry" && (week + i) % 3 === 0 && perfect < 27;
             if (isPerfect) perfect++;
             add(week, i % 5, className, `Homework ${id + 1}`, isPerfect ? 10 : 9, 10);
         }
@@ -134,7 +136,11 @@ function full(extra = {}) {
                 name: name, percent: PERCENTS[name][i], grades: all.filter(a => a.className === name && a.due.getTime() <= at).map(a => a.grade)
             }))
         };
-    }), {visitDays, ...extra});
+    }), {
+        visitDays: visitDays,
+        weights: {"26-27": {S1: [{className: "Chemistry", hasWeights: true, weights: {Homework: 40, Tests: 60}}]}},
+        ...extra
+    });
 }
 
 // `count` assignments spread over the semester, all in one sync
@@ -177,9 +183,9 @@ function longNames() {
 }
 
 // Puts a fixture on an account that already exists, in the given Mongo database. Only for tests and local accounts
-async function save(mongoDb, username, {grades, alerts, visitDays}) {
+async function save(mongoDb, username, {grades, alerts, visitDays, weights = {}}) {
     await mongoDb.collection(`${USERS_COLLECTION_NAME}_${hash(username)}`)
-        .updateOne({username}, {$set: {grades, "alerts.lastUpdated": alerts.lastUpdated, visitDays, loggedIn: []}});
+        .updateOne({username}, {$set: {grades, "alerts.lastUpdated": alerts.lastUpdated, visitDays, weights, loggedIn: []}});
 }
 
 module.exports = {save, assignment, userFrom, full, oneSync, sparse, tooFew, falling, longNames};
