@@ -104,7 +104,9 @@ check(line(userFrom(steps)), [88, 76.4, 91.2], "History is rebuilt from the save
 check(line(userFrom([{at: D(8, 14), term: "25-26", semester: "S2", classes: [{name: "Chem", percent: 60, grades: [a(90, "05/01/2026")]}]},
     {at: D(8, 20), term: "25-26", semester: "S2", classes: [{name: "Chem", percent: 65, grades: [a(90, "05/01/2026"), a(91, "05/02/2026")]}]}, ...steps])),
     [88, 76.4, 91.2], "Last semester's class of the same name stays out");
-check(line(userFrom([steps[0], {...steps[1], locked: true}, steps[2]])).at(-1), 91.2, "A locked sync doesn't break the line");
+let locked = (at, classes) => ({at, locked: true, classes: classes.map(c => ({...c, percent: false}))});
+let early = {at: D(8, 25), classes: [{name: "Chem", percent: 85, grades: [a(1, "08/31/2026")]}]};
+check(line(userFrom([early, steps[0], locked(steps[1].at, steps[1].classes), steps[2]])), [85, 91.2], "Grades hidden by a locked sync are left out, not guessed");
 check(line(userFrom([{at: D(8, 20), classes: [{name: "Chem", percent: false, grades: []}]}, ...steps])), [88, 76.4, 91.2], "No grade yet starts the line later");
 let weeks = weekStarts([{grades: [a(1, "10/15/2026"), a(2, "10/15/2062")]}], range);
 check([weeks[0], weeks.at(-1)], [D(8, 10), D(10, 12)], "A mistyped year doesn't stretch the weeks");
@@ -120,8 +122,10 @@ check(openSemesters("ndsj", {"26-27": {S1: [{}]}}, D(7, 1, 2027), true), [], "Ot
 
 ```js
 let after = cls.overall_percent, unseen = new Set(cls.grades.map(g => g.psaid)), points = [];
-for (let {timestamp, changeData} of entries) {
-    if (typeof after === "number") points.unshift({t: timestamp, percent: round1(after)});
+for (let {timestamp, changeData, ps_locked} of entries) {
+    let newest = timestamp === entries[0].timestamp;
+    if (typeof after === "number" && (newest || !ps_locked)) points.unshift({t: timestamp, percent: round1(after)});
+    if (ps_locked) after = undefined;   // it stored no percent, and didn't save the one it replaced
     let before = changeData.overall?.[cls.class_name]?.overall_percent;
     if (before !== undefined) after = before;
     for (let id of changeData.added?.[cls.class_name] ?? []) unseen.delete(id);
@@ -210,7 +214,7 @@ for (let {timestamp, changeData} of entries) {
 - [ ] **Step 3: Implement the database side.** Non-academic lookup: catalog type, overridden by the class doc's, as in the old `_getWrapped`. For the build, load a school's class types once. Go through `users_0` to `users_9` and the archive with cursors, not
   `getAllUsers()`, because these docs include grades and syncs. The forked file, its call on boot and hourly after, and the guard against two at once follow `process_wrapped.js` and `_startWrappedBuild` in the same old commit. Only dropped semesters without a doc are built.
 - [ ] **Step 4: Implement the route and payload.** The route is `[isLoggedIn]`, sends the story as JSON, and answers 404 unless `openSemesters()` lists that semester for the signed-in user. `production` is `NODE_ENV === "production"`.
-- [ ] **Step 5: Add two scripts.** `npm run recap_types`: prints each type's count and percent for every configured semester, and writes nothing. `npm run recap_seed`: refuses any database but `127.0.0.1`, then
+- [ ] **Step 5: Add two scripts.** `npm run recap_types`: prints each type's count and percent for every configured semester, then how many users with grades that semester are ineligible for having too few assignments and for having no final percent (PowerSchool may still be locked). It writes nothing. `npm run recap_seed`: refuses any database but `127.0.0.1`, then
   makes local accounts `recap_full`, `recap_sparse`, `recap_falling`, `recap_long` and `recap_few` from the fixtures.
 - [ ] **Step 6: Run everything.** `npm test`. Expected: the last line has equal passed and run counts, exit 0. Then seed, start the server, sign in as `recap_full` and open `/recap?term=26-27&semester=S1`: the story JSON. Signed out: redirected. `semester=S3`: 404.
 - [ ] **Step 7: Commit** `Serve each student's Recap and count types per school`.
