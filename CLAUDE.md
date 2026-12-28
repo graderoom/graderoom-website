@@ -43,6 +43,8 @@ Tests run automatically on server startup in non-production mode (`NODE_ENV !== 
 ```bash
 npm run scrape_test   # Test web scraping
 npm run email_test    # Test email sending
+npm run recap_types   # How students split across Recap's types (reads only)
+npm run recap_seed    # Local accounts to try Recap with
 ```
 
 ## Architecture
@@ -214,9 +216,26 @@ carries `buildId` (the commit hash, `server/graderoom.js`); one that differs fro
 closes the top card or popup first. In the installed app the login page checks
 Stay signed in by default.
 
-**Recap** ("wrapped" in code) was removed after Stable 9.1.3. Its card, `/wrapped` route and build are in git history
-(`git show 275527d`); the `wrapped.<term><semester>` entries on Bellarmine user docs and the `wrapped_built` collection
-were left in place.
+**Recap** (Bellarmine only) is a tap-through story of a semester that ends in a shareable type card. Every rule, threshold (`RULES`)
+and type is in `server/recap.js`: pure functions, so `node server/recapTests.js` runs without a database (`npm test` runs it too).
+Nothing is saved on user docs. `GET /recap?term=&semester=` works the story out from stored grades and `alerts.lastUpdated` each time
+(`getRecap()`), and only the count of each type is saved, in `recap_built`: `process_recap.js`, forked on boot and hourly, counts a
+semester once after its `drop`. The "% of students" line shows from 50 students up.
+- `recapSemesters` lists each semester's `start`, `end` (days and syncs count up to it) and `drop` (when it opens). Add one for each new
+  semester. Off production every semester is open.
+- `percentSteps()` rebuilds a class's grade after each sync by walking back from the current one, since only the values before a sync are
+  saved. Syncs made while PowerSchool is locked have no percent, so it is worked out from the assignments and the student's saved weights
+  (`calculatePercent()`, the same sum as `getOverallGrade()` in `authorized_index.js`: change both together), and only if those weights
+  reproduce a percent PowerSchool did give. Added assignments and edited scores are never read.
+- The big test slide names an assignment only when it was the only one to change in its class that sync.
+- Copy never comments on a falling or low grade. The share image (`recap_share.js`) is given only the type, semester and stats, so no
+  grade or name can reach it.
+- `recap_card.ejs` is the shell (More > Your Recap, and opening by itself once per browser: `recapSeen:<username>:<term><semester>`). It loads
+  `recap.css`, `recap.js` (player), `recap_share.js` and `recap_slides.js` on first open. Slide colors are the same in every theme.
+- `npm run recap_types` prints how students split across the types and why others have no Recap, and writes nothing. `npm run recap_seed`
+  makes local accounts to try it with (`recapfull`, `recapsparse`, `recapfalling`, `recaplong`, `recapfew`).
+- The first Recap (removed after Stable 9.1.3, `git show 275527d`) left `wrapped.<term><semester>` entries on Bellarmine user docs and a
+  `wrapped_built` collection. Nothing reads them.
 
 **Site effects** (winter snow, Christmas lights) live in `views/partials/site_effects.ejs`. Snow is
 CSS, not a canvas loop: `makeSnow()` builds one `<i>` per flake (fall, `translateY`) wrapping a `<b>`

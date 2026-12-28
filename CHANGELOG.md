@@ -52,6 +52,10 @@
 ## [Known Issues] - <em>Send bug reports in More > Send Feedback</em><br><em>Only issues in the stable version will be listed here</em>
 - None
 
+## [Beta 9.1.5] - 2026-12-28
+### Added
+- A new Semester Recap for Bellarmine students, opening at the end of the spring semester (More > Your Recap)
+
 ## [Stable 9.1.4] - 2026-12-22
 ### Removed
 - Semester Recap for now, with a reworked version planned for May
