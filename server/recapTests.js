@@ -110,6 +110,7 @@ function testSlides(check) {
     check([79.9, 80].map(final => kind(track([null, null, null, 60, 62, 64, 66, 68, 70, 72, 74, final]))), [null, "finish"], "Graph: a strong finish needs a final of 80");
     check([[85, 82, 82], [85.1, 82, 82]].map(([a, b, c]) => kind(track([95, 70, 95, 95, a, b, b, b, b, b, b, c]))), ["steady", null], "Graph: steady stays within 3 after week four");
     check([79.9, 80].map(p => kind(track(Array(12).fill(p)))), [null, "steady"], "Graph: steady needs a final of 80");
+    check(graphSlide([track(Array(12).fill(90))], twelve).settled, "September", "Graph: the month of the fifth week");
     let scores = (...gotten) => ({grades: gotten.map((g, i) => assignment(i, mmdd(i), g, 10))});
     let falling = [95, 94, 93, 92, 91, 90, 88, 86, 84, 82, 80, 78];
     check(kind(track(falling, scores(9, 10, 10, 10, 10, 10))), "run", "Graph: 5 perfect scores in a row");

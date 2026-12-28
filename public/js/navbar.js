@@ -73,6 +73,9 @@
             oldFrame.append(`<iframe id="feedbackForm" frameborder="0" marginheight="0" marginwidth="0">Loading…</iframe>`);
             setupFeedbackForm();
         }
+        if (id === "recapDisplay") {
+            window.Recap?.stop();
+        }
         if (id === "changelogDisplay") {
             $(".changelog-parent, .changelog-parent > div").removeClass("show");
         }

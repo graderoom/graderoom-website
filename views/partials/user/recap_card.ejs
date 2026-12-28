@@ -1,0 +1,124 @@
+<!-- Recap: a story of the semester. The player, slides and styles load the first time one opens -->
+<div class="blurred-login" id="recapDisplay">
+    <div class="blurred-background"></div>
+    <div class="recap-center">
+        <div class="card recap-stage" id="recapStage" role="dialog" aria-label="Your Recap" tabindex="-1"></div>
+    </div>
+</div>
+<style>
+    /* !important: blur.css makes every card backdrop transparent */
+    #recapDisplay > .blurred-background {
+        background: rgba(0, 0, 0, 0.82) !important;
+    }
+
+    #recapDisplay > .recap-center {
+        position: relative;
+        height: 100dvh;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+    }
+
+    .card.recap-stage {
+        position: relative;
+        width: 100vw;
+        height: 100dvh;
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+        overflow: hidden;
+        background: #111;
+        color: #fff;
+        pointer-events: auto;
+        outline: none;
+    }
+
+    @media (min-width: 768px) {
+        .card.recap-stage {
+            height: min(94dvh, 860px);
+            width: auto;
+            aspect-ratio: 9 / 16;
+            border-radius: 22px;
+        }
+    }
+
+    .recap-message {
+        margin: auto;
+        padding: 2rem;
+        text-align: center;
+        font-size: 1.2rem;
+    }
+</style>
+<script>
+    const recapSemesters = <%- json(_recap) %>;
+    const recapUser = <%- json(username) %>;
+    const recapKey = ({term, semester}) => term + semester;
+    const recapStories = {};
+    let recapFiles;
+
+    function loadRecapFiles() {
+        let stylesheet = (href) => new Promise((resolve, reject) => document.head.append(Object.assign(document.createElement("link"), {rel: "stylesheet", href, onload: resolve, onerror: reject})));
+        let script = (src) => new Promise((resolve, reject) => document.head.append(Object.assign(document.createElement("script"), {src, async: false, onload: resolve, onerror: reject})));
+        let fonts = stylesheet("https://fonts.googleapis.com/css2?family=Bowlby+One&family=Gochi+Hand&family=Work+Sans:wght@500;700&display=swap")
+            .then(() => Promise.all(["400 20px 'Bowlby One'", "400 20px 'Gochi Hand'", "500 20px 'Work Sans'", "700 20px 'Work Sans'"].map(f => document.fonts.load(f))));
+        recapFiles ??= Promise.all([
+            stylesheet("/public/css/recap.css"), script("/public/js/recap.js"), script("/public/js/recap_share.js"),
+            script("/public/js/recap_slides.js"),
+            // The story works in fallback fonts, so don't hold it up for these
+            Promise.race([fonts.catch(() => {}), new Promise(resolve => setTimeout(resolve, 3000))])
+        ]).catch(e => {
+            recapFiles = undefined;
+            throw e;
+        });
+        return recapFiles;
+    }
+
+    function loadRecap(pick) {
+        return recapStories[recapKey(pick)] ??= fetch(`/recap?term=${pick.term}&semester=${pick.semester}`).then(res => {
+            if (!res.ok) throw new Error(`Recap: ${res.status}`);
+            return res.json();
+        }).catch(e => {
+            delete recapStories[recapKey(pick)];
+            throw e;
+        });
+    }
+
+    function recapMessage(text) {
+        let close = Object.assign(document.createElement("btn"), {className: "btn btn-md", textContent: "Close", onclick: () => closeForm("recapDisplay")});
+        let message = Object.assign(document.createElement("div"), {className: "recap-message"});
+        message.append(Object.assign(document.createElement("p"), {textContent: text}), close);
+        document.getElementById("recapStage").replaceChildren(message);
+    }
+
+    // Opens on the semester being viewed, or the newest one
+    async function showRecap(key = term + semester) {
+        let pick = recapSemesters.find(s => recapKey(s) === key) ?? recapSemesters[0];
+        let stage = document.getElementById("recapStage");
+        window.Recap?.stop();
+        recapMessage("Loading...");
+        if (!cardsDisplayed.includes("recapDisplay")) showCard("#recapDisplay");
+        stage.focus({preventScroll: true});
+        let opening = showRecap.opening = {};
+        let story = await Promise.all([loadRecap(pick), loadRecapFiles()]).then(([story]) => story).catch(() => null);
+        // Closed, or another semester picked, while this one loaded
+        if (showRecap.opening !== opening || !cardsDisplayed.includes("recapDisplay")) return;
+        if (!story) return recapMessage("Couldn't load your Recap. Try again later.");
+        if (!story.eligible) return recapMessage("Not enough this semester for a Recap. See you next time!");
+        localStorage.setItem(`recapSeen:${recapUser}:${recapKey(pick)}`, "1");
+        Recap.play(story, stage, {semesters: recapSemesters, onPick: showRecap, colors: appearance.classColors});
+    }
+
+    // The newest one opens by itself, once per browser
+    (() => {
+        let newest = recapSemesters[0];
+        if (localStorage.getItem(`recapSeen:${recapUser}:${recapKey(newest)}`)) return;
+        let busy = () => cardsDisplayed.length || document.documentElement.classList.contains("offline");
+        window.addEventListener("load", () => setTimeout(async () => {
+            if (busy()) return;
+            let story = await loadRecap(newest).catch(() => null);
+            if (story?.eligible && !busy()) showRecap(recapKey(newest));
+        }, 1500));
+    })();
+</script>

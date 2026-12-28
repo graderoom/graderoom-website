@@ -1,0 +1,622 @@
+/* Recap. Colors are the same in every theme, since each slide is a school object of its own.
+   Sizes are in cqw/cqh, so the story looks the same on a phone and in the desktop card */
+.recap-stage {
+    container-type: size;
+    perspective: 1400px;
+    font-family: "Work Sans", sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+}
+
+.recap-stage button {
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.recap-stage button:focus-visible, .rc-picker:focus-visible {
+    outline: 0.8cqw solid #1f5eff;
+    outline-offset: 0.6cqw;
+}
+
+.rc-slides, .rc-slide {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+
+.rc-slides {
+    perspective: 1400px;
+}
+
+.rc-bars {
+    position: absolute;
+    top: calc(5.4cqw + env(safe-area-inset-top));
+    left: 3cqw;
+    right: 13cqw;
+    display: flex;
+    gap: 1.2cqw;
+    pointer-events: none;
+}
+
+.rc-bars i {
+    flex: 1;
+    height: 1.1cqw;
+    border-radius: 1cqw;
+    background: #0005;
+    box-shadow: 0 0 0 0.25cqw #0003;
+    overflow: hidden;
+}
+
+.rc-bars i::after {
+    content: "";
+    display: block;
+    height: 100%;
+    background: #fff;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 300ms;
+}
+
+.rc-bars i.on::after {
+    transform: none;
+}
+
+.recap-stage .rc-close {
+    position: absolute;
+    top: calc(1.4cqw + env(safe-area-inset-top));
+    right: 2cqw;
+    width: 9cqw;
+    height: 9cqw;
+    padding: 0;
+    border-radius: 50%;
+    background: #111a;
+    color: #fff;
+    font-size: 4.4cqw;
+    line-height: 1;
+}
+
+.rc-heading {
+    position: absolute;
+    top: 8cqh;
+    left: 7cqw;
+    right: 7cqw;
+}
+
+.rc-big {
+    font: 400 11.5cqw/1.02 "Bowlby One", sans-serif;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+}
+
+.rc-line {
+    margin-top: 3.4cqw;
+    font-size: 5cqw;
+    font-weight: 500;
+    line-height: 1.35;
+    text-wrap: balance;
+}
+
+.rc-hand {
+    font-family: "Gochi Hand", cursive;
+}
+
+/* Cover */
+.rc-cover {
+    background: #111;
+    transform-origin: left center;
+}
+
+.rc-marble {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.rc-spine {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 13cqw;
+    background: #d3261f;
+}
+
+.rc-label {
+    position: absolute;
+    top: 25cqh;
+    left: 24cqw;
+    right: 11cqw;
+    padding: 7cqw 6cqw 6cqw;
+    background: #fffdf4;
+    color: #1b1b1b;
+    border: 1.1cqw solid #111;
+    outline: 1.6cqw solid #fffdf4;
+    border-radius: 2cqw;
+}
+
+.rc-label .rc-big {
+    font-size: 13cqw;
+    line-height: 0.95;
+}
+
+.rc-ruled {
+    padding-top: 4cqw;
+    border-bottom: 0.4cqw solid #8fb1dd;
+    color: #1a3fae;
+    font-size: 8cqw;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+}
+
+.recap-stage .rc-open, .rc-picker {
+    position: absolute;
+    left: 24cqw;
+    right: 11cqw;
+    padding: 4cqw;
+    border: 0;
+    border-radius: 2cqw;
+    background: #fffdf4;
+    color: #1b1b1b;
+    font-size: 5cqw;
+    font-weight: 700;
+    text-align: center;
+}
+
+.recap-stage .rc-open {
+    bottom: 13cqh;
+}
+
+.rc-picker {
+    bottom: 5cqh;
+    padding: 2.4cqw;
+    appearance: none;
+    background: #111 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23fff' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 4cqw center / 3.4cqw;
+    color: #fff;
+    text-align-last: center;
+}
+
+/* The pile */
+.rc-pile {
+    background: #2456e6;
+}
+
+.rc-pile .rc-big {
+    white-space: nowrap;
+}
+
+.rc-count {
+    font-size: 36cqw;
+    line-height: 0.9;
+    font-variant-numeric: tabular-nums;
+}
+
+.rc-sheet {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 17cqw;
+    height: 22cqw;
+    background: repeating-linear-gradient(#0000 0 2.1cqw, #b9cdf0 2.1cqw 2.4cqw) 0 5cqw / 100% 100% no-repeat, #fff;
+    border-top: 2.4cqw solid var(--c);
+    box-shadow: 0 0.4cqw 0.8cqw #0004;
+}
+
+/* The worst week */
+.rc-week {
+    background: #ffc928;
+    color: #1b1b1b;
+}
+
+.rc-calendar {
+    position: absolute;
+    top: 41cqh;
+    left: 9cqw;
+    right: 5cqw;
+    height: 46cqh;
+    display: flex;
+    flex-direction: column;
+    background: #fffefa;
+    border-radius: 2cqw;
+    box-shadow: 0 1.2cqw 0 #d9a400;
+    transform-origin: 8% 3%;
+}
+
+.rc-month {
+    padding: 3.6cqw 4cqw;
+    background: #d3261f;
+    color: #fff;
+    border-radius: 2cqw 2cqw 0 0;
+    font: 400 6cqw/1 "Bowlby One", sans-serif;
+}
+
+.rc-columns {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(var(--days), minmax(0, 1fr));
+}
+
+.rc-day + .rc-day {
+    border-left: 0.35cqw solid #d8d4c8;
+}
+
+.rc-date {
+    padding: 1.8cqw 0;
+    text-align: center;
+    font-size: 4cqw;
+    line-height: 1;
+    font-weight: 700;
+}
+
+.rc-note {
+    display: grid;
+    place-items: center;
+    height: 12.6cqw;
+    margin: 0 0.3cqw 0.6cqw;
+    padding: 0.6cqw;
+    text-align: center;
+    box-shadow: 0 0.5cqw 0.8cqw #0003;
+}
+
+.rc-note span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    max-width: 100%;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    font-size: calc(21cqw / var(--days));
+    line-height: 1.05;
+}
+
+.rc-more {
+    height: 6cqw;
+    box-shadow: none;
+    font-size: 4cqw;
+    font-weight: 700;
+}
+
+/* The comeback, or what replaces it */
+.rc-graph {
+    background: linear-gradient(#bfe0cd 0.3cqw, #0000 0.3cqw) 0 0 / 6cqw 6cqw, linear-gradient(90deg, #bfe0cd 0.3cqw, #0000 0.3cqw) 0 0 / 6cqw 6cqw, #f7fbf5;
+    color: #143d2b;
+}
+
+.rc-plot {
+    position: absolute;
+    top: 37cqh;
+    left: 0;
+    width: 100cqw;
+    height: 100cqw;
+    overflow: visible;
+}
+
+.rc-tag {
+    position: absolute;
+    font-size: 7.4cqw;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.rc-stamp {
+    position: absolute;
+    right: 6cqw;
+    bottom: 4cqh;
+    padding: 2.4cqw 3.4cqw;
+    border: 1.1cqw solid;
+    border-radius: 2cqw;
+    color: #d3261f;
+    font: 400 9cqw/1 "Bowlby One", sans-serif;
+}
+
+.rc-marks {
+    position: absolute;
+    top: 42cqh;
+    left: 9cqw;
+    right: 9cqw;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3cqw;
+}
+
+.rc-marks svg {
+    width: 14cqw;
+    height: 14cqw;
+    overflow: visible;
+}
+
+/* The one that did it */
+.rc-mover {
+    background: #d3261f;
+}
+
+.rc-paper {
+    position: absolute;
+    top: 48cqh;
+    left: 11cqw;
+    right: 11cqw;
+    height: 62cqh;
+    padding: 6cqw 7cqw;
+    background: #fffefa;
+    color: #222;
+    box-shadow: 0 0 6cqw #0005;
+}
+
+.rc-paper-name, .rc-paper-class {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    font-size: 6cqw;
+    font-weight: 700;
+    line-height: 1.15;
+}
+
+.rc-paper-class {
+    -webkit-line-clamp: 1;
+    margin-top: 1cqw;
+    font-size: 4.4cqw;
+    font-weight: 500;
+}
+
+.rc-score {
+    position: relative;
+    width: 40cqw;
+    height: 25cqw;
+    margin: 2cqw 0 3cqw auto;
+}
+
+.rc-score span, .rc-score svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.rc-score span {
+    display: grid;
+    place-items: center;
+    color: #d3261f;
+    line-height: 1;
+}
+
+.rc-rule {
+    height: 1.5cqw;
+    margin-top: 4.2cqw;
+    border-radius: 1cqw;
+    background: #d5d3cc;
+}
+
+/* The race */
+.rc-race {
+    background: #c94a26;
+}
+
+.rc-race .rc-heading {
+    top: 7cqh;
+}
+
+.rc-race .rc-big {
+    font-size: 9.6cqw;
+}
+
+.rc-race .rc-line {
+    margin-top: 2.4cqw;
+}
+
+.rc-track {
+    position: absolute;
+    top: 31cqh;
+    left: 3cqw;
+    right: 3cqw;
+    bottom: 0;
+    display: grid;
+    grid-template-columns: repeat(var(--lanes), minmax(0, 1fr));
+}
+
+.recap-stage .rc-lane {
+    position: relative;
+    padding: 0;
+    border: solid #fff;
+    border-width: 0 0 0 0.6cqw;
+    border-radius: 0;
+}
+
+.recap-stage .rc-lane:nth-last-child(2) {
+    border-right-width: 0.6cqw;
+}
+
+.recap-stage .rc-lane:not([aria-disabled=true]):hover {
+    background: #fff2;
+}
+
+.recap-stage .rc-lane[aria-disabled=true] {
+    cursor: default;
+}
+
+.rc-finish {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 4cqw;
+    background: conic-gradient(#111 25%, #fff 0 50%, #111 0 75%, #fff 0) 0 0 / 4cqw 4cqw;
+    pointer-events: none;
+}
+
+.rc-runner {
+    --size: min(14cqw, 86cqw / var(--lanes) - 1cqw);
+    position: absolute;
+    bottom: 11cqh;
+    left: calc(50% - var(--size) / 2);
+    width: var(--size);
+    height: var(--size);
+    display: grid;
+    place-items: center;
+    border: 0.9cqw solid #fff;
+    border-radius: 50%;
+    font: 400 calc(var(--size) * 0.31)/1 "Bowlby One", sans-serif;
+    will-change: transform;
+}
+
+.rc-picked .rc-runner {
+    border-color: #111;
+    box-shadow: 0 0 0 1cqw #ffe14d;
+}
+
+.rc-lane-name {
+    position: absolute;
+    top: calc(100% - 10cqh);
+    left: 0.4cqw;
+    right: 0.4cqw;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.recap-stage .rc-just-race {
+    position: absolute;
+    top: 52cqh;
+    left: 50%;
+    margin-left: -18cqw;
+    width: 36cqw;
+    padding: 2.6cqw 0;
+    border-radius: 10cqw;
+    background: #fff;
+    color: #111;
+    font-size: 4.4cqw;
+    font-weight: 700;
+}
+
+/* The type card */
+.rc-type {
+    background: #0f3b36;
+}
+
+.rc-type .rc-heading {
+    text-align: center;
+}
+
+.rc-type .rc-heading .rc-big {
+    font-size: 7.6cqw;
+}
+
+.recap-stage .rc-card {
+    position: absolute;
+    top: 19cqh;
+    left: 11cqw;
+    width: 78cqw;
+    height: min(60cqh, 112cqw);
+    padding: 0;
+    border-radius: 5cqw;
+    text-align: left;
+    transform-style: preserve-3d;
+    transition: transform 700ms cubic-bezier(.2, .9, .25, 1.1);
+}
+
+.recap-stage .rc-flipped {
+    transform: rotateY(180deg);
+}
+
+.rc-face {
+    position: absolute;
+    inset: 0;
+    padding: 6cqw;
+    border-radius: 5cqw;
+    overflow: hidden;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    color: #111;
+}
+
+.rc-back {
+    background: #fffdf4;
+    transform: rotateY(180deg);
+}
+
+.rc-type-name {
+    font: 400 11cqw/0.95 "Bowlby One", sans-serif;
+}
+
+.rc-back .rc-type-name {
+    margin-bottom: 2cqw;
+    font-size: 8.4cqw;
+}
+
+.rc-art {
+    position: absolute;
+    left: 0;
+    bottom: 13cqw;
+    width: 78cqw;
+    height: 48cqw;
+}
+
+.rc-foil {
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(115deg, #ff8fd0 0 6%, #8fe6ff 10%, #b7ff9a 15%, #fff39a 20%, #ff8fd0 25%) 30% 0 / 300% 100%;
+    mix-blend-mode: color-burn;
+    opacity: 0.5;
+}
+
+.rc-foot {
+    position: absolute;
+    left: 6cqw;
+    right: 6cqw;
+    bottom: 5cqw;
+    display: flex;
+    justify-content: space-between;
+    font-size: 3.9cqw;
+    font-weight: 700;
+}
+
+.rc-stat {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 3cqw;
+    padding: 2.6cqw 0;
+    border-bottom: 0.4cqw solid #1112;
+    font-size: 4.2cqw;
+    font-weight: 500;
+}
+
+.rc-stat b {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font: 400 7cqw/1.05 "Bowlby One", sans-serif;
+}
+
+.rc-stat span {
+    white-space: nowrap;
+}
+
+.rc-buttons {
+    position: absolute;
+    left: 11cqw;
+    right: 11cqw;
+    bottom: 5cqh;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3cqw;
+}
+
+.recap-stage .rc-buttons button {
+    padding: 4cqw 0;
+    border-radius: 2cqw;
+    background: #ffffff26;
+    font-size: 4.6cqw;
+    font-weight: 700;
+}
+
+.recap-stage .rc-buttons .rc-send {
+    background: #fff;
+    color: #111;
+}

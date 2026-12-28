@@ -131,6 +131,7 @@ module.exports = {
             let res = await dbClient.addUser("bellarmine", username, password, `alex.recap${name}28@bcp.org`, false);
             if (!res.success) throw new Error(res.data?.message ?? res.message);
             await fixtures.save(client.db(beta ? BETA_DATABASE_NAME : STABLE_DATABASE_NAME), username, fixtures[fixture]());
+            await dbClient.setColorPalette(username);
             for (let init of ["initWeights", "initAddedWeights", "initAddedAssignments", "initEditedAssignments", "updateClassesForUser", "acceptTerms", "acceptPrivacyPolicy"]) {
                 await dbClient[init](username);
             }

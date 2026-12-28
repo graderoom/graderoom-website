@@ -116,6 +116,13 @@
                             </btn>
                         </li>
                         <div class="dropdown-divider"></div>
+                        <% if (page === "home" && locals._recap?.length) { %>
+                            <li class="nav-item dropdown-item needs-online">
+                                <btn class="btn btn-med" onclick="showRecap()"><i
+                                            class="fa fa-gift" aria-hidden="true"></i> Your Recap
+                                </btn>
+                            </li>
+                        <% } %>
                         <li class="nav-item dropdown-item needs-online">
                             <btn class="btn btn-med" onclick="showChangelog()"><i
                                         class="fa fa-book" aria-hidden="true"></i> What's New
@@ -268,6 +275,9 @@
 <% } %>
 <% if (page === "home") { %>
     <%- include('assignment_info.ejs', {theme: theme}); %>
+<% } %>
+<% if (page === "home" && locals._recap?.length) { %>
+    <%- include('recap_card.ejs'); %>
 <% } %>
 <!-- Click Barrier -->
 <div id="clickBarrier"></div>

@@ -52,6 +52,8 @@ function isoDate(t) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+const monthName = (t) => new Date(t).toLocaleDateString("en-US", {month: "long"});
+
 const isGraded = (g) => g.exclude !== true && g.points_gotten !== false && g.points_possible > 0;
 const isPerfect = (g) => isGraded(g) && g.points_gotten >= g.points_possible;
 
@@ -264,6 +266,7 @@ function graphSlide(tracks, weeks) {
         let first = track.history[0]?.t, span = track.history.at(-1)?.t - first;
         return {
             kind, className: track.className, classIndex: track.classIndex, low, final: track.final, change, weeks: lasted, run,
+            settled: monthName(weeks[Math.min(RULES.steadyFrom, weeks.length - 1)]),
             points: track.history.map(p => ({x: span ? (p.t - first) / span : 0, percent: p.percent}))
         };
     }
@@ -364,7 +367,7 @@ function buildStory(user, term, semester, nonAcademic = new Set()) {
     return {
         eligible: true, term, semester,
         name: user.personalInfo?.firstName || null,
-        since: new Date(range.start).toLocaleDateString("en-US", {month: "long"}),
+        since: monthName(range.start),
         pile, week, graph, mover: moverSlide(tracks), race,
         type: {id: pickType({graph, race, tracks, graded, days}), share: null},
         stats: {assignments: pile.count, worstWeek: week?.count ?? null, perfect: graded.filter(isPerfect).length, days: days.length, topClass: top.className}
