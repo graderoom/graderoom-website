@@ -16,7 +16,7 @@ saves only the school-wide count of each type. The grades page gets a small shel
 
 - Called "Recap" everywhere. The word "wrapped" appears in no copy and no new code.
 - Bellarmine only. The old `wrapped.*` fields and `wrapped_built` collection are not touched. Nothing new is written to user docs.
-- Hypothetical data (added assignments, edited scores or weights) is never read.
+- Hypothetical data (added assignments, edited scores) is never read. The student's saved weights are used only to work out grades while PowerSchool is locked.
 - The share image has no percent, letter grade or name.
 - Copy never comments on a falling grade, a late or missing assignment, or a low final grade.
 - Class, teacher and assignment names go into the page with `textContent` or canvas text, never as HTML.
@@ -82,7 +82,11 @@ A student below the bar gets `{eligible: false}`. No grades that semester, or a 
 - `recapSemesters: {[school]: {[term]: {[semester]: {start, end, drop}}}}` in ms, `end` exclusive
 - `openSemesters(school, grades, now, production) -> [{term, semester}]`, newest first, only those with classes in `grades`
 - `weekStarts(classes, range) -> number[]`: Monday 00:00 local, from the week of `start` to the week of the last due date before `end`
-- `gradeHistory(user, cls, range) -> [{t, percent}]`, oldest first
+- `calculatePercent(grades, weights) -> number | null`: the same sum as `getOverallGrade()` in `public/js/authorized_index.js`, without added weights. `weights` is the class's entry in
+  `user.weights[term][semester]`, `{className, hasWeights, weights: {[category]: number | null}}`. No entry, `hasWeights: false`, or any null weight means plain points, as on that page
+- `percentSteps(user, cls, range, weights) -> [{entry, percent: number | null}]`, oldest first, one for each sync of that semester
+- `gradeHistory(user, cls, range, weights) -> [{t, percent}]`, oldest first, from the known steps
+- `finalPercent(user, cls, range, weights) -> number | null`: worked out when `cls.ps_locked`, otherwise the stored percent
 - `weekly(history, weeks) -> (number | null)[]`: last value known by the end of each week
 - Fixtures: `userFrom(steps, extra = {})`, where a step is `{at: ms, locked?: true, term?, semester?, classes: [{name, percent, grades: [assignment]}]}` and
   `assignment(psaid, date, gotten, possible, extra = {})`. It returns `{school, grades, alerts: {lastUpdated}, visitDays: [], loggedIn: [], personalInfo, ...extra}`, with
@@ -104,9 +108,21 @@ check(line(userFrom(steps)), [88, 76.4, 91.2], "History is rebuilt from the save
 check(line(userFrom([{at: D(8, 14), term: "25-26", semester: "S2", classes: [{name: "Chem", percent: 60, grades: [a(90, "05/01/2026")]}]},
     {at: D(8, 20), term: "25-26", semester: "S2", classes: [{name: "Chem", percent: 65, grades: [a(90, "05/01/2026"), a(91, "05/02/2026")]}]}, ...steps])),
     [88, 76.4, 91.2], "Last semester's class of the same name stays out");
-let locked = (at, classes) => ({at, locked: true, classes: classes.map(c => ({...c, percent: false}))});
-let early = {at: D(8, 25), classes: [{name: "Chem", percent: 85, grades: [a(1, "08/31/2026")]}]};
-check(line(userFrom([early, steps[0], locked(steps[1].at, steps[1].classes), steps[2]])), [85, 91.2], "Grades hidden by a locked sync are left out, not guessed");
+let hw = (id, date, got) => assignment(id, date, got, 20), exam = (id, date, got) => assignment(id, date, got, 100, {category: "Tests"});
+let w = (tests, homework) => ({className: "Bio", hasWeights: true, weights: {Tests: tests, Homework: homework}});
+let one = [hw(1, "08/31/2026", 18), exam(2, "09/01/2026", 80)], two = [...one, exam(3, "10/01/2026", 90)], three = [...two, hw(4, "11/01/2026", 20)];
+let bio = (at, percent, grades, locked = false) => ({at, locked, classes: [{name: "Bio", percent, grades}]});
+let bioLine = (steps, weights) => { let u = userFrom(steps); return gradeHistory(u, u.grades["26-27"].S1[0], range, weights).map(p => p.percent); };
+let bioFinal = (steps, weights) => { let u = userFrom(steps); return finalPercent(u, u.grades["26-27"].S1[0], range, weights); };
+let around = [bio(D(9, 2), 83, one), bio(D(10, 2), false, two, true), bio(D(11, 2), 88, three)];
+check(calculatePercent(two, w(70, 30)), 86.5, "Weighted percent");
+check(calculatePercent(two, {...w(70, null)}), 188 / 220 * 100, "A missing weight means plain points");
+check(bioLine(around, w(70, 30)), [83, 86.5, 88], "Grades are worked out while PowerSchool is locked");
+check(bioLine(around, w(30, 70)), [88], "Weights that don't match PowerSchool's own grade aren't used");
+check(bioLine(around.slice(0, 2), w(70, 30)), [83, 86.5], "Still locked at the end");
+check(bioFinal(around.slice(0, 2), w(70, 30)), 86.5, "A locked final is worked out");
+check(bioFinal([around[0], bio(D(10, 2), 83, two, true)], w(70, 30)), 86.5, "A percent copied into a locked sync isn't the final");
+check(bioFinal([around[0], bio(D(10, 2), 83, two, true)], w(30, 70)), null, "No final when it is locked and the weights are off");
 check(line(userFrom([{at: D(8, 20), classes: [{name: "Chem", percent: false, grades: []}]}, ...steps])), [88, 76.4, 91.2], "No grade yet starts the line later");
 let weeks = weekStarts([{grades: [a(1, "10/15/2026"), a(2, "10/15/2062")]}], range);
 check([weeks[0], weeks.at(-1)], [D(8, 10), D(10, 12)], "A mistyped year doesn't stretch the weeks");
@@ -118,21 +134,28 @@ check(openSemesters("ndsj", {"26-27": {S1: [{}]}}, D(7, 1, 2027), true), [], "Ot
 
 - [ ] **Step 2: Run them.** `node server/recapTests.js`. Expected: fails, `Cannot find module './recap'`.
 - [ ] **Step 3: Implement.** Bellarmine's entries: Fall `{start: Aug 13 2026, end: Dec 28 2026, drop: May 31 2027}`; Spring `{start: Jan 6 2027, end: May 31 2027, drop: May 31 2027}`, with
-  a comment that Spring's dates and both drops are provisional until Task 9. `gradeHistory` walks the entries with `start <= timestamp < end`, newest first:
+  a comment that Spring's dates and both drops are provisional until Task 9. `percentSteps` walks the entries with `start <= timestamp < end`, newest first:
 
 ```js
-let after = cls.overall_percent, unseen = new Set(cls.grades.map(g => g.psaid)), points = [];
-for (let {timestamp, changeData, ps_locked} of entries) {
-    let newest = timestamp === entries[0].timestamp;
-    if (typeof after === "number" && (newest || !ps_locked)) points.unshift({t: timestamp, percent: round1(after)});
-    if (ps_locked) after = undefined;   // it stored no percent, and didn't save the one it replaced
-    let before = changeData.overall?.[cls.class_name]?.overall_percent;
-    if (before !== undefined) after = before;
-    for (let id of changeData.added?.[cls.class_name] ?? []) unseen.delete(id);
-    if (!unseen.size) break;   // everything older is another semester
+// grades: the class's assignments as of the entry being looked at. After each entry, undo it:
+//   drop its `added` ids, put its `modified` old copies back, and return its `removed` ones
+// after: the percent PowerSchool gave as of that entry, or undefined when a lock hid it
+let after = cls.overall_percent;
+for (let entry of entries) {
+    if (entry.ps_locked) {
+        steps.unshift({entry, percent: worked out from grades});
+        // A locked sync keeps the last percent it had, or false. The past-years sync can fill in a real one later
+        if (after === false || !cls.ps_locked && entry === entries[0]) after = undefined;
+    } else {
+        steps.unshift({entry, percent: after === undefined ? worked out from grades : after === false ? null : after});
+    }
+    // then: take the old overall_percent if it was saved, undo the entry, and stop once every current psaid has been seen as added
 }
-// then drop points equal to the one before them, keeping the first and the last
 ```
+
+  A saved `false` that comes from a locked sync also means hidden, so decide `false` or `undefined` by whether the next older entry is locked. The newest entry's own percent is the stored final when `cls.ps_locked` is
+  false, even if that entry was locked. **Worked-out percents are used only if the weights check out:** at the newest step where PowerSchool's percent is known, the sum rounded to that percent's decimals is within 0.1 of it. If they don't,
+  worked-out steps are `null`. If no percent is known anywhere, trust the weights. `gradeHistory` drops null steps, rounds, and drops points equal to the one before, keeping the first and last.
 
 - [ ] **Step 4: Run them.** Expected: every check passes, exit 0.
 - [ ] **Step 5: Commit** `Add Recap semesters and rebuild grade history from syncs`.
@@ -144,8 +167,8 @@ for (let {timestamp, changeData, ps_locked} of entries) {
 **Files:** Modify `server/recap.js`, `server/recapFixtures.js`, `server/recapTests.js`.
 
 **Interfaces**
-- Consumes Task 1. A **track** is `{className, classIndex, final, history, weekly, grades}`.
-- Produces `makeTracks(user, classes, range, weeks, nonAcademic: Set<string>) -> track[]`, `pileSlide(classes, weeks)`, `weekSlide(classes, weeks)`, `graphSlide(tracks, weeks)`,
+- Consumes Task 1. `weights` is `user.weights?.[term]?.[semester] ?? []`, matched by `className`. A **track** is `{className, classIndex, final, history, weekly, grades}`.
+- Produces `makeTracks(user, classes, range, weeks, weights, nonAcademic: Set<string>) -> track[]`, with `final` from `finalPercent`, `pileSlide(classes, weeks)`, `weekSlide(classes, weeks)`, `graphSlide(tracks, weeks)`,
   `moverSlide(user, tracks, range)` and `raceSlide(tracks, weeks)`, each returning its part of the story object. Also `isGraded(g)` and `isPerfect(g)`.
 - Fixtures: `full()`, the mockup's student: 143 assignments, 11 due the week of Oct 12 (2, 1, 3, 1, 4), the mockup's five classes and percentages, "Unit 6 Test" 48/50 as the only change
   in a sync that moves Chemistry up 3.1.
@@ -156,15 +179,15 @@ for (let {timestamp, changeData, ps_locked} of entries) {
   - week: a most of 4 gives `null`, 5 gives a slide; 6 on one day gives 4 items and `more: 2`; two equal weeks give the later; a Saturday due date adds a sixth day
   - graph: a rise of 5 counts and 4.9 doesn't; a low 2 weeks in doesn't count; a climb with no earlier higher point isn't a comeback; with no comeback it falls to finish, then run (5 in a
     row, not 4), then steady (range 3, not 3.1); finish and steady at 79.9 final give `null`, at 80 give a slide
-  - mover: 0.5 counts and 0.4 doesn't; two graded assignments in one sync give `null`; a locked sync gives `null`; one graded plus one ungraded still counts; a removal in the same class gives `null`; a drop gives `null`
+  - mover: 0.5 counts and 0.4 doesn't; two graded assignments in one sync give `null`; a locked sync counts when the weights check out and gives `null` when they don't; one graded plus one ungraded still counts; a removal in the same class gives `null`; a drop gives `null`
   - race: 2 classes give `null`; 5 weeks of history give `null`; 95.04 and 95.01 are both winners; 9 classes give the 8 highest; a lead change 4 weeks from the end gives `passed: null`
-  - tracks: a non-academic class, a class with `overall_percent: false`, and both of two classes sharing a name are left out
+  - tracks: a non-academic class, a class with no final percent, and both of two classes sharing a name are left out
 - [ ] **Step 2: Run them.** `node server/recapTests.js`. Expected: the new checks fail, `makeTracks is not a function`.
 - [ ] **Step 3: Implement**, with every threshold in one `const RULES = {...}` at the top. What the spec leaves open:
   - Week and pile count all listed assignments; the pile isn't limited to dated weeks. `perWeek = Math.round(count / weeks.length)`.
   - Lows come from `history`; "steady", "finish" and race use `weekly`. "Last 4 weeks" is `weekly.at(-1) - weekly.at(-5)`. "After its fourth week" is index 4 on.
   - A comeback's earlier point must be at least 2 above the low. Among several, the biggest `change` wins.
-  - A mover needs exactly one id among graded `added` plus all `modified` for that class, nothing `removed`, an unlocked sync, and numbers on both sides.
+  - A mover needs exactly one id among graded `added` plus all `modified` for that class, nothing `removed`, and a known percent in `percentSteps` on both sides.
 - [ ] **Step 4: Run them.** Expected: all pass.
 - [ ] **Step 5: Commit** `Add the rules behind each Recap slide`.
 
@@ -214,7 +237,7 @@ for (let {timestamp, changeData, ps_locked} of entries) {
 - [ ] **Step 3: Implement the database side.** Non-academic lookup: catalog type, overridden by the class doc's, as in the old `_getWrapped`. For the build, load a school's class types once. Go through `users_0` to `users_9` and the archive with cursors, not
   `getAllUsers()`, because these docs include grades and syncs. The forked file, its call on boot and hourly after, and the guard against two at once follow `process_wrapped.js` and `_startWrappedBuild` in the same old commit. Only dropped semesters without a doc are built.
 - [ ] **Step 4: Implement the route and payload.** The route is `[isLoggedIn]`, sends the story as JSON, and answers 404 unless `openSemesters()` lists that semester for the signed-in user. `production` is `NODE_ENV === "production"`.
-- [ ] **Step 5: Add two scripts.** `npm run recap_types`: prints each type's count and percent for every configured semester, then how many users with grades that semester are ineligible for having too few assignments and for having no final percent (PowerSchool may still be locked). It writes nothing. `npm run recap_seed`: refuses any database but `127.0.0.1`, then
+- [ ] **Step 5: Add two scripts.** `npm run recap_types`: prints each type's count and percent for every configured semester, then how many users with grades that semester are ineligible for having too few assignments and for having no final percent. It writes nothing. `npm run recap_seed`: refuses any database but `127.0.0.1`, then
   makes local accounts `recap_full`, `recap_sparse`, `recap_falling`, `recap_long` and `recap_few` from the fixtures.
 - [ ] **Step 6: Run everything.** `npm test`. Expected: the last line has equal passed and run counts, exit 0. Then seed, start the server, sign in as `recap_full` and open `/recap?term=26-27&semester=S1`: the story JSON. Signed out: redirected. `semester=S3`: 404.
 - [ ] **Step 7: Commit** `Serve each student's Recap and count types per school`.

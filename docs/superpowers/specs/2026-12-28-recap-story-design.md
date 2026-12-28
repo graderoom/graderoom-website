@@ -132,8 +132,8 @@ the clipboard, or download it if that fails. The old Recap's sharing code handle
 ## Data
 
 Everything comes from fields that already exist:
-- `grades.<term>.<semester>`: classes and assignments as the school reported them. Added assignments and edited scores or
-  weights are ignored.
+- `grades.<term>.<semester>`: classes and assignments as the school reported them. Added assignments and edited scores
+  are ignored. Saved weights are used only for locked grades, below.
 - `alerts.lastUpdated[]`: one entry per sync, with `timestamp` and `changeData` (`added` psaids; `modified` old copies;
   `overall`, the class values **before** that sync).
 - `visitDays`, `loggedIn` and sync times for days on Graderoom, merged as the old `wrappedActiveDays()` did, from `start` up to `end`.
@@ -145,7 +145,10 @@ value and holds it until the next. A `false` percent means no grade yet and star
 Traps:
 - Entries don't store a term. Use those between `start` and `end`, newest first, and stop at the sync by which every assignment
   the class has now has appeared in `added`. Anything older is last semester, which can have a class of the same name.
-- Locked syncs (`ps_locked`) have an empty `overall`. A locked sync, or a grade changing with no assignment change, never counts for slide 5.
+- Syncs made while PowerSchool is locked (`ps_locked`) have assignments but no percent. Work it out from the assignments and the student's saved
+  weights, as the grades page does (decided by the owner: it is accurate as long as the weights are). If those weights don't reproduce a percent PowerSchool did
+  give, leave the locked stretch out (call), so wrong weights can't invent a comeback. A final grade that is still locked works the same way.
+- A grade changing with no assignment change never counts for slide 5.
 - Someone who syncs rarely has few points. The rules above then drop slides 4 to 6 and leave a shorter, still true story.
 - Past-year history syncs don't go through `alerts.lastUpdated`.
 
