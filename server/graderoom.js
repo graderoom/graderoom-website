@@ -54,6 +54,8 @@ mongo.config(mongoUrl, productionEnv, isBetaServer).then(() => {
 
         await mongo.updateAllClasses();
         await mongo.updateAllUsers();
+        mongo.startRecapBuild();
+        setInterval(() => mongo.startRecapBuild(), 60 * 60 * 1000);
         console.log('Starting node.js server...');
 
         require("./passport")(passport); // pass passport for configuration

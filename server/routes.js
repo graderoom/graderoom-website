@@ -5,6 +5,8 @@ const _ = require("lodash");
 const socketManager = require("./socketManager");
 
 const {changelog, changelogLegend, latestVersion, donoAttributes, discordDisplay, fetchDiscordUser, effectiveSyncPeriod, minSyncPeriod, syncPeriodOptions, sessionRememberPeriod, resetLink, visitsTrackedFrom, newBadge, usesExtension} = require("./dbHelpers");
+const {isOpen, openSemesters} = require("./recap");
+const productionEnv = process.env.NODE_ENV === "production";
 const {Schools, PrettySchools, SchoolAbbr, Constants} = require("./enums");
 const {checkReturnTo, isLoggedIn, isAdmin, isInternalApiAuthenticated, inRecentTerm, deviceOf, authRateLimit} = require("./middleware");
 
@@ -97,6 +99,7 @@ async function buildUserPayload(req, term, semester, gradeSync, history) {
         term: hasTerm ? term : "",
         semester: hasTerm ? semester : "",
         _termsAndSemesters: termsAndSemesters,
+        _recap: openSemesters(user.school, grades, Date.now(), productionEnv),
         _: _,
         premium: premium,
         enableLogging: user.enableLogging,
@@ -629,6 +632,21 @@ module.exports = function (app, passport) {
 
             return res.status(200).send({success: page <= maxPage, userList: allUsers, deletedUserList: deletedUsers, total: total, actualCount: actualCount, maxPage: maxPage});
         }
+    });
+
+    app.get("/recap", [isLoggedIn], async (req, res) => {
+        let {term, semester} = req.query;
+        if (!isOpen(req.user.school, term, semester, Date.now(), productionEnv)) {
+            return res.sendStatus(404);
+        }
+        let {success, data} = await dbClient.getRecap(req.user.username, term, semester);
+        if (!success) {
+            return res.sendStatus(500);
+        }
+        if (!data.value) {
+            return res.sendStatus(404);
+        }
+        res.json(data.value);
     });
 
     app.get("/changelog", async (req, res) => {

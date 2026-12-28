@@ -24,7 +24,7 @@ const RULES = {
     praiseMin: 80, // a strong finish or steady class below this would read as a joke
     moverRise: 0.5,
     raceMinLanes: 3, raceMaxLanes: 8, raceWeeks: 6, passWeeks: 3,
-    minAssignments: 20,
+    minAssignments: 20, minShareStudents: 50,
     averageRise: 1.5, perfectMin: 10, perfectShare: 0.3, leadShare: 0.8, leadMinClasses: 3, streakDays: 14
 };
 
@@ -55,16 +55,16 @@ function isoDate(t) {
 const isGraded = (g) => g.exclude !== true && g.points_gotten !== false && g.points_possible > 0;
 const isPerfect = (g) => isGraded(g) && g.points_gotten >= g.points_possible;
 
+const allSemesters = () => Object.entries(recapSemesters).flatMap(([school, terms]) => Object.entries(terms).flatMap(([term, semesters]) =>
+    Object.entries(semesters).map(([semester, range]) => ({school, term, semester, ...range}))));
+
+// Off production every semester is open, so Recap can be tried before its drop
+const isOpen = (school, term, semester, now, production) =>
+    allSemesters().some(s => s.school === school && s.term === term && s.semester === semester && (!production || now >= s.drop));
+
 function openSemesters(school, grades, now, production) {
-    let open = [];
-    for (let [term, semesters] of Object.entries(recapSemesters[school] ?? {})) {
-        for (let [semester, range] of Object.entries(semesters)) {
-            if (grades[term]?.[semester]?.length && (!production || now >= range.drop)) {
-                open.push({term, semester, start: range.start});
-            }
-        }
-    }
-    return open.sort((a, b) => b.start - a.start).map(({term, semester}) => ({term, semester}));
+    return allSemesters().filter(s => s.school === school && grades[s.term]?.[s.semester]?.length && isOpen(school, s.term, s.semester, now, production))
+        .sort((a, b) => b.start - a.start).map(({term, semester}) => ({term, semester}));
 }
 
 function weekStarts(classes, range) {
@@ -355,7 +355,8 @@ function buildStory(user, term, semester, nonAcademic = new Set()) {
     let weeks = weekStarts(classes, range);
     let tracks = makeTracks(user, classes, range, weeks, user.weights?.[term]?.[semester] ?? [], nonAcademic);
     let pile = pileSlide(classes, weeks);
-    if (pile.count < RULES.minAssignments || !tracks.length) return {eligible: false};
+    if (pile.count < RULES.minAssignments) return {eligible: false, reason: "assignments"};
+    if (!tracks.length) return {eligible: false, reason: "final"};
 
     let week = weekSlide(classes, weeks), graph = graphSlide(tracks, weeks), race = raceSlide(tracks, weeks);
     let graded = classes.flatMap(c => c.grades.filter(isGraded)), days = activeDays(user, range);
@@ -371,6 +372,6 @@ function buildStory(user, term, semester, nonAcademic = new Set()) {
 }
 
 module.exports = {
-    recapSemesters, TYPES, openSemesters, weekStarts, calculatePercent, percentSteps, gradeHistory, finalPercent, weekly, isGraded, isPerfect, makeTracks, pileSlide,
+    RULES, TYPES, recapSemesters, allSemesters, isOpen, openSemesters, weekStarts, calculatePercent, percentSteps, gradeHistory, finalPercent, weekly, isGraded, isPerfect, makeTracks, pileSlide,
     weekSlide, graphSlide, moverSlide, raceSlide, activeDays, longestStreak, pickType, buildStory
 };

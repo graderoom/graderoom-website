@@ -198,7 +198,7 @@ function testStory(check) {
 
     let thin = build(sparse());
     check([thin.graph, thin.mover, thin.race, thin.pile.count, thin.type.id], [null, null, null, 30, "juggler"], "Story: one sync still gets a pile and a type");
-    check([build(tooFew()), build(oneSync(20, false)), build(oneSync(20)).eligible], [{eligible: false}, {eligible: false}, true], "Story: needs 20 assignments and a final grade");
+    check([build(tooFew()), build(oneSync(20, false)), build(oneSync(20)).eligible], [{eligible: false, reason: "assignments"}, {eligible: false, reason: "final"}, true], "Story: needs 20 assignments and a final grade");
     check([buildStory(full(), "25-26", "S1"), buildStory(full(), "26-27", "S2")], [null, null], "Story: nothing for a semester that isn't listed or has no grades");
 
     let down = build(falling());

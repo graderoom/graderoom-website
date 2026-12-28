@@ -43,6 +43,7 @@ const {
     ARCHIVED_USERS_COLLECTION_NAME,
     STABLE_DATABASE_NAME,
     CHARTS_COLLECTION_NAME,
+    RECAP_BUILT_COLLECTION_NAME,
     INTERNAL_API_KEYS_COLLECTION_NAME,
     betaFeatureKeys,
     isNotToday,
@@ -62,6 +63,7 @@ const {
     checkValidTerm, checkValidSemester, processClasses, nextSyncWhen, syncPeriodOptions, defaultSyncPeriod,
     minSyncPeriod, appearanceKeys, usesExtension, historyVersions, needsHistorySync, splitPastSemester
 } = require("./dbHelpers");
+const {allSemesters, buildStory, RULES: RECAP_RULES} = require("./recap");
 
 const config = async (url, prod, beta, testing = false) => {
     _url = url ?? _url;
@@ -2645,6 +2647,99 @@ const _stampEdit = async (db, username, term, semester, className) => {
     let now = Date.now();
     await _users(db, username).updateOne({username}, {$set: {[`editsAt.${term}.${semester}.${classHash(className)}`]: now}});
     return {success: true, data: {value: now}};
+};
+
+// Only what buildStory() reads
+const recapProjection = (term, semester) => ({
+    school: 1, [`grades.${term}.${semester}`]: 1, [`weights.${term}.${semester}`]: 1, "alerts.lastUpdated": 1, visitDays: 1, loggedIn: 1, "personalInfo.firstName": 1
+});
+
+// Class names typed non-academic, among `names` if given. An admin's type for the class that semester overrides the catalog's
+const nonAcademicClasses = async (db, school, term, semester, names) => {
+    let types = {}, among = (key) => names ? {[key]: {$in: names}} : {};
+    for (let c of await _catalog().find({school, ...among("class_name")}, {projection: {class_name: 1, classType: 1}}).toArray()) {
+        types[c.class_name] = c.classType;
+    }
+    for (let c of await db.collection(classesCollection(school)).find({term, semester, classType: {$nin: [null, ""]}, ...among("className")}, {projection: {className: 1, classType: 1}}).toArray()) {
+        types[c.className] = c.classType;
+    }
+    return new Set(Object.keys(types).filter(name => types[name] === "non-academic"));
+};
+
+const recapKey = (school, term, semester) => `${school}:${term}${semester}`;
+
+const getRecap = (username, term, semester) => safe(_getRecap, lower(username), term, semester);
+const _getRecap = async (db, username, term, semester) => {
+    if (!checkValidTerm(term) || !checkValidSemester(semester)) {
+        return {success: false, data: {message: "Invalid semester"}};
+    }
+    let res = await getUser(username, recapProjection(term, semester));
+    if (!res.success) {
+        return res;
+    }
+    let user = res.data.value;
+    let names = (user.grades?.[term]?.[semester] ?? []).map(c => c.class_name);
+    let story = buildStory(user, term, semester, await nonAcademicClasses(db, user.school, term, semester, names));
+    if (story?.eligible) {
+        let built = await db.collection(RECAP_BUILT_COLLECTION_NAME).findOne({_id: recapKey(user.school, term, semester)});
+        if (built?.total >= RECAP_RULES.minShareStudents) {
+            story.type.share = Math.round((built.counts[story.type.id] ?? 0) / built.total * 100);
+        }
+    }
+    return {success: true, data: {value: story}};
+};
+
+// Reads one user at a time, since each doc has a semester of grades and every sync
+const countRecapTypes = (school, term, semester) => safe(_countRecapTypes, lower(school), term, semester);
+const _countRecapTypes = async (db, school, term, semester) => {
+    let nonAcademic = await nonAcademicClasses(db, school, term, semester);
+    let collections = [..."0123456789"].map(n => `${USERS_COLLECTION_NAME}_${n}`).concat(ARCHIVED_USERS_COLLECTION_NAME);
+    let total = 0, counts = {}, tooFewAssignments = 0, noFinal = 0;
+    for (let collection of collections) {
+        for await (let user of db.collection(collection).find({school, [`grades.${term}.${semester}.0`]: {$exists: true}}, {projection: recapProjection(term, semester)})) {
+            let story = buildStory(user, term, semester, nonAcademic);
+            if (story?.eligible) {
+                total++;
+                counts[story.type.id] = (counts[story.type.id] ?? 0) + 1;
+            } else if (story?.reason === "assignments") {
+                tooFewAssignments++;
+            } else if (story?.reason === "final") {
+                noFinal++;
+            }
+        }
+    }
+    return {success: true, data: {total, counts, tooFewAssignments, noFinal}};
+};
+
+const recapsToBuild = async (db) => {
+    let built = (await db.collection(RECAP_BUILT_COLLECTION_NAME).find({}, {projection: {_id: 1}}).toArray()).map(d => d._id);
+    return allSemesters().filter(s => Date.now() >= s.drop && !built.includes(recapKey(s.school, s.term, s.semester)));
+};
+
+// Like charts: a forked process does the scan so the server never waits on it
+let recapBuilding = false;
+const startRecapBuild = () => safe(_startRecapBuild);
+const _startRecapBuild = async (db) => {
+    if (recapBuilding || !(await recapsToBuild(db)).length) {
+        return {success: true};
+    }
+    recapBuilding = true;
+    fork("process_recap.js", [_url, _beta ? "true" : "false"], {cwd: "server"})
+        .on("exit", () => recapBuilding = false).on("error", () => recapBuilding = false);
+    return {success: true};
+};
+
+const buildRecap = () => safe(_buildRecap);
+const _buildRecap = async (db) => {
+    for (let {school, term, semester} of await recapsToBuild(db)) {
+        let {success, data} = await countRecapTypes(school, term, semester);
+        if (!success) {
+            return {success: false, data};
+        }
+        await db.collection(RECAP_BUILT_COLLECTION_NAME).updateOne({_id: recapKey(school, term, semester)},
+            {$setOnInsert: {builtAt: Date.now(), total: data.total, counts: data.counts}}, {upsert: true});
+    }
+    return {success: true};
 };
 
 const markBadgeSeen = (username, badge) => safe(_markBadgeSeen, lower(username), badge);
@@ -6266,6 +6361,10 @@ module.exports = {
     getEditsAt: getEditsAt,
     stampEdit: stampEdit,
     markBadgeSeen: markBadgeSeen,
+    getRecap: getRecap,
+    countRecapTypes: countRecapTypes,
+    startRecapBuild: startRecapBuild,
+    buildRecap: buildRecap,
     encryptAndStoreSchoolPassword: encryptAndStoreSchoolPassword,
     decryptAndGetSchoolPassword: decryptAndGetSchoolPassword,
     acceptTerms: acceptTerms,

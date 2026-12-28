@@ -9,6 +9,7 @@ const {Schools, Constants} = require('./enums');
 
 exports.CLASSES_COLLECTION_NAME = 'classes';
 exports.CHARTS_COLLECTION_NAME = 'charts';
+exports.RECAP_BUILT_COLLECTION_NAME = 'recap_built';
 exports.INTERNAL_API_KEYS_COLLECTION_NAME = 'internal';
 exports.ROUNDS_TO_GENERATE_SALT = 10;
 exports.USERS_COLLECTION_NAME = 'users';

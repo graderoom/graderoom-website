@@ -1,6 +1,7 @@
 // Builds user docs the way syncs would, for the Recap tests and the local seed.
 const {isDeepStrictEqual} = require("util");
 const {Schools} = require("./enums");
+const {USERS_COLLECTION_NAME, hash} = require("./dbHelpers");
 
 function assignment(psaid, date, gotten, possible, extra = {}) {
     return {
@@ -175,4 +176,10 @@ function longNames() {
     return user;
 }
 
-module.exports = {assignment, userFrom, full, oneSync, sparse, tooFew, falling, longNames};
+// Puts a fixture on an account that already exists, in the given Mongo database. Only for tests and local accounts
+async function save(mongoDb, username, {grades, alerts, visitDays}) {
+    await mongoDb.collection(`${USERS_COLLECTION_NAME}_${hash(username)}`)
+        .updateOne({username}, {$set: {grades, "alerts.lastUpdated": alerts.lastUpdated, visitDays, loggedIn: []}});
+}
+
+module.exports = {save, assignment, userFrom, full, oneSync, sparse, tooFew, falling, longNames};

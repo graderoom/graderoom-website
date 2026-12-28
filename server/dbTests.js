@@ -259,6 +259,60 @@ module.exports = {
         await db.markBadgeSeen(username, "test-badge");
         customAssert((await db.getUser(username, {seenBadges: 1})).data.value.seenBadges, ["test-badge"], "A seen badge is saved once");
         await db.removeUser(username);
+    }, testRecapRules: async () => {
+        require("./recapTests").run(customAssert);
+    }, testRecap: async () => {
+        let {MongoClient} = require("mongodb");
+        let {TEST_DATABASE_NAME, RECAP_BUILT_COLLECTION_NAME} = require("./dbHelpers");
+        let {save, full, tooFew} = require("./recapFixtures");
+        let client = await MongoClient.connect("mongodb://127.0.0.1:27017");
+        let built = client.db(TEST_DATABASE_NAME).collection(RECAP_BUILT_COLLECTION_NAME);
+        let make = async (school, email, fixture) => {
+            let username = randomString(16).toLowerCase();
+            await db.addUser(school, username, "123ThisIsAPassword", `${randomString(8)}.${randomString(8)}${email}`.toLowerCase(), false);
+            await save(client.db(TEST_DATABASE_NAME), username, fixture);
+            return username;
+        };
+        let keys = async (username) => Object.keys((await db.getUser(username, {})).data.value).sort();
+        let share = async (username) => (await db.getRecap(username, "26-27", "S1")).data.value.type.share;
+        let active = await make("bellarmine", "28@bcp.org", full());
+        let archived = await make("bellarmine", "28@bcp.org", full());
+        let few = await make("bellarmine", "28@bcp.org", tooFew());
+        await db.archiveUser(archived);
+        let before = await keys(active);
+
+        let story = (await db.getRecap(active, "26-27", "S1")).data.value;
+        customAssert([story.type, story.stats.assignments, story.race.lanes.length], [{id: "comeback", share: null}, 143, 5], "Recap loads a story from the database");
+        customAssert((await db.getRecap(active, "26-27", "S2")).data.value, undefined, "No Recap for a semester without grades");
+        customAssert((await db.getRecap(active, "26-27", "S1.x")).success, false, "Recap refuses an invalid semester");
+        customAssert(await db.countRecapTypes("bellarmine", "26-27", "S1"), {success: true, data: {total: 2, counts: {comeback: 2}, tooFewAssignments: 1, noFinal: 0}},
+            "Types count active and archived users, and why others have none");
+
+        await db.buildRecap();
+        customAssert(await built.countDocuments(), 0, "Nothing is built before the drop");
+        let now = Date.now;
+        Date.now = () => new Date(2027, 11, 1).getTime();
+        await db.buildRecap();
+        let doc = await built.findOne({_id: "bellarmine:26-27S1"});
+        customAssert([doc.total, doc.counts], [2, {comeback: 2}], "The build saves the counts");
+        customAssert(await share(active), null, "No share with under 50 students");
+        await built.updateOne({_id: doc._id}, {$set: {total: 200, counts: {comeback: 24}}});
+        customAssert(await share(active), 12, "The share of students with the same type");
+        Date.now = () => new Date(2027, 11, 2).getTime();
+        await db.buildRecap();
+        customAssert((await built.findOne({_id: doc._id})).builtAt, doc.builtAt, "A semester is only built once");
+        Date.now = now;
+        customAssert(await keys(active), before, "Nothing is written to the user");
+
+        await db.addDbClass("bellarmine", "26-27", "S1", "Spanish", "Teacher");
+        await db.updateClassTypeInClassDb("bellarmine", "26-27", "S1", "Spanish", "non-academic");
+        story = (await db.getRecap(active, "26-27", "S1")).data.value;
+        customAssert([story.race.lanes.map(l => l.className).includes("Spanish"), story.stats.topClass], [false, "English"], "A non-academic class isn't in the race");
+        await built.deleteMany({});
+        await client.close();
+        await db.removeUserFromArchive(archived);
+        await db.removeUser(active);
+        await db.removeUser(few);
     }, testConcurrentUploads: async () => {
         // Two tabs uploading the same scrape at once must only spend, and record, one sync
         let username = randomString(16).toLowerCase();
