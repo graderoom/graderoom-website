@@ -14,6 +14,18 @@ const recapSemesters = {
     }
 };
 
+// Every threshold. Percents are in points; weeks are Monday to Sunday
+const RULES = {
+    weekMin: 5, notesPerDay: 4,
+    comebackRise: 5, comebackDip: 2, comebackAfterWeeks: 3, comebackBeforeEndWeeks: 2,
+    finishRise: 2, finishWeeks: 4,
+    runMin: 5,
+    steadyRange: 3, steadyFrom: 4, steadyWeeks: 6,
+    praiseMin: 80, // a strong finish or steady class below this would read as a joke
+    moverRise: 0.5,
+    raceMinLanes: 3, raceMaxLanes: 8, raceWeeks: 6, passWeeks: 3
+};
+
 const round1 = (n) => Math.round(n * 10) / 10;
 
 function addDays(t, days) {
@@ -32,6 +44,14 @@ function dueDate(assignment) {
     let [month, day, year] = assignment.date.split("/").map(Number);
     return date(year, month, day);
 }
+
+function isoDate(t) {
+    let d = new Date(t);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+const isGraded = (g) => g.exclude !== true && g.points_gotten !== false && g.points_possible > 0;
+const isPerfect = (g) => isGraded(g) && g.points_gotten >= g.points_possible;
 
 function openSemesters(school, grades, now, production) {
     let open = [];
@@ -144,4 +164,141 @@ function weekly(history, weeks) {
     return weeks.map(monday => history.findLast(p => p.t < addDays(monday, 7))?.percent ?? null);
 }
 
-module.exports = {recapSemesters, openSemesters, weekStarts, calculatePercent, percentSteps, gradeHistory, finalPercent, weekly};
+// The classes slides 4 to 7 can talk about. Syncs are saved by class name, so two classes sharing one can't be told apart
+function makeTracks(user, classes, range, weeks, weights, nonAcademic) {
+    return classes.flatMap((cls, classIndex) => {
+        let className = cls.class_name;
+        if (nonAcademic.has(className) || classes.filter(c => c.class_name === className).length > 1) return [];
+        let classWeights = weights.find(w => w.className === className);
+        let final = finalPercent(user, cls, range, classWeights);
+        if (final === null) return [];
+        let history = gradeHistory(user, cls, range, classWeights);
+        return [{
+            className, classIndex, final: round1(final), history, weekly: weekly(history, weeks), grades: cls.grades,
+            steps: percentSteps(user, cls, range, classWeights)
+        }];
+    });
+}
+
+function pileSlide(classes, weeks) {
+    let count = classes.reduce((n, c) => n + c.grades.length, 0);
+    return {
+        count: count,
+        perWeek: Math.round(count / weeks.length),
+        classes: classes.map((c, classIndex) => ({classIndex, count: c.grades.length})).filter(c => c.count)
+    };
+}
+
+function weekSlide(classes, weeks) {
+    let listed = classes.flatMap((c, classIndex) => c.grades.map(g => ({name: g.assignment_name, classIndex, due: dueDate(g)})));
+    let worst = null;
+    for (let monday of weeks) {
+        let items = listed.filter(a => a.due >= monday && a.due < addDays(monday, 7));
+        if (items.length >= RULES.weekMin && items.length >= (worst?.items.length ?? 0)) worst = {monday, items};
+    }
+    if (!worst) return null;
+    let days = [0, 1, 2, 3, 4, 5, 6].map(i => {
+        let day = addDays(worst.monday, i);
+        return {date: isoDate(day), items: worst.items.filter(a => a.due === day)};
+    });
+    let busiest = days.reduce((a, b) => b.items.length > a.items.length ? b : a);
+    return {
+        start: isoDate(worst.monday),
+        count: worst.items.length,
+        busiest: {date: busiest.date, count: busiest.items.length},
+        days: days.filter((d, i) => i < 5 || d.items.length).map(({date, items}) => ({
+            date: date,
+            items: items.slice(0, RULES.notesPerDay).map(({name, classIndex}) => ({name, classIndex})),
+            more: Math.max(0, items.length - RULES.notesPerDay)
+        }))
+    };
+}
+
+const highest = (list, key) => list.reduce((a, b) => a && a[key] >= b[key] ? a : b, null);
+
+function findComeback(track, weeks) {
+    let from = addDays(weeks[0], RULES.comebackAfterWeeks * 7), to = addDays(weeks.at(-1), 7 - RULES.comebackBeforeEndWeeks * 7);
+    let low = track.history.filter(p => p.t >= from && p.t < to).reduce((a, b) => a && a.percent <= b.percent ? a : b, null);
+    if (!low) return null;
+    let dipped = track.history.some(p => p.t < low.t && round1(p.percent - low.percent) >= RULES.comebackDip);
+    let change = round1(track.final - low.percent);
+    if (!dipped || change < RULES.comebackRise) return null;
+    return {track, change, low: {date: isoDate(low.t), percent: low.percent}, weeks: Math.round((track.history.at(-1).t - low.t) / (7 * 24 * 60 * 60 * 1000))};
+}
+
+function findFinish(track) {
+    let before = track.weekly.at(-1 - RULES.finishWeeks) ?? null;
+    if (before === null || track.final < RULES.praiseMin) return null;
+    let change = round1(track.final - before);
+    return change >= RULES.finishRise ? {track, change, weeks: RULES.finishWeeks} : null;
+}
+
+function findRun(track) {
+    let run = 0, longest = 0;
+    for (let g of track.grades.filter(isGraded).sort((a, b) => dueDate(a) - dueDate(b))) {
+        run = isPerfect(g) ? run + 1 : 0;
+        longest = Math.max(longest, run);
+    }
+    return longest >= RULES.runMin ? {track, run: longest} : null;
+}
+
+// How far apart a class's highest and lowest weeks were once grades had settled, or null with too few weeks to say
+function spread(track) {
+    let settled = track.weekly.slice(RULES.steadyFrom).filter(p => p !== null);
+    return settled.length >= RULES.steadyWeeks ? round1(Math.max(...settled) - Math.min(...settled)) : null;
+}
+
+function findSteady(track) {
+    let range = spread(track);
+    return range !== null && range <= RULES.steadyRange && track.final >= RULES.praiseMin ? {track, calm: -range} : null;
+}
+
+function graphSlide(tracks, weeks) {
+    let kinds = [["comeback", findComeback, "change"], ["finish", findFinish, "change"], ["run", findRun, "run"], ["steady", findSteady, "calm"]];
+    for (let [kind, find, key] of kinds) {
+        let best = highest(tracks.map(t => find(t, weeks)).filter(Boolean), key);
+        if (!best) continue;
+        let {track, low = null, change = null, run = null, weeks: lasted = null} = best;
+        let first = track.history[0]?.t, span = track.history.at(-1)?.t - first;
+        return {
+            kind, className: track.className, classIndex: track.classIndex, low, final: track.final, change, weeks: lasted, run,
+            points: track.history.map(p => ({x: span ? (p.t - first) / span : 0, percent: p.percent}))
+        };
+    }
+    return null;
+}
+
+// Only when a single assignment changed in the class that sync, or nobody can say which one did it
+function moverSlide(tracks) {
+    let moves = tracks.flatMap(({className, classIndex, grades, steps}) => steps.slice(1).flatMap(({entry, percent}, i) => {
+        let before = steps[i].percent, {added, modified, removed} = entry.changeData;
+        if (before === null || percent === null || removed?.[className]?.length) return [];
+        let find = (id) => grades.find(g => g.psaid === id);
+        let ids = [...(added?.[className] ?? []).filter(id => !find(id) || isGraded(find(id))), ...(modified?.[className] ?? []).map(g => g.psaid)];
+        let g = ids.length === 1 && find(ids[0]);
+        let change = round1(round1(percent) - round1(before));
+        if (!g || !isGraded(g) || change < RULES.moverRise) return [];
+        return [{name: g.assignment_name, className, classIndex, gotten: g.points_gotten, possible: g.points_possible, change}];
+    }));
+    return highest(moves, "change");
+}
+
+function raceSlide(tracks, weeks) {
+    let lanes = tracks.filter(t => t.weekly.filter(p => p !== null).length >= RULES.raceWeeks)
+        .sort((a, b) => b.final - a.final).slice(0, RULES.raceMaxLanes).sort((a, b) => a.classIndex - b.classIndex)
+        .map(({className, classIndex, weekly, final}) => ({className, classIndex, percents: [...weekly.slice(0, -1), final], final}));
+    if (lanes.length < RULES.raceMinLanes) return null;
+    let top = Math.max(...lanes.map(l => l.final));
+    let winners = lanes.filter(l => l.final === top);
+    let passed = null;
+    for (let week = weeks.length - 2; week >= weeks.length - 1 - RULES.passWeeks && winners.length === 1 && !passed; week--) {
+        let leader = highest(lanes.map(l => ({className: l.className, percent: l.percents[week] ?? -1})), "percent");
+        if (leader.percent > (winners[0].percents[week] ?? -1)) passed = leader.className;
+    }
+    return {weeks: weeks.length, lanes, winners: winners.map(l => l.classIndex), passed};
+}
+
+module.exports = {
+    recapSemesters, openSemesters, weekStarts, calculatePercent, percentSteps, gradeHistory, finalPercent, weekly, isGraded, isPerfect, makeTracks, pileSlide,
+    weekSlide, graphSlide, moverSlide, raceSlide
+};

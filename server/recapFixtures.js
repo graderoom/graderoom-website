@@ -84,4 +84,54 @@ function userFrom(steps, extra = {}) {
     };
 }
 
-module.exports = {assignment, userFrom};
+const SYNC_DAYS = [[8, 28], [9, 4], [9, 11], [9, 18], [9, 25], [10, 2], [10, 9], [10, 16], [10, 23], [10, 30], [11, 6], [11, 13], [11, 20], [11, 27],
+    [12, 4], [12, 11], [12, 18]];
+const PERCENTS = {
+    Chemistry: [88, 87.2, 86, 85, 84, 81.5, 79, 76.4, 78, 79.5, 82, 85.1, 86, 86.5, 88, 89.5, 91.2],
+    English: [93, 93.2, 93.5, 93.8, 94, 94.3, 94.6, 95, 95, 95.1, 95.1, 95.2, 95.2, 95.1, 95, 94.8, 94.6],
+    History: [91, 90.6, 90.2, 90, 90.5, 91, 92, 92.5, 92.6, 92.8, 93, 93, 93.2, 93.3, 93.5, 93.6, 93.8],
+    Spanish: [90, 91, 91.5, 92, 91.8, 91.5, 91.2, 91, 91.6, 92.2, 92.6, 93, 93.6, 94, 94.5, 95.1, 96.1],
+    Algebra: [92, 91.8, 91.5, 91, 90.5, 90, 89.5, 89, 89.3, 89.7, 90, 90, 89.6, 89, 88.5, 89, 89.3]
+};
+// Day of the week (0 is Monday), class and name
+const WORST_WEEK = [
+    [0, "Chemistry", "Chem lab"], [0, "English", "Essay draft"], [1, "Spanish", "Vocab quiz"], [2, "Algebra", "Problem set"], [2, "History", "Reading"],
+    [2, "Chemistry", "Lab notes"], [3, "History", "Map quiz"], [4, "Chemistry", "Unit test"], [4, "English", "Essay"], [4, "Spanish", "Oral exam"],
+    [4, "Algebra", "Problem set 2"]
+];
+
+// The student in the mockup: 143 assignments, a comeback in Chemistry, and Spanish passing English at the end
+function full(extra = {}) {
+    let names = Object.keys(PERCENTS), all = [], id = 0, perfect = 0;
+    let add = (week, day, className, name, gotten, possible) => {
+        let due = new Date(2026, 7, 17 + week * 7 + day);
+        let date = `${String(due.getMonth() + 1).padStart(2, "0")}/${String(due.getDate()).padStart(2, "0")}/${due.getFullYear()}`;
+        all.push({className, due, grade: assignment(++id, date, gotten, possible, {assignment_name: name})});
+    };
+    for (let week = 0; week < 18; week++) {
+        if (week === 8) {
+            WORST_WEEK.forEach(([day, className, name]) => add(week, day, className, name, 9, 10));
+            continue;
+        }
+        // The Unit 6 Test is Chemistry's only work that week
+        let unitTest = week === 12, count = week < 4 ? 7 : 8;
+        if (unitTest) add(week, 3, "Chemistry", "Unit 6 Test", 48, 50);
+        for (let i = unitTest ? 1 : 0; i < count; i++) {
+            let className = unitTest ? names[1 + i % 4] : names[(week + i) % 5];
+            let isPerfect = (week + i) % 4 === 0 && perfect < 27;
+            if (isPerfect) perfect++;
+            add(week, i % 5, className, `Homework ${id + 1}`, isPerfect ? 10 : 9, 10);
+        }
+    }
+    return userFrom(SYNC_DAYS.map(([month, day], i) => {
+        let at = new Date(2026, month - 1, day, 15).getTime();
+        return {
+            at: at,
+            classes: names.map(name => ({
+                name: name, percent: PERCENTS[name][i], grades: all.filter(a => a.className === name && a.due.getTime() <= at).map(a => a.grade)
+            }))
+        };
+    }), extra);
+}
+
+module.exports = {assignment, userFrom, full};

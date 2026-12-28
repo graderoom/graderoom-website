@@ -1,9 +1,16 @@
-const {recapSemesters, openSemesters, weekStarts, calculatePercent, gradeHistory, finalPercent, weekly} = require("./recap");
-const {userFrom, assignment} = require("./recapFixtures");
+const {
+    recapSemesters, openSemesters, weekStarts, calculatePercent, gradeHistory, finalPercent, weekly, makeTracks, pileSlide, weekSlide, graphSlide, moverSlide, raceSlide
+} = require("./recap");
+const {userFrom, assignment, full} = require("./recapFixtures");
 
 const D = (m, d, y = 2026) => new Date(y, m - 1, d).getTime();
 
 exports.run = (check) => {
+    testHistory(check);
+    testSlides(check);
+};
+
+function testHistory(check) {
     let range = {start: D(8, 13), end: D(12, 28), drop: D(5, 31, 2027)};
     check(recapSemesters.bellarmine["26-27"].S1, range, "Fall 2026 dates");
 
@@ -51,7 +58,100 @@ exports.run = (check) => {
     check(openSemesters("bellarmine", {"26-27": {S1: [{}], S2: [{}]}}, D(5, 31, 2027), true),
         [{term: "26-27", semester: "S2"}, {term: "26-27", semester: "S1"}], "Newest semester comes first");
     check(openSemesters("ndsj", {"26-27": {S1: [{}]}}, D(7, 1, 2027), true), [], "Other schools have none");
-};
+}
+
+function testSlides(check) {
+    let range = recapSemesters.bellarmine["26-27"].S1;
+    let day = (n) => new Date(2026, 7, 10 + n).getTime();
+    let mmdd = (n) => { let d = new Date(day(n)); return `${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getDate()).padStart(2, "0")}/${d.getFullYear()}`; };
+
+    let user = full(), classes = user.grades["26-27"].S1, weeks = weekStarts(classes, range);
+    let tracks = makeTracks(user, classes, range, weeks, [], new Set());
+    let pile = pileSlide(classes, weeks);
+    check([pile.count, pile.perWeek, pile.classes.reduce((n, c) => n + c.count, 0)], [143, 8, 143], "Pile: every listed assignment, split by class");
+    let week = weekSlide(classes, weeks);
+    check([week.start, week.count, week.busiest, week.days.map(d => d.items.length)], ["2026-10-12", 11, {date: "2026-10-16", count: 4}, [2, 1, 3, 1, 4]], "Week: the one with the most due");
+    check(week.days[1].items, [{name: "Vocab quiz", classIndex: 3}], "Week: notes have the assignment's name and class");
+    let graph = graphSlide(tracks, weeks);
+    check([graph.kind, graph.className, graph.classIndex, graph.low, graph.final, graph.change, graph.weeks],
+        ["comeback", "Chemistry", 0, {date: "2026-10-16", percent: 76.4}, 91.2, 14.8, 9], "Graph: the comeback");
+    check([graph.points[0], graph.points.at(-1)], [{x: 0, percent: 88}, {x: 1, percent: 91.2}], "Graph: points run from 0 to 1");
+    check(moverSlide(tracks), {name: "Unit 6 Test", className: "Chemistry", classIndex: 0, gotten: 48, possible: 50, change: 3.1}, "Mover: the test that raised a class most");
+    let race = raceSlide(tracks, weeks);
+    check([race.weeks, race.lanes.length, race.winners, race.passed, race.lanes[3].final, race.lanes[3].percents.at(-1)], [19, 5, [3], "English", 96.1, 96.1], "Race: the winner and who it passed");
+
+    // Week
+    let due = (...days) => [{class_name: "Math", grades: days.map((n, i) => assignment(i, mmdd(n), 9, 10))}];
+    let weekOf = (...days) => { let c = due(...days); return weekSlide(c, weekStarts(c, range)); };
+    check(weekOf(7, 8, 9, 10), null, "Week: 4 due isn't a worst week");
+    check(weekOf(7, 8, 9, 10, 11).count, 5, "Week: 5 due is");
+    let crowded = weekOf(7, 7, 7, 7, 7, 7).days[0];
+    check([crowded.items.length, crowded.more], [4, 2], "Week: a day shows 4 notes and counts the rest");
+    check(weekOf(7, 8, 9, 10, 11, 14, 15, 16, 17, 18).start, "2026-08-24", "Week: a tie goes to the later one");
+    check([weekOf(7, 8, 9, 10, 11).days.length, weekOf(7, 8, 9, 10, 12).days.length], [5, 6], "Week: Saturday shows only when used");
+
+    // Graph, on hand-made tracks of one value a week
+    let twelve = Array.from({length: 12}, (_, i) => day(i * 7));
+    let track = (values, extra = {}) => ({
+        className: "Math", classIndex: 0, final: values.at(-1), weekly: values, grades: [], steps: [],
+        history: values.map((percent, i) => ({t: twelve[i] + 4 * 24 * 60 * 60 * 1000, percent})).filter(p => p.percent !== null), ...extra
+    });
+    let kind = (...tracks) => graphSlide(tracks, twelve)?.kind ?? null;
+    let rough = [90, 70, 90, 70, 90, 70]; // too bumpy to be steady
+    check(kind(track([...rough, 60, 60, 60, 60, 64, 65])), "comeback", "Graph: a rise of 5 is a comeback");
+    check(kind(track([...rough, 60, 60, 64.9, 64.9, 64.9, 64.9])), null, "Graph: a rise of 4.9 isn't");
+    check(kind(track([90, 60, 90, 90, 80, 90, 90, 90, 90, 89, 88, 84.9])), null, "Graph: a low in the first 3 weeks doesn't count");
+    check(kind(track([90, 90, 90, 90, 90, 90, 90, 90, 90, 90, 70, 79])), null, "Graph: a low in the last 2 weeks doesn't count");
+    check(kind(track([null, null, null, 60, 62, 64, 66, 68, 70, 72, 74, 76])), null, "Graph: a climb with no higher start isn't a comeback");
+    check(kind(track([null, null, null, 78, 78, 79, 80, 80, 80, 80, 80, 82])), "finish", "Graph: up 2 over the last 4 weeks is a strong finish");
+    check([79.9, 80].map(final => kind(track([null, null, null, 60, 62, 64, 66, 68, 70, 72, 74, final]))), [null, "finish"], "Graph: a strong finish needs a final of 80");
+    check([[85, 82, 82], [85.1, 82, 82]].map(([a, b, c]) => kind(track([95, 70, 95, 95, a, b, b, b, b, b, b, c]))), ["steady", null], "Graph: steady stays within 3 after week four");
+    check([79.9, 80].map(p => kind(track(Array(12).fill(p)))), [null, "steady"], "Graph: steady needs a final of 80");
+    let scores = (...gotten) => ({grades: gotten.map((g, i) => assignment(i, mmdd(i), g, 10))});
+    let falling = [95, 94, 93, 92, 91, 90, 88, 86, 84, 82, 80, 78];
+    check(kind(track(falling, scores(9, 10, 10, 10, 10, 10))), "run", "Graph: 5 perfect scores in a row");
+    check(kind(track(falling, scores(10, 10, 9, 10, 10, 10, 10))), null, "Graph: 4 in a row isn't a run");
+    check(graphSlide([track(falling, scores(10, 10, 10, 10, 10, 10))], twelve).run, 6, "Graph: the run's length");
+    let bigger = graphSlide([track([...rough, 60, 60, 60, 60, 64, 66]), track([...rough, 60, 60, 60, 60, 64, 70], {classIndex: 1})], twelve);
+    check([bigger.classIndex, bigger.change], [1, 10], "Graph: the biggest comeback wins");
+
+    // Mover: one class, one sync before and one after
+    let base = [assignment(1, "08/31/2026", 9, 10)], next = assignment(2, "09/10/2026", 10, 10), another = assignment(3, "09/10/2026", 10, 10);
+    let mover = (before, after, grades, {locked = false, weights = [], first = base} = {}) => {
+        let u = userFrom([{at: D(9, 1), classes: [{name: "Math", percent: before, grades: first}]}, {at: D(9, 11), locked, classes: [{name: "Math", percent: after, grades}]}]);
+        let c = u.grades["26-27"].S1;
+        return moverSlide(makeTracks(u, c, range, weekStarts(c, range), weights, new Set()))?.change ?? null;
+    };
+    check([mover(90, 90.5, [...base, next]), mover(90, 90.4, [...base, next])], [0.5, null], "Mover: half a point counts, less doesn't");
+    check(mover(90, 95, [...base, next, another]), null, "Mover: two at once, so nobody knows which");
+    check(mover(90, 95, [...base, next, assignment(3, "09/10/2026", false, 10)]), 5, "Mover: an ungraded one alongside doesn't matter");
+    check(mover(90, 95, [assignment(1, "08/31/2026", 10, 10)]), 5, "Mover: a changed score counts");
+    check(mover(90, 95, [...base, next], {first: [...base, another]}), null, "Mover: a removal could be the reason instead");
+    check(mover(95, 90, [...base, next]), null, "Mover: a drop is never shown");
+    let points = {className: "Math", hasWeights: false, weights: {}};
+    check(mover(90, 90, [...base, next], {locked: true, weights: [points]}), 5, "Mover: a locked sync counts when the weights check out");
+    check(mover(80, 80, [...base, next], {locked: true, weights: [points]}), null, "Mover: and not when they don't");
+
+    // Race
+    let lane = (final, classIndex, before = final - 1) => track([...Array(11).fill(before), final], {classIndex, className: `Class ${classIndex}`});
+    check(raceSlide([lane(90, 0), lane(91, 1)], twelve), null, "Race: needs 3 classes");
+    let late = (i) => track([...Array(7).fill(null), 90, 90, 90, 90, 90], {classIndex: i});
+    check(raceSlide([late(0), late(1), late(2)], twelve), null, "Race: needs 6 weeks of grades");
+    check(raceSlide([lane(95, 0), lane(95, 1), lane(90, 2)], twelve).winners, [0, 1], "Race: a tie has two winners");
+    check(raceSlide([80, 81, 82, 83, 84, 85, 86, 87, 88].map((p, i) => lane(p, i)), twelve).lanes.map(l => l.classIndex), [1, 2, 3, 4, 5, 6, 7, 8], "Race: the 8 highest");
+    let lead = (week) => [track([...Array(week).fill(80), ...Array(12 - week).fill(95)], {className: "Late", classIndex: 0}), track(Array(12).fill(90), {className: "Early", classIndex: 1}), lane(70, 2)];
+    check([raceSlide(lead(9), twelve).passed, raceSlide(lead(8), twelve).passed], ["Early", null], "Race: a pass counts only in the last 3 weeks");
+
+    // Tracks
+    let left = (names, change = () => {}, nonAcademic = []) => {
+        let u = userFrom([{at: D(9, 1), classes: names.map(name => ({name, percent: 95.04, grades: base}))}]), c = u.grades["26-27"].S1;
+        change(c);
+        return makeTracks(u, c, range, weekStarts(c, range), [], new Set(nonAcademic)).map(t => [t.classIndex, t.final]);
+    };
+    check(left(["Math", "PE", "Art"], () => {}, ["PE"]), [[0, 95], [2, 95]], "Tracks: non-academic classes are left out, and finals are rounded");
+    check(left(["Math", "Art"], c => c[0].overall_percent = false), [[1, 95]], "Tracks: a class with no final is left out");
+    check(left(["Study Hall", "Math", "Study Hall"]), [[1, 95]], "Tracks: classes sharing a name are left out");
+}
 
 if (require.main === module) {
     const assert = require("assert");
