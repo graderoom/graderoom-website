@@ -1,13 +1,16 @@
 const {
-    recapSemesters, openSemesters, weekStarts, calculatePercent, gradeHistory, finalPercent, weekly, makeTracks, pileSlide, weekSlide, graphSlide, moverSlide, raceSlide
+    recapSemesters, openSemesters, weekStarts, calculatePercent, gradeHistory, finalPercent, weekly, makeTracks, pileSlide, weekSlide, graphSlide, moverSlide, raceSlide,
+    activeDays, longestStreak, pickType, buildStory
 } = require("./recap");
-const {userFrom, assignment, full} = require("./recapFixtures");
+const {userFrom, assignment, full, oneSync, sparse, tooFew, falling, longNames} = require("./recapFixtures");
 
 const D = (m, d, y = 2026) => new Date(y, m - 1, d).getTime();
 
 exports.run = (check) => {
     testHistory(check);
     testSlides(check);
+    testTypes(check);
+    testStory(check);
 };
 
 function testHistory(check) {
@@ -151,6 +154,61 @@ function testSlides(check) {
     check(left(["Math", "PE", "Art"], () => {}, ["PE"]), [[0, 95], [2, 95]], "Tracks: non-academic classes are left out, and finals are rounded");
     check(left(["Math", "Art"], c => c[0].overall_percent = false), [[1, 95]], "Tracks: a class with no final is left out");
     check(left(["Study Hall", "Math", "Study Hall"]), [[1, 95]], "Tracks: classes sharing a name are left out");
+}
+
+function testTypes(check) {
+    let DAY = 24 * 60 * 60 * 1000;
+    let weeks = Array.from({length: 12}, (_, i) => new Date(2026, 7, 10 + i * 7).getTime());
+    let track = (weekly, classIndex) => ({className: `Class ${classIndex}`, classIndex, final: weekly.at(-1), weekly, grades: [], steps: [], history: []});
+    let bumpy = (even, odd, last = odd) => [even, odd, even, odd, even, odd, even, odd, even, odd, even, last];
+    let days = (n) => Array.from({length: n}, (_, i) => new Date(2026, 8, 1 + i).getTime());
+    let graded = (perfect, total) => Array.from({length: total}, (_, i) => assignment(i, "09/10/2026", i < perfect ? 10 : 9, 10));
+    // Two classes trade the lead, all of them bounce around, and nothing ends higher than it was
+    let plain = [bumpy(90, 80), bumpy(80, 90), bumpy(70, 75)];
+    let type = ({values = plain, graph = null, ...facts} = {}) => {
+        let tracks = values.map(track);
+        return pickType({graph, race: raceSlide(tracks, weeks), tracks, graded: [], days: [], ...facts});
+    };
+    check(type(), "juggler", "Type: everyone else is a Juggler");
+    check([type({graph: {kind: "comeback"}, days: days(20)}), type({graph: {kind: "run"}})], ["comeback", "juggler"], "Type: a comeback comes before a streak");
+    let up = (n) => ({values: [bumpy(90, 80, 80 + n), bumpy(80, 90, 90 + n), bumpy(70, 75, 75 + n)]});
+    check([type(up(1.5)), type(up(1.4))], ["finisher", "juggler"], "Type: grades up 1.5 on average over 4 weeks");
+    check([type({graded: graded(10, 33)}), type({graded: graded(10, 34)}), type({graded: graded(9, 9)})], ["perfect", "juggler", "juggler"], "Type: 10 perfect scores and 30%");
+    let ahead = (n) => ({values: [[...Array(12 - n).fill(80), ...Array(n).fill(90)], bumpy(85, 81), bumpy(70, 75)]});
+    check([type(ahead(10)), type(ahead(9))], ["frontrunner", "juggler"], "Type: one class leads 80% of the weeks");
+    check([type({days: days(14)}), type({days: days(13)})], ["streak", "juggler"], "Type: 14 days in a row");
+    let within = (n) => ({values: [bumpy(90, 88), bumpy(88, 90), bumpy(80, 80 + n)]});
+    check([type(within(3)), type(within(3.1))], ["steady", "juggler"], "Type: every class within 3 after week four");
+
+    let range = {start: D(9, 1), end: D(9, 30)};
+    let user = {visitDays: [D(9, 2), D(9, 3)], alerts: {lastUpdated: [{timestamp: D(9, 4) + DAY / 2}, {timestamp: D(8, 31)}]}, loggedIn: [D(9, 3) + 1000, D(9, 10), D(9, 30)]};
+    check(activeDays(user, range), [D(9, 2), D(9, 3), D(9, 4), D(9, 10)], "Days: visits, syncs and logins inside the semester, once each");
+    check([longestStreak(activeDays(user, range)), longestStreak([])], [3, 0], "Days: longest run");
+}
+
+function testStory(check) {
+    let build = (user, ...nonAcademic) => buildStory(user, "26-27", "S1", new Set(nonAcademic));
+    let story = build(full());
+    check(Object.keys(story), ["eligible", "term", "semester", "name", "since", "pile", "week", "graph", "mover", "race", "type", "stats"], "Story: its parts");
+    check([story.eligible, story.term, story.semester, story.name, story.since], [true, "26-27", "S1", "Alex", "August"], "Story: whose and when");
+    check(story.type, {id: "comeback", share: null}, "Story: the type, with no share yet");
+    check(story.stats, {assignments: 143, worstWeek: 11, perfect: 27, days: 64, topClass: "Spanish"}, "Story: the stats on the card");
+    check(build(full({personalInfo: {}})).name, null, "Story: no first name");
+    check(build(full(), "Spanish").stats.topClass, "English", "Story: a non-academic class can't be the top class");
+
+    let thin = build(sparse());
+    check([thin.graph, thin.mover, thin.race, thin.pile.count, thin.type.id], [null, null, null, 30, "juggler"], "Story: one sync still gets a pile and a type");
+    check([build(tooFew()), build(oneSync(20, false)), build(oneSync(20)).eligible], [{eligible: false}, {eligible: false}, true], "Story: needs 20 assignments and a final grade");
+    check([buildStory(full(), "25-26", "S1"), buildStory(full(), "26-27", "S2")], [null, null], "Story: nothing for a semester that isn't listed or has no grades");
+
+    let down = build(falling());
+    let negative = (value) => typeof value === "number" ? value < 0 : value !== null && typeof value === "object" && Object.values(value).some(negative);
+    check([["comeback", "finish"].includes(down.graph?.kind), down.mover, negative(down)], [false, null, false], "Story: falling grades are never pointed out");
+    check(build(longNames()).race.lanes[2].className, "AP United States History and Government", "Story: long names come through whole");
+    let tied = full();
+    tied.grades["26-27"].S1[1].overall_percent = 96.1;
+    tied.grades["26-27"].S1[1].grades.push(...Array.from({length: 9}, (_, i) => assignment(900 + i, "12/10/2026", 9, 10)));
+    check(build(tied).stats.topClass, "English", "Story: a tie for top class goes to the one with more graded work");
 }
 
 if (require.main === module) {

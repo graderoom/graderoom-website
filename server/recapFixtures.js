@@ -123,6 +123,8 @@ function full(extra = {}) {
             add(week, i % 5, className, `Homework ${id + 1}`, isPerfect ? 10 : 9, 10);
         }
     }
+    // 64 days: every sync, plus Mondays, Tuesdays and 13 Wednesdays
+    let visitDays = SYNC_DAYS.flatMap(([month, day], i) => [4, 3, ...i < 13 ? [2] : [], 0].map(back => new Date(2026, month - 1, day - back).getTime()));
     return userFrom(SYNC_DAYS.map(([month, day], i) => {
         let at = new Date(2026, month - 1, day, 15).getTime();
         return {
@@ -131,7 +133,46 @@ function full(extra = {}) {
                 name: name, percent: PERCENTS[name][i], grades: all.filter(a => a.className === name && a.due.getTime() <= at).map(a => a.grade)
             }))
         };
-    }), extra);
+    }), {visitDays, ...extra});
 }
 
-module.exports = {assignment, userFrom, full};
+// `count` assignments spread over the semester, all in one sync
+function oneSync(count, percent = 90) {
+    let grades = Array.from({length: count}, (_, i) => {
+        let due = new Date(2026, 7, 17 + i * 3);
+        return assignment(i + 1, `${String(due.getMonth() + 1).padStart(2, "0")}/${String(due.getDate()).padStart(2, "0")}/${due.getFullYear()}`, 9, 10);
+    });
+    return userFrom([{at: new Date(2026, 11, 18, 15).getTime(), classes: [{name: "Math", percent, grades: grades}]}]);
+}
+
+const sparse = () => oneSync(30);
+const tooFew = () => oneSync(19);
+
+function falling() {
+    let user = full(), classes = user.grades["26-27"].S1;
+    let drop = (className, i) => Math.round((95 - Object.keys(PERCENTS).indexOf(className) * 2 - i * 1.1) * 10) / 10;
+    user.alerts.lastUpdated.forEach(({changeData}, i) => {
+        for (let className in PERCENTS) {
+            if (i > 0) changeData.overall[className] = {overall_percent: drop(className, i - 1)};
+        }
+    });
+    classes.forEach(c => c.overall_percent = drop(c.class_name, SYNC_DAYS.length - 1));
+    return user;
+}
+
+function longNames() {
+    let user = full(), long = "AP United States History and Government";
+    let rename = (changes) => {
+        if ("History" in changes) {
+            changes[long] = changes.History;
+            delete changes.History;
+        }
+    };
+    let history = user.grades["26-27"].S1.find(c => c.class_name === "History");
+    history.class_name = long;
+    history.grades.find(g => g.assignment_name === "Reading").assignment_name = "<img src=x onerror=alert(1)> Chapter 14 Free Response Practice";
+    user.alerts.lastUpdated.forEach(({changeData}) => Object.values(changeData).forEach(rename));
+    return user;
+}
+
+module.exports = {assignment, userFrom, full, oneSync, sparse, tooFew, falling, longNames};

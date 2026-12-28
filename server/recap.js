@@ -23,7 +23,9 @@ const RULES = {
     steadyRange: 3, steadyFrom: 4, steadyWeeks: 6,
     praiseMin: 80, // a strong finish or steady class below this would read as a joke
     moverRise: 0.5,
-    raceMinLanes: 3, raceMaxLanes: 8, raceWeeks: 6, passWeeks: 3
+    raceMinLanes: 3, raceMaxLanes: 8, raceWeeks: 6, passWeeks: 3,
+    minAssignments: 20,
+    averageRise: 1.5, perfectMin: 10, perfectShare: 0.3, leadShare: 0.8, leadMinClasses: 3, streakDays: 14
 };
 
 const round1 = (n) => Math.round(n * 10) / 10;
@@ -298,7 +300,77 @@ function raceSlide(tracks, weeks) {
     return {weeks: weeks.length, lanes, winners: winners.map(l => l.classIndex), passed};
 }
 
+// Days with a visit, a sync or a login
+function activeDays(user, range) {
+    let toDay = (t) => new Date(t).setHours(0, 0, 0, 0);
+    let syncs = (user.alerts?.lastUpdated ?? []).map(u => u.timestamp);
+    return [...new Set([...user.visitDays ?? [], ...syncs, ...user.loggedIn ?? []].map(toDay))]
+        .filter(d => d >= range.start && d < range.end).sort((a, b) => a - b);
+}
+
+function longestStreak(days) {
+    let longest = 0, run = 0;
+    days.forEach((day, i) => {
+        run = i && addDays(days[i - 1], 1) === day ? run + 1 : 1;
+        longest = Math.max(longest, run);
+    });
+    return longest;
+}
+
+function averageRise(tracks) {
+    let rises = tracks.map(t => [t.weekly.at(-1 - RULES.finishWeeks) ?? null, t.final]).filter(([before]) => before !== null).map(([before, final]) => final - before);
+    return rises.length ? round1(rises.reduce((a, b) => a + b, 0) / rises.length) : 0;
+}
+
+// The largest share of the race's weeks any one class led, ties included
+function leadShare(race) {
+    if (!race) return 0;
+    let weeks = race.lanes[0].percents.map((_, week) => race.lanes.map(l => l.percents[week]))
+        .filter(percents => percents.filter(p => p !== null).length >= RULES.leadMinClasses);
+    let led = race.lanes.map((_, lane) => weeks.filter(percents => percents[lane] === Math.max(...percents)).length);
+    return weeks.length ? Math.max(...led) / weeks.length : 0;
+}
+
+// The first that fits wins. A Juggler is anyone else, so nothing said about one may depend on their grades
+const TYPES = [
+    {id: "comeback", fits: ({graph}) => graph?.kind === "comeback"},
+    {id: "finisher", fits: ({tracks}) => averageRise(tracks) >= RULES.averageRise},
+    {id: "perfect", fits: ({graded}) => {
+        let perfect = graded.filter(isPerfect).length;
+        return perfect >= RULES.perfectMin && perfect / graded.length >= RULES.perfectShare;
+    }},
+    {id: "frontrunner", fits: ({race}) => leadShare(race) >= RULES.leadShare},
+    {id: "streak", fits: ({days}) => longestStreak(days) >= RULES.streakDays},
+    {id: "steady", fits: ({tracks}) => tracks.length > 0 && tracks.map(spread).every(range => range !== null && range <= RULES.steadyRange)},
+    {id: "juggler", fits: () => true}
+];
+
+const pickType = (facts) => TYPES.find(type => type.fits(facts)).id;
+
+function buildStory(user, term, semester, nonAcademic = new Set()) {
+    let range = recapSemesters[user.school]?.[term]?.[semester];
+    let classes = user.grades?.[term]?.[semester];
+    if (!range || !classes?.length) return null;
+
+    let weeks = weekStarts(classes, range);
+    let tracks = makeTracks(user, classes, range, weeks, user.weights?.[term]?.[semester] ?? [], nonAcademic);
+    let pile = pileSlide(classes, weeks);
+    if (pile.count < RULES.minAssignments || !tracks.length) return {eligible: false};
+
+    let week = weekSlide(classes, weeks), graph = graphSlide(tracks, weeks), race = raceSlide(tracks, weeks);
+    let graded = classes.flatMap(c => c.grades.filter(isGraded)), days = activeDays(user, range);
+    let top = [...tracks].sort((a, b) => b.final - a.final || b.grades.filter(isGraded).length - a.grades.filter(isGraded).length)[0];
+    return {
+        eligible: true, term, semester,
+        name: user.personalInfo?.firstName || null,
+        since: new Date(range.start).toLocaleDateString("en-US", {month: "long"}),
+        pile, week, graph, mover: moverSlide(tracks), race,
+        type: {id: pickType({graph, race, tracks, graded, days}), share: null},
+        stats: {assignments: pile.count, worstWeek: week?.count ?? null, perfect: graded.filter(isPerfect).length, days: days.length, topClass: top.className}
+    };
+}
+
 module.exports = {
-    recapSemesters, openSemesters, weekStarts, calculatePercent, percentSteps, gradeHistory, finalPercent, weekly, isGraded, isPerfect, makeTracks, pileSlide,
-    weekSlide, graphSlide, moverSlide, raceSlide
+    recapSemesters, TYPES, openSemesters, weekStarts, calculatePercent, percentSteps, gradeHistory, finalPercent, weekly, isGraded, isPerfect, makeTracks, pileSlide,
+    weekSlide, graphSlide, moverSlide, raceSlide, activeDays, longestStreak, pickType, buildStory
 };
