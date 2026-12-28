@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recap story mockup</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Gochi+Hand&family=Work+Sans:wght@500;700&display=swap">
+<style>
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { background: #dcdad3; color: #1b1b1b; font-family: "Work Sans", sans-serif; display: flex; align-items: center; justify-content: center; gap: 48px; }
+#stage { position: relative; height: min(94vh, 860px); aspect-ratio: 9/16; container-type: size; overflow: hidden; border-radius: 22px; background: #111; user-select: none; -webkit-user-select: none; touch-action: manipulation; perspective: 1400px; }
+#notes { width: 290px; font-size: 15px; line-height: 1.5; }
+#notes h1 { font: 400 22px/1.15 "Bowlby One", sans-serif; margin-bottom: 14px; }
+#notes p + p { margin-top: 12px; }
+#notes .muted { color: #5d5a52; }
+@media (max-width: 760px) {
+  #notes { display: none; }
+  #stage { width: 100vw; height: 100dvh; aspect-ratio: auto; border-radius: 0; }
+}
+
+.bars { position: absolute; z-index: 50; top: 2.6cqw; left: 3cqw; right: 3cqw; display: flex; gap: 1.2cqw; pointer-events: none; }
+.bars i { flex: 1; height: 1cqw; border-radius: 1cqw; background: #0005; box-shadow: 0 0 0 .25cqw #0003; overflow: hidden; }
+.bars i::after { content: ""; display: block; height: 100%; background: #fff; transform: scaleX(0); transform-origin: left; transition: transform 300ms; }
+.bars i.on::after { transform: none; }
+
+.scene { position: absolute; inset: 0; overflow: hidden; }
+.big { font: 400 11.5cqw/1.02 "Bowlby One", sans-serif; text-wrap: balance; letter-spacing: -.01em; }
+.sub { font-weight: 500; font-size: 5cqw; line-height: 1.35; text-wrap: balance; }
+.hand { font-family: "Gochi Hand", cursive; }
+.pad { position: absolute; left: 7cqw; right: 7cqw; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+button:focus-visible { outline: .8cqw solid #1f5eff; outline-offset: .6cqw; }
+
+/* 1 cover */
+.cover { background: #111; transform-origin: left center; }
+.cover svg.marble { position: absolute; inset: 0; width: 100%; height: 100%; }
+.spine { position: absolute; inset: 0 auto 0 0; width: 13cqw; background: #d3261f; }
+.label { position: absolute; left: 24cqw; right: 11cqw; top: 25cqh; background: #fffdf4; border: 1.1cqw solid #111; outline: 1.6cqw solid #fffdf4; border-radius: 2cqw; padding: 7cqw 6cqw 6cqw; }
+.label .big { font-size: 13.4cqw; line-height: .95; }
+.label .hand { font-size: 8cqw; line-height: 1.1; border-bottom: .4cqw solid #8fb1dd; padding-top: 4cqw; color: #1a3fae; }
+.open { position: absolute; left: 24cqw; right: 11cqw; bottom: 13cqh; text-align: center; background: #fffdf4; padding: 4cqw; border-radius: 2cqw; font-weight: 700; font-size: 5cqw; }
+
+/* 2 pile */
+.pile { background: #2456e6; color: #fff; }
+.pile .big:not(.count) { font-size: 10.4cqw; }
+.sheet { position: absolute; left: 0; top: 0; width: 17cqw; height: 22cqw; background: repeating-linear-gradient(#0000 0 2.1cqw, #b9cdf0 2.1cqw 2.4cqw) 0 5cqw/100% 100% no-repeat, #fff; border-top: 2.4cqw solid var(--c); box-shadow: 0 .4cqw .8cqw #0004; will-change: transform; }
+.count { font-size: 36cqw; line-height: .9; font-variant-numeric: tabular-nums; }
+
+/* 3 week */
+.week { background: #ffc928; }
+.cal { position: absolute; left: 9cqw; right: 5cqw; top: 41cqh; height: 44cqh; background: #fffefa; border-radius: 2cqw; transform-origin: 8% 3%; box-shadow: 0 1.2cqw 0 #d9a400; }
+.cal header { background: #d3261f; color: #fff; font: 400 6cqw/1 "Bowlby One", sans-serif; padding: 4cqw; border-radius: 2cqw 2cqw 0 0; }
+.cols { display: grid; grid-template-columns: repeat(5, 1fr); height: calc(100% - 14cqw); }
+.cols div { border-left: .35cqw solid #d8d4c8; padding: 2cqw 1cqw; font-weight: 700; font-size: 4cqw; text-align: center; }
+.cols div:first-child { border: 0; }
+.note { position: absolute; width: 16.4cqw; height: 13.4cqw; display: grid; place-items: center; text-align: center; font-size: 4.2cqw; line-height: .95; padding: .5cqw; box-shadow: 0 .5cqw .8cqw #0003; }
+
+/* 4 comeback */
+.graph { background: linear-gradient(#bfe0cd .3cqw, #0000 .3cqw) 0 0/6cqw 6cqw, linear-gradient(90deg, #bfe0cd .3cqw, #0000 .3cqw) 0 0/6cqw 6cqw, #f7fbf5; color: #143d2b; }
+.graph svg { position: absolute; left: 0; width: 100cqw; height: 100cqw; top: 37cqh; overflow: visible; }
+.tag { position: absolute; font-size: 8cqw; line-height: 1; }
+.stamp { position: absolute; right: 6cqw; bottom: 4.5cqh; font: 400 9cqw/1 "Bowlby One", sans-serif; color: #d3261f; border: 1.1cqw solid; border-radius: 2cqw; padding: 2.4cqw 3.4cqw; }
+
+/* 5 test */
+.test { background: #d3261f; color: #fff; }
+.paper { position: absolute; left: 11cqw; right: 11cqw; top: 48cqh; height: 60cqh; background: #fffefa; color: #222; padding: 7cqw; box-shadow: 0 0 6cqw #0005; }
+.paper b { font-size: 6cqw; }
+.q { height: 1.5cqw; background: #d5d3cc; margin-top: 4.2cqw; border-radius: 1cqw; }
+.score { position: absolute; right: 7cqw; top: 13cqw; width: 40cqw; height: 27cqw; }
+.score span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 15cqw; color: #d3261f; }
+.score svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+
+/* 6 race */
+.race { background: #c94a26; color: #fff; }
+.race .big { font-size: 9.6cqw; }
+.track { position: absolute; left: 3cqw; right: 3cqw; top: 31cqh; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr); }
+.lane { position: relative; border-left: .6cqw solid #fff; padding: 0; }
+.lane:last-child { border-right: .6cqw solid #fff; }
+.lane:not(:disabled):hover { background: #fff2; }
+.lane:disabled { color: inherit; cursor: default; }
+.lane .name { position: absolute; bottom: 3cqh; left: 0; right: 0; font-weight: 700; font-size: 3.5cqw; line-height: 1.1; }
+.runner { position: absolute; left: 50%; bottom: 11cqh; width: 14cqw; height: 14cqw; margin-left: -7cqw; border-radius: 50%; background: var(--c); color: #111; border: .9cqw solid #fff; display: grid; place-items: center; font: 400 4.4cqw/1 "Bowlby One", sans-serif; will-change: transform; }
+.lane.pick .runner { border-color: #111; box-shadow: 0 0 0 1cqw #ffe14d; }
+.finish { position: absolute; left: 0; right: 0; top: 0; height: 4cqw; background: conic-gradient(#111 25%, #fff 0 50%, #111 0 75%, #fff 0) 0 0/4cqw 4cqw; }
+
+/* 7 type */
+.type { background: #0f3b36; color: #fff; }
+.flip { position: absolute; left: 11cqw; width: 78cqw; top: 21cqh; height: 58cqh; padding: 0; transform-style: preserve-3d; transition: transform 700ms cubic-bezier(.2,.9,.25,1.1); text-align: left; }
+.flip.back { transform: rotateY(180deg); }
+.face { position: absolute; inset: 0; border-radius: 5cqw; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: #ffe14d; color: #111; padding: 6cqw; }
+.face.b { transform: rotateY(180deg); background: #fffdf4; }
+.face .big { font-size: 10.2cqw; line-height: .92; position: relative; }
+.face .art { position: absolute; left: 0; right: 0; bottom: 16cqw; width: 100%; height: 48cqw; }
+.foil { position: absolute; inset: 0; mix-blend-mode: color-burn; opacity: .55; background: repeating-linear-gradient(115deg, #ff8fd0 0 6%, #8fe6ff 10%, #b7ff9a 15%, #fff39a 20%, #ff8fd0 25%) var(--fx, 30%) 0/300% 100%; pointer-events: none; }
+.face .foot { position: absolute; left: 6cqw; right: 6cqw; bottom: 5cqw; display: flex; justify-content: space-between; font-weight: 700; font-size: 3.9cqw; }
+.row { display: flex; justify-content: space-between; align-items: baseline; gap: 3cqw; padding: 3.1cqw 0; border-bottom: .4cqw solid #1112; font-weight: 500; font-size: 4.3cqw; }
+.row b { font: 400 7cqw/1 "Bowlby One", sans-serif; white-space: nowrap; }
+.cta { position: absolute; left: 11cqw; right: 11cqw; bottom: 5cqh; display: grid; grid-template-columns: 1fr 1fr; gap: 3cqw; }
+.cta button { padding: 4cqw; border-radius: 2cqw; font-weight: 700; font-size: 4.6cqw; background: #fff; color: #111; }
+.cta button + button { background: #ffffff26; color: #fff; }
+</style>
+</head>
+<body>
+<div id="stage"><div class="bars"></div></div>
+<aside id="notes"><h1></h1><div></div></aside>
+
+<script>
+const stage = document.getElementById("stage");
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const COLORS = {Chemistry: "#ff7ab8", English: "#7fd4ff", History: "#b5f06c", Spanish: "#ffe14d", Algebra: "#ffa25c"};
+let timers = [], raf = 0, index = -1, busy = false;
+
+const after = (ms, fn) => timers.push(setTimeout(fn, calm ? 0 : ms));
+const move = (el, frames, opts) => {
+  const a = el.animate(frames, {fill: "both", easing: "cubic-bezier(.2,.9,.25,1)", ...opts});
+  if (calm) a.finish();
+  return a;
+};
+const rise = (el, delay = 0) => move(el, [{opacity: 0, transform: "translateY(6cqw)"}, {opacity: 1, transform: "none"}], {duration: 500, delay});
+const slap = (el, delay, turn = 0) => move(el, [{opacity: 0, transform: `scale(2.6) rotate(${turn + 14}deg)`}, {opacity: 1, offset: .5}, {opacity: 1, transform: `scale(1) rotate(${turn}deg)`}], {duration: 260, delay, easing: "ease-in"});
+const frames = (ms, fn, done) => {
+  if (calm) { fn(1); done?.(); return; }
+  const start = performance.now();
+  const step = (now) => {
+    const t = Math.min(1, Math.max(0, (now - start) / ms));
+    fn(t);
+    if (t < 1) raf = requestAnimationFrame(step); else done?.();
+  };
+  raf = requestAnimationFrame(step);
+};
+// Same scatter every time, so a replay looks like the same pile
+const seeded = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+
+const scenes = [
+  {
+    cls: "cover", title: "Cover", note: "The whole story lives in school stuff: a notebook, a planner, graph paper, a graded test, a track, an ID card.",
+    html: `<svg class="marble"><filter id="m"><feTurbulence type="fractalNoise" baseFrequency=".028" numOctaves="3" seed="8"/><feColorMatrix values="26 0 0 0 -12.4  26 0 0 0 -12.4  26 0 0 0 -12.4  0 0 0 0 1"/></filter><rect width="100%" height="100%" filter="url(#m)"/></svg>
+      <div class="spine"></div>
+      <div class="label"><div class="big">Fall 2026</div><div class="hand">Alex R.</div><div class="hand">Everything that happened</div></div>
+      <div class="open">Tap to open</div>`,
+    enter(el) {
+      slap(el.querySelector(".label"), 250, -2);
+      rise(el.querySelector(".open"), 900);
+    }
+  },
+  {
+    cls: "pile", title: "The pile", note: "One sheet falls for every assignment, colored by class. Works for every student, since it only needs their assignment list.",
+    html: `<div class="pad" style="top:8cqh"><div class="big count">0</div><div class="big">assignments.</div><div class="sub" style="margin-top:3cqw">About 8 a week, every week since August.</div></div><div class="sheets"></div>`,
+    enter(el) {
+      const total = 143, box = el.querySelector(".sheets"), count = el.querySelector(".count"), colors = Object.values(COLORS);
+      const W = stage.clientWidth, H = stage.clientHeight, w = W * .17;
+      for (let i = 0; i < total; i++) {
+        const s = document.createElement("div");
+        s.className = "sheet";
+        s.style.setProperty("--c", colors[Math.floor(seeded(i + 3) * 5)]);
+        const x = seeded(i) * (W + w) - w, y = H - w * .9 - (i / total) * H * .4 + (seeded(i + 50) - .5) * w * .5, r = (seeded(i + 90) - .5) * 80;
+        box.append(s);
+        move(s, [{transform: `translate(${x}px, ${-w * 2}px) rotate(${r * 3}deg)`}, {transform: `translate(${x}px, ${y}px) rotate(${r}deg)`}],
+          {duration: 620, delay: 300 + 2600 * Math.pow(i / total, .7), easing: "cubic-bezier(.5,0,.9,.6)"});
+      }
+      frames(3500, t => count.textContent = Math.round(total * Math.min(1, Math.pow(Math.max(0, t * 3500 - 700) / 2700, 1 / .7))));
+      rise(el.querySelector(".sub"), 3400);
+    }
+  },
+  {
+    cls: "week", title: "The worst week", note: "The week with the most assignments due. The joke is on the workload, never on the student.",
+    html: `<div class="pad" style="top:8cqh"><div class="big">The week of Oct 12 tried to end you.</div><div class="sub" style="margin-top:4cqw">11 things due in 5 days. Four of them on Friday.</div></div>
+      <div class="cal"><header>October</header><div class="cols">${["M 12", "T 13", "W 14", "T 15", "F 16"].map(d => `<div>${d}</div>`).join("")}</div></div>`,
+    enter(el) {
+      const cal = el.querySelector(".cal"), colors = ["#ff9ecb", "#a5e3ff", "#c9f58d", "#ffb87a"];
+      rise(el.querySelector(".big"));
+      const due = [["Chem lab", "Essay draft"], ["Vocab quiz"], ["Problem set", "Reading", "Lab notes"], ["Map quiz"], ["Unit test", "Essay", "Oral exam", "Problem set"]];
+      let n = 0;
+      due.forEach((list, day) => list.forEach((text, k) => {
+        const s = document.createElement("div");
+        s.className = "note hand";
+        s.textContent = text;
+        s.style.cssText = `left:${.4 + day * 17.2}cqw; top:${23 + k * 13.6}cqw; background:${colors[(day + k) % 4]}`;
+        cal.append(s);
+        slap(s, 700 + n++ * 190, (seeded(n + 7) - .5) * 14);
+      }));
+      move(cal, [0, -1.5, 1.5, -2, 2, -1, 0].map(d => ({transform: `rotate(${d}deg)`})), {duration: 420, delay: 2600, easing: "linear", fill: "none"});
+      move(cal, [{transform: "none"}, {transform: "rotate(13deg)", offset: .45}, {transform: "rotate(6deg)", offset: .75}, {transform: "rotate(8deg)"}], {duration: 900, delay: 3150, easing: "ease-in-out", fill: "forwards"});
+      rise(el.querySelector(".sub"), 3300);
+    }
+  },
+  {
+    cls: "graph", title: "The comeback", note: "Drawn from the class grades saved at each sync. If nothing came back this semester, another story takes this slot: steadiest class, longest perfect run, strongest finish.",
+    html: `<div class="pad" style="top:8cqh"><div class="big">Then there was Chemistry.</div><div class="sub" style="margin-top:4cqw">Up 14.8 points in nine weeks.</div></div>
+      <svg viewBox="0 0 100 100" fill="none"><path d="M5 30 C16 27 20 42 28 46 S38 78 47 76 S60 52 68 44 S82 20 93 12" stroke="#1a3fae" stroke-width="2.6" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1.1"/></svg>
+      <div class="tag hand" style="left:8cqw; top:calc(37cqh + 81cqw)">76.4%, mid October</div>
+      <div class="tag hand" style="right:20cqw; top:calc(37cqh + 9cqw)">91.2%</div>
+      <div class="stamp">Comeback</div>`,
+    enter(el) {
+      rise(el.querySelector(".big"));
+      const [low, high] = el.querySelectorAll(".tag");
+      const line = el.querySelector("path");
+      move(line, [{strokeDashoffset: 1.05}, {strokeDashoffset: .5}], {duration: 1200, delay: 600, easing: "ease-in"});
+      rise(low, 1700);
+      after(2700, () => move(line, [{strokeDashoffset: .5}, {strokeDashoffset: 0}], {duration: 1100, easing: "ease-out"}));
+      rise(high, 3600);
+      slap(el.querySelector(".stamp"), 4100, -9);
+      rise(el.querySelector(".sub"), 4300);
+    }
+  },
+  {
+    cls: "test", title: "The one that did it", note: "The single assignment that moved a class grade the most, upward only. It comes from comparing a class before and after a sync.",
+    html: `<div class="pad" style="top:8cqh"><div class="big">This one test did a lot of the lifting.</div><div class="sub" style="margin-top:4cqw">It pulled Chemistry up 3.1 points on its own.</div></div>
+      <div class="paper"><b>Unit 6 Test</b><div style="font-size:4.4cqw;margin-top:1cqw">Chemistry</div>
+      <div class="score"><span class="hand">48/50</span><svg viewBox="0 0 100 70" preserveAspectRatio="none" fill="none"><path d="M60 5 C20 0 2 18 5 38 S40 70 68 63 S102 30 88 14 S48 0 28 10" stroke="#d3261f" stroke-width="3" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1.1"/></svg></div>
+      <div style="height:22cqw"></div>${[92, 78, 86, 40, 94, 70, 88, 55].map(w => `<div class="q" style="width:${w}%"></div>`).join("")}</div>`,
+    enter(el) {
+      rise(el.querySelector(".big"));
+      move(el.querySelector(".paper"), [{transform: "translateY(90cqh) rotate(16deg)"}, {transform: "rotate(-4deg)"}], {duration: 800, delay: 400});
+      move(el.querySelector(".score span"), [{opacity: 0, transform: "scale(.6)"}, {opacity: 1, transform: "rotate(-6deg)"}], {duration: 250, delay: 1500});
+      move(el.querySelector("path"), [{strokeDashoffset: 1.05}, {strokeDashoffset: 0}], {duration: 700, delay: 1850, easing: "ease-in-out"});
+      rise(el.querySelector(".sub"), 2600);
+    }
+  },
+  {
+    cls: "race", title: "The race", gate: true, note: "The only guess in the whole story. Pick a class, then watch your real grades race week by week. Percentages stay on your own screen and never reach the share card.",
+    html: `<div class="pad" style="top:7cqh"><div class="big">Which class finished on top?</div><div class="sub" style="margin-top:3cqw">Pick a lane to start the race.</div></div>
+      <div class="track"><div class="finish"></div>${Object.entries(COLORS).map(([name, c]) => `<button class="lane" data-name="${name}" style="--c:${c}"><span class="runner">${name.slice(0, 2).toUpperCase()}</span><span class="name">${name}</span></button>`).join("")}</div>`,
+    enter(el) {
+      const points = [0, .2, .5, .7, .88, 1];
+      const data = {Chemistry: [88, 84, 76.4, 82, 88, 91.2], English: [93, 94, 95, 95.2, 95, 94.6], History: [91, 90, 92.5, 93, 93.5, 93.8], Spanish: [90, 92, 91, 93, 94.5, 96.1], Algebra: [92, 91, 89, 90, 88.5, 89.3]};
+      const at = (list, t) => { let i = points.findIndex(p => p >= t); if (i < 1) return list[0]; const k = (t - points[i - 1]) / (points[i] - points[i - 1]); return list[i - 1] + (list[i] - list[i - 1]) * k; };
+      const big = el.querySelector(".big"), sub = el.querySelector(".sub"), lanes = [...el.querySelectorAll(".lane")];
+      rise(big);
+      lanes.forEach((l, i) => rise(l.querySelector(".runner"), 200 + i * 80));
+      lanes.forEach(lane => lane.onclick = () => {
+        lanes.forEach(l => l.disabled = true);
+        lane.classList.add("pick");
+        const pick = lane.dataset.name;
+        lanes.forEach(l => l.querySelector(".runner").getAnimations().forEach(a => a.cancel()));
+        const travel = el.querySelector(".track").clientHeight - stage.clientHeight * .11 - stage.clientWidth * .19;
+        frames(7000, t => {
+          const lead = Math.max(...Object.values(data).map(d => at(d, t)));
+          big.textContent = `Week ${Math.max(1, Math.ceil(t * 18))}`;
+          let first;
+          lanes.forEach(l => {
+            const p = at(data[l.dataset.name], t);
+            if (p === lead) first = l.dataset.name;
+            const y = Math.max(0, t - (lead - p) * .026 * Math.min(1, t * 4)) * travel;
+            l.querySelector(".runner").style.transform = `translateY(${-y}px)`;
+          });
+          sub.textContent = `${first} is ahead.`;
+        }, () => {
+          big.textContent = "Spanish took it.";
+          sub.textContent = pick === "Spanish" ? "You called it. It passed English at the very end." : `You picked ${pick}. It lost the lead at the very end.`.replace("It lost", pick === "English" ? "It lost" : "English lost");
+          lanes.forEach(l => l.querySelector(".name").textContent = `${data[l.dataset.name].at(-1)}%`);
+          const win = lanes.find(l => l.dataset.name === "Spanish").querySelector(".runner");
+          const base = win.style.transform;
+          move(win, [{transform: base}, {transform: `${base} scale(1.35)`}, {transform: base}], {duration: 600, iterations: calm ? 1 : 3});
+          scenes[index].done = true;
+        });
+      });
+    }
+  },
+  {
+    cls: "type", title: "Your semester type", note: "Everyone lands on one type, picked from what really happened: Comeback Kid, Front Runner, Steady Hand, Strong Finisher, Perfect Score Machine, Iron Streak, Juggler. Tap the card to flip it. No grades on either side, so it's safe to post.",
+    html: `<div class="pad" style="top:8cqh; text-align:center"><div class="big" style="font-size:7.6cqw">That makes you…</div></div>
+      <button class="flip" aria-label="Flip card"><div class="face"><div class="big">The Comeback Kid</div>
+        <svg class="art" viewBox="0 0 100 60" preserveAspectRatio="none" fill="none"><path d="M-4 22 C14 14 24 50 40 50 S62 20 104 2" stroke="#d3261f" stroke-width="13"/><path d="M-4 22 C14 14 24 50 40 50 S62 20 104 2" stroke="#111" stroke-width="1.2" stroke-dasharray="4 3"/></svg>
+        <div class="foil"></div><div class="foot"><span>12% of students</span><span>Fall 2026</span></div></div>
+        <div class="face b"><div class="big" style="font-size:9cqw;margin-bottom:3cqw">Fall 2026</div>
+        ${[["143", "assignments"], ["11", "due in one week"], ["27", "perfect scores"], ["64", "days checking"], ["Spanish", "top class"]].map(([v, l]) => `<div class="row"><b>${v}</b><span>${l}</span></div>`).join("")}
+        <div class="foot"><span>Alex R.</span><span>graderoom.me</span></div></div></button>
+      <div class="cta"><button data-share>Share card</button><button data-again>Watch again</button></div>`,
+    enter(el) {
+      const flip = el.querySelector(".flip"), foil = el.querySelector(".foil");
+      rise(el.querySelector(".big"));
+      move(flip, [{transform: "translateY(90cqh) rotateY(-900deg) scale(.4)"}, {transform: "rotateY(0) scale(1)"}], {duration: 1500, delay: 900, fill: "backwards"});
+      rise(el.querySelector(".cta"), 2500);
+      move(foil, [{backgroundPosition: "0% 0"}, {backgroundPosition: "100% 0"}], {duration: 5000, iterations: calm ? 1 : Infinity, direction: "alternate", easing: "ease-in-out"});
+      flip.onclick = () => flip.classList.toggle("back");
+      el.querySelector("[data-share]").onclick = (e) => { e.target.textContent = "Mockup only"; after(1500, () => e.target.textContent = "Share card"); };
+      el.querySelector("[data-again]").onclick = () => show(0);
+    }
+  }
+];
+
+const bars = stage.querySelector(".bars");
+bars.innerHTML = scenes.map(() => "<i></i>").join("");
+
+function show(next) {
+  if (busy || next < 0 || next >= scenes.length || next === index) return;
+  timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(raf);
+  const old = stage.querySelector(".scene"), opening = index === 0 && next === 1, back = next < index;
+  index = next;
+  const s = scenes[next], el = document.createElement("section");
+  s.done = false;
+  el.className = `scene ${s.cls}`;
+  el.innerHTML = s.html;
+  if (old && !opening) bars.before(el); else stage.prepend(el);
+  [...bars.children].forEach((b, i) => b.classList.toggle("on", i <= next));
+  document.querySelector("#notes h1").textContent = `${next + 1}. ${s.title}`;
+  document.querySelector("#notes div").innerHTML = `<p>${s.note}</p><p class="muted">Tap the right side to go on, the left side to go back, or use the arrow keys. Mockup with made-up data.</p>`;
+  s.enter(el);
+  if (!old) return;
+  busy = true;
+  const a = opening
+    ? move(old, [{transform: "none"}, {transform: "rotateY(-105deg)"}], {duration: 700, easing: "ease-in"})
+    : move(el, [{transform: `translateX(${back ? -100 : 100}%)`}, {transform: "none"}], {duration: 380, fill: "backwards"});
+  a.finished.then(() => { old.remove(); busy = false; });
+}
+
+const forward = () => { if (!scenes[index].gate || scenes[index].done) show(index + 1); };
+stage.addEventListener("click", (e) => {
+  if (e.target.closest("button:not(:disabled)")) return;
+  const r = stage.getBoundingClientRect();
+  if ((e.clientX - r.left) / r.width < .3 && index > 0) show(index - 1); else forward();
+});
+addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") forward();
+  if (e.key === "ArrowLeft") show(index - 1);
+});
+document.fonts.ready.then(() => show(Math.min(scenes.length, Math.max(1, +location.hash.slice(1) || 1)) - 1));
+</script>
+</body>
+</html>
